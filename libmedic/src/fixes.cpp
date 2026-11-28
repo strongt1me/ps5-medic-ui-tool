@@ -767,6 +767,29 @@ void plan_selftest_clear_marker(FixPlan& plan, const IFileSystem& fs) {
     plan.hint_en = "Only the self-test marker file is changed; undo brings it and the hint back. The cause (crash, restart, power loss) stays unknown.";
 }
 
+// ---- autokstuff_backport_off ----------------------------------------------------------------------------------------------
+// autokstuff bringt einen eigenen BackPork mit, der wie die fakelib-Funktion von ShadowMount+ das fakelib des Spiels einhaengt. Die Datei
+// /data/autokstuff/backport.off (leer) schaltet ihn laut README ab; autokstuff liest sie bei jedem Spielstart. Anlegen ist reversibel.
+
+void plan_autokstuff_backport_off(FixPlan& plan, const IFileSystem& fs) {
+    static const char* kOff = "/data/autokstuff/backport.off";
+    if (fs.exists(kOff)) {
+        plan.warnings.push_back("Der BackPork von autokstuff ist schon abgeschaltet");
+        return;
+    }
+    Change c;
+    c.kind = Change::Kind::WriteFile;
+    c.path = kOff;
+    c.content = "";
+    c.check_base = true;
+    c.base_existed = false;
+    c.note_de = "Leere Datei /data/autokstuff/backport.off anlegen (schaltet den BackPork von autokstuff ab)";
+    c.note_en = "Create the empty file /data/autokstuff/backport.off (switches off autokstuff's BackPork)";
+    plan.changes.push_back(std::move(c));
+    plan.hint_de = "Wirkt ab dem nächsten Spielstart; autokstuff pausiert kstuff weiter wie bisher. Rückgängig legt die Datei beiseite, dann ist der BackPork wieder an.";
+    plan.hint_en = "Takes effect from the next game start; autokstuff keeps pausing kstuff as before. Undo puts the file aside, then the BackPork is on again.";
+}
+
 // ---- smp_comment_invalid_lines --------------------------------------------------------------------------------------
 // ShadowMount+ 1.7beta12 verwirft die ganze config.ini wegen einer einzigen ungueltigen Zeile und beendet sich beim Start ohne
 // Meldung (drakmor/ShadowMountPlus #231, #236). Statt einen Wert zu raten, wird die Zeile mit "# " auskommentiert: SM+ nimmt dann
@@ -1011,6 +1034,8 @@ FixPlan plan_fix(const Finding& finding, const Facts& facts, const IFileSystem& 
         plan_quarantine_partial_folder(plan, facts, fs);
     } else if (finding.fix == "chmod_exec") {
         plan_chmod_exec(plan, facts, fs);
+    } else if (finding.fix == "autokstuff_backport_off") {
+        plan_autokstuff_backport_off(plan, fs);
     } else if (finding.fix == "selftest_clear_marker") {
         plan_selftest_clear_marker(plan, fs);
     } else if (finding.fix == "smp_comment_invalid_lines") {

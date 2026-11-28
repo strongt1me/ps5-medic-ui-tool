@@ -66,7 +66,12 @@ public:
         for (size_t off = 0; off + sizeof(int) <= len;) {
             const auto* ki = reinterpret_cast<const struct kinfo_proc*>(buf.data() + off);
             if (ki->ki_structsize <= 0 || off + static_cast<size_t>(ki->ki_structsize) > len) break;
-            procs.push_back({ki->ki_comm, static_cast<std::int64_t>(ki->ki_start.tv_sec)});
+            // Payloads ueber elfldr heissen alle "payload.elf"; manche setzen einen Thread-Namen (autokstuff: "autokstuff.elf", Runde 3, 28. Nov. 2026).
+            // Dann zaehlt der Thread-Name, sonst bleibt es beim Prozessnamen.
+            std::string name(ki->ki_comm, strnlen(ki->ki_comm, sizeof ki->ki_comm));
+            const std::string td(ki->ki_tdname, strnlen(ki->ki_tdname, sizeof ki->ki_tdname));
+            if ((name == "payload.elf" || name == "payload") && !td.empty() && td != name) name = td;
+            procs.push_back({name, static_cast<std::int64_t>(ki->ki_start.tv_sec)});
             off += static_cast<size_t>(ki->ki_structsize);
         }
         readable_ = true;

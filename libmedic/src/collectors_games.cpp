@@ -1629,6 +1629,54 @@ void collect_tool_traces(const Platform& p, Facts& f) {
         if (fs.read_range("/data/autokstuff/" + e.name, 0, 64, s) && !delay_ok(s)) delay.push_back({{"titleid", e.name}, {"path", "/data/autokstuff/" + e.name}, {"desc", "/data/autokstuff/" + e.name}});
     }
     f.set("games.autokstuff_invalid", std::move(delay));
+
+    // autokstuff (Runde 3): eingebauter BackPork an, solange /data/autokstuff/backport.off fehlt (README, main.c:700-745); Version aus der ELF
+    // ("autokstuff v1.N By SunnyQeen"), unterstuetzte Firmware laut kstuff_toggle.c der Tags: bis 13.20 (v1.3/v1.4), ab 14.00 keine; 1.2 ohne 12.10, 12.70, 13.xx.
+    f.set("autokstuff.backport_off", fs.exists("/data/autokstuff/backport.off"));
+    {
+        std::vector<std::string> elfs;
+        for (const char* dir : {"/data/pldmgr/payloads", "/data/payloads", "/data/ps5_autoloader"}) {
+            for (const auto& e : fs.list_dir(dir)) {
+                const std::string l = lower(e.name);
+                if (!e.is_dir && l.find("autokstuff") != std::string::npos && ends_with_l(l, ".elf")) elfs.push_back(join_path(dir, e.name));
+                else if (e.is_dir)
+                    for (const auto& s2 : fs.list_dir(join_path(dir, e.name)))
+                        if (!s2.is_dir && lower(s2.name).find("autokstuff") != std::string::npos && ends_with_l(lower(s2.name), ".elf"))
+                            elfs.push_back(join_path(join_path(dir, e.name), s2.name));
+            }
+        }
+        for (const auto& path : elfs) {
+            std::string b;
+            if (!read_small(fs, path, 8u << 20, b)) continue;
+            static const std::string mark = "autokstuff v";
+            const std::size_t pos = b.find(mark);
+            if (pos == std::string::npos) continue;
+            std::size_t e = pos + mark.size();
+            while (e < b.size() && e - pos - mark.size() < 8 && (std::isdigit(static_cast<unsigned char>(b[e])) || b[e] == '.')) ++e;
+            const std::string v = b.substr(pos + mark.size(), e - pos - mark.size());
+            if (v.empty() || !std::isdigit(static_cast<unsigned char>(v[0]))) continue;
+            f.set("autokstuff.version", v);
+            if (const json* fw = f.get("fw.version"); fw && fw->is_string()) {
+                const std::string w = fw->get<std::string>();
+                bool bad = compare_versions(w, "14.00") >= 0;
+                if (compare_versions(v, "1.4") <= 0 && compare_versions(w, "13.20") > 0) bad = true;  // 13.40/13.42/13.60 erst nach v1.4 (Dev-Stand)
+                if (compare_versions(v, "1.2") <= 0 && (w == "12.10" || w == "12.70" || compare_versions(w, "13.00") >= 0)) bad = true;
+                f.set("autokstuff.fw_unsupported", bad);
+            }
+            break;
+        }
+    }
+
+    // kstuff-a53 laeuft (Prozess kstuff und im letzten Startblock von /data/kstuff-startup.log "total to kstuff ready"): eingebauter BackPork (Soonniicc/kstuff-a53)
+    if (std::string text; read_tail(fs, "/data/kstuff-startup.log", 256u << 10, text)) {
+        const std::size_t start = text.rfind("] start:");
+        const std::string block = start == std::string::npos ? text : text.substr(start);
+        bool kstuff_running = false;
+        if (const json* pr = f.get("proc.running"); pr && pr->is_array())
+            for (const auto& n : *pr)
+                if (n.is_string() && n.get<std::string>() == "kstuff") kstuff_running = true;
+        f.set("kstuff.a53_active", kstuff_running && block.find("total to kstuff ready") != std::string::npos);
+    }
     f.set("games.playgo_log", std::move(plog));
     f.set("games.playgo_dat_bad", std::move(pdat));
 }

@@ -338,7 +338,8 @@ bool extra_root_allowed(const std::string& n) {
 
 PathPolicy::PathPolicy(std::vector<std::string> extra_roots) {
     // ps5_autoloader = WebKit-Autoloader, pldmgr = Payload Manager (beide mit eigener autoload.txt)
-    roots_ = {"/data/shadowmount", "/data/ps5medic", "/data/ps5_autoloader", "/data/pldmgr"};
+    // autokstuff: nur fuer autokstuff_backport_off (Runde 3, 28. Nov. 2026)
+    roots_ = {"/data/shadowmount", "/data/ps5medic", "/data/ps5_autoloader", "/data/pldmgr", "/data/autokstuff"};
     for (const auto& r : extra_roots) {
         std::string n = normalize(r);
         if (n.empty() || component_count(n) < 2) continue;  // "/", "/data", relative, ".." -> ignorieren

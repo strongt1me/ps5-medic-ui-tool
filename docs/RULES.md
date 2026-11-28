@@ -662,3 +662,14 @@ PS5 Cooling Center ab 1.99 verwaltet Kraken Mount (`/data/PS5-Cooling-Center/kra
 - **Absturzberichte, Laufzeit, kstuff:** `devtools.title_crashed`, `devtools.crash_in_runtime`, `devtools.attach_failed` (PS5_DevTools), `apr.updater_present`, `kstuff.a53_ppr_failed` (critical, kstuff-a53 startet kstuff nicht), `game.autokstuff_delay_invalid`, `game.playgo_stub_log_build` und `game.playgo_stub_dat_example` (pgo_stub).
 - **Bewusst nicht:** dlc_emu (meldet DLC als gekauft, Grenze „Entsperren“), Restdateien von ps5-pkg-folderizer und onix-hub (kein Quelltext), `/user/devlog/system/sce_coredumps.0` (nicht belegt).
 - Sammler `collect_converters`, `collect_appdb_tools`, `collect_tool_traces` (`libmedic/src/collectors_games.cpp`); Fixtures `r2_*` über `tools/gen_tools_fixture.py`, alle Regeln im Export-Round-Trip bei `live_only`. **An der Konsole noch nicht geprüft.**
+
+## Nachtrag: Runde 3 – autokstuff, kstuff-a53 und die Prozessliste (29. Nov. 2026)
+
+Die in Runde 2 zurückgestellten Punkte (Marc: „Mach was noch offen ist“). Regelstand `2026.11.68`, 158 Regeln.
+
+- **Prozessliste mit Thread-Namen:** Payloads, die über elfldr starten, heißen alle `payload.elf`. Setzt ein Payload einen Thread-Namen (autokstuff: `autokstuff.elf`), nimmt Medic diesen (`ps5/ps5_platform.cpp`, `ki_tdname`). Andere Prozessnamen bleiben unverändert.
+- **`stack.autokstuff_fakelib_conflict`** (Warnung, Fix `autokstuff_backport_off`): autokstuff läuft mit seinem eingebauten BackPork neben der fakelib-Funktion von ShadowMount+. Der Fix legt die leere Datei `/data/autokstuff/backport.off` an (laut README schaltet sie den BackPork ab); Rückgängig legt sie beiseite. Dafür steht `/data/autokstuff` in der Whitelist der Reparaturen.
+- **`stack.kstuff_a53_fakelib_conflict`** (Warnung, ohne Fix): kstuff-a53 läuft (Prozess kstuff und „total to kstuff ready“ im letzten Block von `/data/kstuff-startup.log`) neben der fakelib-Funktion von ShadowMount+.
+- **`payload.autokstuff_unsupported_fw`** (Warnung): Die Fassung der autokstuff-ELF (Marke „autokstuff vX“) kennt die Firmware nicht (v1.3/v1.4 bis 13.20, ab 14.00 keine, v1.2 ohne 12.10/12.70/13.xx).
+- **Bewusst nicht gebaut: „kstuff pausiert“.** Dafür müsste Medic die Prüfanfrage an kstuff (KEKCALL) selbst stellen. Das ist ein Aufruf in den Kernel-Teil von kstuff, auf einer Konsole ohne kstuff mit Absturzrisiko für den Dienst, und an den Test-Konsolen läuft kein autokstuff, um das Verhalten zu prüfen. Ohne diese Probe bleibt der Hinweis aus Runde 2 offen.
+- Fixtures `r3_*`; die Regeln stehen im Export-Round-Trip bei `live_only`. **An der Konsole nicht ausgelöst** (keines der Werkzeuge installiert); geprüft wurde, dass Prozessliste und Check-up unverändert arbeiten.

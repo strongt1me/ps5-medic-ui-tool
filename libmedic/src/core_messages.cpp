@@ -81,6 +81,8 @@ const std::pair<const char*, const char*> kFragments[] = {
      "No empty image found in the allowed folders"},
     {"Keine Stelle gefunden, an der eine Wartezeit fehlt",
      "No place found where a delay is missing"},
+    {"Der BackPork von autokstuff ist schon abgeschaltet",
+     "autokstuff's BackPork is already switched off"},
     {"Keine ungültige Zeile in der config.ini gefunden",
      "No invalid line found in config.ini"},
     {"Die config.ini hat sich seit dem Check-up geändert; bitte erneut prüfen",
