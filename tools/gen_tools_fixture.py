@@ -47,7 +47,7 @@ def put(path, data=b""):
         f.write(data if isinstance(data, bytes) else data.encode("utf-8"))
 
 
-def make(name, expect, neg_for=(), procs=("shadowmountplus",), files=None, api=None, comps=None):
+def make(name, expect, neg_for=(), procs=("shadowmountplus",), files=None, api=None, comps=None, fw="12.00"):
     dst = os.path.join(FIX, name)
     if os.path.isdir(dst):
         shutil.rmtree(dst)
@@ -55,7 +55,7 @@ def make(name, expect, neg_for=(), procs=("shadowmountplus",), files=None, api=N
     extra = ', "local_api": %s' % json.dumps(api) if api else ""
     if comps:
         extra += ', "components": %s' % json.dumps(comps)
-    put(os.path.join(dst, "system.json"), '{"fw": "12.00", "model": "CFI-TEST", "now": %d, %s%s}' % (NOW, STORAGE, extra))
+    put(os.path.join(dst, "system.json"), '{"fw": "%s", "model": "CFI-TEST", "now": %d, %s%s}' % (fw, NOW, STORAGE, extra))
     put(os.path.join(dst, "procs.json"), "[" + ", ".join('"%s"' % p for p in procs) + "]")
     for rel, data in (files or {}).items():
         put(os.path.join(dst, "fs", rel), data)
@@ -213,6 +213,18 @@ def main():
     cline = "[10:00:00] PPSA00123 (/mnt/usb0/Kraken-Games/Spiel X/game.pkg): cache build: short compressed block" + nl
     make("audit_kraken_paren_neg", [], ["kraken.cache_block"], files={log: cline})
     make("audit_kraken_paren_pos", ["kraken.cache_block"], files={log: cline, "mnt/usb0/Kraken-Games/Spiel X/game.pkg": "x"})
+    # Runde 3 (28./29. Nov. 2026): autokstuff und kstuff-a53 neben der fakelib-Funktion von ShadowMount+, autokstuff-Fassung gegen Firmware
+    smp18 = {"smp": {"version": "1.8"}}
+    cfg = {"data/shadowmount/config.ini": "debug=1" + nl}
+    make("r3_autokstuff_conflict_pos", ["stack.autokstuff_fakelib_conflict"], procs=("kstuff", "shadowmountplus", "autokstuff"), files=dict(cfg), comps=smp18)
+    make("r3_autokstuff_conflict_neg", [], ["stack.autokstuff_fakelib_conflict"], procs=("kstuff", "shadowmountplus", "autokstuff"),
+         files=dict(cfg, **{"data/autokstuff/backport.off": ""}), comps=smp18)
+    ready = nl.join(["[0.0] start: 0 ms", "[0.9] A53/PPR total: 800 ms", "[1.0] A53/PPR and loader: 950 ms", "[2.0] total to kstuff ready: 2000 ms", ""])
+    make("r3_a53_conflict_pos", ["stack.kstuff_a53_fakelib_conflict"], procs=("kstuff", "shadowmountplus"), files=dict(cfg, **{ks: ready}), comps=smp18)
+    make("r3_a53_conflict_neg", [], ["stack.kstuff_a53_fakelib_conflict"], procs=("kstuff", "shadowmountplus"), files=dict(cfg), comps=smp18)
+    akelf = {"data/payloads/autokstuff.elf": "ELF test autokstuff v1.4 By SunnyQeen"}
+    make("r3_autokstuff_fw_pos", ["payload.autokstuff_unsupported_fw"], procs=(), files=akelf, fw="13.60")
+    make("r3_autokstuff_fw_neg", [], ["payload.autokstuff_unsupported_fw"], procs=(), files=akelf, fw="12.00")
     # Medic-Fehler: PlayGo-Stub im Backport-Ordner zaehlt (Kopie von gh14_pos), Emulator-Updates mit APR Emu Updater (Kopie von gi5_pos)
     clone("gh14_pos", "r2_playgo_backport_neg", [], ["game.playgo_stub_missing"], {"data/homebrew/backports/PPSA00094/fakelib/libScePlayGo.sprx": "x"})
     clone("gi5_pos", "r2_apr_emu_pos", ["smp.emulator_update_apr_updater", "apr.updater_present"], ["smp.emulator_update_replaces_runtime"], {"data/apr-emu-updater/state.json": "{}"})

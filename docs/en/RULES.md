@@ -662,3 +662,14 @@ PS5 Cooling Center from 1.99 manages Kraken Mount (`/data/PS5-Cooling-Center/kra
 - **Crash reports, runtime, kstuff:** `devtools.title_crashed`, `devtools.crash_in_runtime`, `devtools.attach_failed` (PS5_DevTools), `apr.updater_present`, `kstuff.a53_ppr_failed` (critical, kstuff-a53 does not start kstuff), `game.autokstuff_delay_invalid`, `game.playgo_stub_log_build` and `game.playgo_stub_dat_example` (pgo_stub).
 - **Deliberately not:** dlc_emu (reports DLC as owned, limit “unlocking”), leftover files of ps5-pkg-folderizer and onix-hub (no source code), `/user/devlog/system/sce_coredumps.0` (not established).
 - Collectors `collect_converters`, `collect_appdb_tools`, `collect_tool_traces` (`libmedic/src/collectors_games.cpp`); fixtures `r2_*` via `tools/gen_tools_fixture.py`, all rules `live_only` in the export round trip. **Not yet checked on the console.**
+
+## Addendum: round 3 – autokstuff, kstuff-a53 and the process list (29 Nov 2026)
+
+The items deferred in round 2 (Marc: "do what is still open"). Rules `2026.11.68`, 158 rules.
+
+- **Process list with thread names:** payloads started through elfldr are all called `payload.elf`. If a payload sets a thread name (autokstuff: `autokstuff.elf`), Medic takes it (`ps5/ps5_platform.cpp`, `ki_tdname`). Other process names stay unchanged.
+- **`stack.autokstuff_fakelib_conflict`** (warning, fix `autokstuff_backport_off`): autokstuff runs with its built-in BackPork next to ShadowMount+'s fakelib feature. The fix creates the empty file `/data/autokstuff/backport.off` (according to the README it switches the BackPork off); undo puts it aside. For this `/data/autokstuff` is in the repair whitelist.
+- **`stack.kstuff_a53_fakelib_conflict`** (warning, no fix): kstuff-a53 runs (process kstuff and "total to kstuff ready" in the last block of `/data/kstuff-startup.log`) next to ShadowMount+'s fakelib feature.
+- **`payload.autokstuff_unsupported_fw`** (warning): the version of the autokstuff ELF (marker "autokstuff vX") does not know the firmware (v1.3/v1.4 up to 13.20, none from 14.00, v1.2 without 12.10/12.70/13.xx).
+- **Deliberately not built: "kstuff paused".** Medic would have to send kstuff's check request (KEKCALL) itself. That is a call into kstuff's kernel part, with a crash risk for the service on a console without kstuff, and no test console runs autokstuff to check the behaviour. Without this probe the hint from round 2 stays open.
+- Fixtures `r3_*`; the rules are `live_only` in the export round trip. **Not triggered on the console** (none of the tools installed); checked that the process list and the check-up work unchanged.

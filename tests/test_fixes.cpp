@@ -505,7 +505,9 @@ bool live_only(const std::string& rule) {
                                                 "tools.tabshifter_used", "tools.tabshifter_old", "tools.homehider_used", "tools.homehider_folder_tile", "tools.youtube_update_blocked",
                                                 "tools.youtube_blocker_write_failed", "devtools.title_crashed", "devtools.crash_in_runtime", "devtools.attach_failed", "apr.updater_present",
                                                 "kstuff.a53_ppr_failed", "game.autokstuff_delay_invalid", "game.playgo_stub_log_build", "game.playgo_stub_dat_example",
-                                                "smp.emulator_update_apr_updater"};
+                                                "smp.emulator_update_apr_updater",
+                                                // Runde 3: Startprotokoll von kstuff-a53, ELF von autokstuff und /data/autokstuff gehoeren nicht in den Export
+                                                "stack.autokstuff_fakelib_conflict", "stack.kstuff_a53_fakelib_conflict", "payload.autokstuff_unsupported_fw"};
     return rules.count(rule) != 0;
 }
 

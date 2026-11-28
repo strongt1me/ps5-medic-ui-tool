@@ -3,7 +3,7 @@
 
 **Deutsch** · [English](en/RULE_TABLE.md)
 
-Erzeugt von `tools/gen_rule_table.py` aus `knowledge/rules.json` (db_version 2026.11.67, 155 Regeln). Nicht von Hand aendern.
+Erzeugt von `tools/gen_rule_table.py` aus `knowledge/rules.json` (db_version 2026.11.68, 158 Regeln). Nicht von Hand aendern.
 
 | Regel | Stufe | Firmware | Reparatur | Nachweis | Aussage |
 |---|---|---|---|---|---|
@@ -96,6 +96,7 @@ Erzeugt von `tools/gen_rule_table.py` aus `knowledge/rules.json` (db_version 202
 | `kraken.waiting_for_smp` | warning | alle | - | todo | Kraken Mount wartet und hängt nichts ein: Es startet erst, wenn ShadowMount+ beendet ist, und ShadowMount+ läuft gerade (Meldung „waiting... |
 | `kstuff.a53_ppr_failed` | critical | alle | - | todo | kstuff-a53 hat beim letzten Start seinen A53/PPR-Schritt nicht geschafft und kstuff deshalb gar nicht gestartet (/data/kstuff-startup.log). |
 | `nanodns.log_problem` | info | alle | - | doc | Das nanoDNS-Log enthält Fehler: nanoDNS erreicht seine Upstream-DNS-Server nicht (dann scheitert jede Namensauflösung, Apps und Payload M... |
+| `payload.autokstuff_unsupported_fw` | warning | alle | - | todo | Die installierte autokstuff-Fassung (Version im Beleg) kennt diese Firmware nicht und meldet „Unsupported firmware“: Sie pausiert kstuff... |
 | `payload.elf_invalid` | warning | alle | `quarantine_broken_elf` | doc | Mindestens eine ELF-Datei ist unbrauchbar: zu klein, ohne ELF-Kennung (oft eine gespeicherte HTML-Fehlerseite) oder abgeschnitten (abgebr... |
 | `payload.port_9021_closed` | warning | alle | - | todo | Port 9021 nimmt keine Verbindungen an, und weder elfldr noch etaHEN läuft: Es ist kein ELF-Loader aktiv, Payloads lassen sich nicht an di... |
 | `pldmgr.autoload_disabled` | info | alle | `pldmgr_enable_autoload` | doc | Der Payload Manager hat Einträge in der Autoload-Liste, aber Autoload ist ausgeschaltet (AUTOLOAD_ENABLED=0): die Payloads werden beim St... |
@@ -145,6 +146,8 @@ Erzeugt von `tools/gen_rule_table.py` aus `knowledge/rules.json` (db_version 202
 | `smp.usb_game_closed_on_rest` | info | alle | - | doc | ShadowMount+ hat beim Ruhemodus ein Spiel von einem USB-Laufwerk beendet (gewollt, kein Fehler). |
 | `smp.v1_config_restored` | critical | alle | - | doc | Die config.ini ist im alten Format (v1), obwohl ShadowMount+ sie schon auf v2 umgestellt hat (config-v1-backup/ready.ini existiert), und... |
 | `smp.v1_keys_in_v2` | warning | alle | `smp_translate_v1_keys` | doc | Die config.ini (Format v2) enthält Zeilen im alten flachen Format, z. |
+| `stack.autokstuff_fakelib_conflict` | warning | alle | `autokstuff_backport_off` | todo | autokstuff läuft mit seinem eingebauten BackPork, und gleichzeitig hängt ShadowMount+ das fakelib der Spiele ein. |
+| `stack.kstuff_a53_fakelib_conflict` | warning | alle | - | todo | Es läuft kstuff-a53 (kstuff mit eingebautem BackPork), und gleichzeitig hängt ShadowMount+ das fakelib der Spiele ein. |
 | `storage.files_in_placeholder` | warning | alle | - | doc | In der Stelle eines nicht angeschlossenen Laufwerks liegen Dateien (siehe Liste). |
 | `storage.low_space_data` | warning | alle | - | todo | Auf /data sind weniger als 5 % Speicher frei; Mounts, Logs, Backups und Installationen können scheitern. |
 | `storage.oversized_reservation` | info | alle | - | todo | Eine Homebrew-App reserviert mehrere GB Speicher (param.json: downloadDataSize), obwohl ihre Dateien zusammen unter 1 GB bleiben (z. |

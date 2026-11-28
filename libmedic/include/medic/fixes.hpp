@@ -31,6 +31,7 @@
 //   quarantine_partial_folder           keine; liest games.partial_folders[] (zstd-Volumes ohne ampr_zstd.index), verschiebt den ganzen Ordner nach <Scanpfad>/.medic_broken/
 //                                       (derselbe Scanpfad, nie loeschen; Marc, 16. Nov. 2026: S32)
 //   chmod_exec                          keine; liest games.noexec[] (files[]), setzt das Ausfuehrungsrecht dazu (Modus | 0111); Rueckgaengig stellt den Modus wieder her
+//   autokstuff_backport_off             keine; legt die leere Datei /data/autokstuff/backport.off an (schaltet den BackPork von autokstuff ab)
 //   selftest_clear_marker               keine; setzt die Markierung "running" in /data/ps5medic/selftest/running.json auf "done" (Backup, Rueckgaengig bringt sie zurueck)
 //   pldmgr_enable_autoload              keine; setzt AUTOLOAD_ENABLED=1 in /data/pldmgr/pldmgr_config.txt
 //   smp_comment_invalid_lines           keine; liest smp.config_problems[] (line > 0), setzt "# " vor diese Zeilen der config.ini (SM+ nimmt dann den Standardwert)

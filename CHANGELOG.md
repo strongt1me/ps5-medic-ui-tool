@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased / Unveröffentlicht
+
+- **English:** Round 3: autokstuff is recognised in the process list by its thread name; new hints for autokstuff or kstuff-a53 running with their built-in BackPork next to ShadowMount+'s fakelib (for autokstuff with a repair that switches its BackPork off) and for an autokstuff version that does not know the firmware. 158 rules.
+- **Deutsch:** Runde 3: autokstuff wird in der Prozessliste an seinem Thread-Namen erkannt; neue Hinweise, wenn autokstuff oder kstuff-a53 mit eingebautem BackPork neben dem fakelib von ShadowMount+ läuft (bei autokstuff mit Reparatur, die seinen BackPork abschaltet), und wenn die autokstuff-Fassung die Firmware nicht kennt. 158 Regeln.
+
 ## 0.6.0 (2026-11-28)
 
 - **English:** Brought up to date with Kraken Mount 0.4.2, ampr-emu-ng 0.5.1 and Dump Forge 0.6.0: corrected rules (old Kraken messages, save risk up to ampr 0.5.0, images mounted by Kraken), new hints (Kraken waiting for ShadowMount+, game crashes, kstuff missing at launch, failed mounts, the debug log of ampr-emu-ng, old disk cache, debug runtime in use, old Dump Forge, .p5z containers) and, read only, Kraken Mount's local interface (game errors, duplicate title IDs, low space, ampr runtime missing or put in by hand).

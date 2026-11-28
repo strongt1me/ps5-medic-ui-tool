@@ -568,6 +568,18 @@
   "smp.emulator_update_apr_updater": {
    "text": "ShadowMount+ ha gli aggiornamenti degli emulatori attivi, un gioco ha pack zstd e APR Emu Updater è installato. Con gli aggiornamenti attivi ShadowMount+ sostituisce la libSceAmpr.sprx del gioco con la versione nella cartella degli emulatori; solo ampr-emu-ng legge i pack zstd. APR Emu Updater però ha bisogno di questa impostazione attiva, quindi qui Medic non la disattiva: scegli ampr-emu-ng per questo gioco in APR Emu Updater o comprimi il gioco senza zstd. Medic non modifica nulla.",
    "confidence_reason": "Medic legge solo il file o la riga di log che lo strumento scrive secondo il suo codice sorgente o il manuale (fonte collegata); non ancora osservato sulle console di prova."
+  },
+  "stack.autokstuff_fakelib_conflict": {
+   "text": "autokstuff è in esecuzione con il suo BackPork integrato e contemporaneamente ShadowMount+ monta il fakelib dei giochi. Due strumenti montano allora la stessa cartella, come BackPork accanto a ShadowMount+; i backport funzionano in modo inaffidabile. Usane uno solo: la correzione disattiva il BackPork di autokstuff (file vuoto /data/autokstuff/backport.off), la pausa di kstuff resta.",
+   "confidence_reason": "Ricavato dal manuale e dal codice sorgente dello strumento (fonte collegata); non osservato sulle console di prova perché lo strumento non vi è installato."
+  },
+  "stack.kstuff_a53_fakelib_conflict": {
+   "text": "È in esecuzione kstuff-a53 (kstuff con BackPork integrato) e contemporaneamente ShadowMount+ monta il fakelib dei giochi. Secondo il manuale di kstuff-a53 non deve girare un altro BackPork accanto; due strumenti montano allora la stessa cartella. Usa il normale kstuff-lite oppure disattiva fakelib in ShadowMount+. Medic non modifica nulla.",
+   "confidence_reason": "Ricavato dal manuale e dal codice sorgente dello strumento (fonte collegata); non osservato sulle console di prova perché lo strumento non vi è installato."
+  },
+  "payload.autokstuff_unsupported_fw": {
+   "text": "La versione di autokstuff installata (versione nella prova) non conosce questo firmware e segnala «Unsupported firmware»: qui non mette in pausa kstuff, che resta attivo durante i giochi. Secondo il codice sorgente v1.3/v1.4 arrivano fino a 13.20, firmware più recenti solo con una versione successiva, nessuno dal 14.00. Medic non modifica nulla.",
+   "confidence_reason": "Ricavato dal manuale e dal codice sorgente dello strumento (fonte collegata); non osservato sulle console di prova perché lo strumento non vi è installato."
   }
  },
  "coverage": {
