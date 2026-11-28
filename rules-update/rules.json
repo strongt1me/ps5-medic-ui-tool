@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "db_version": "2026.11.65",
+  "db_version": "2026.11.67",
   "metrics": [
     {
       "id": "cpu_temp",
@@ -282,6 +282,7 @@
         "en": "etaHEN and kstuff-lite are running at the same time. On the newest jailbreak firmware, kstuff-lite without etaHEN is recommended; the combination was reported with kernel panics. Order: jailbreak, kstuff-lite, ShadowMount+."
       },
       "evidence": "proc.running",
+      "evidence_filter": "^(etahen|kstuff)$",
       "fix": null,
       "source": "https://github.com/EchoStretch/kstuff-lite/issues/94",
       "verified": "community"
@@ -1247,8 +1248,8 @@
         ]
       },
       "text": {
-        "de": "Zwei Lüfterregler laufen gleichzeitig (siehe Liste). Jeder von ihnen schreibt die Temperaturschwelle des Lüfters und überschreibt damit, was der andere eingestellt hat; die Lüfterkurve ist dann schwer vorherzusagen, die Konsole kann lauter oder heißer laufen als gewollt. Lass nur einen Regler laufen (die anderen nicht mehr starten oder beenden). Medic ändert hier nichts. Das PS5 Cooling Center zählt hier nicht mit: Medic erkennt es nur an seiner Einstellungsdatei, nicht daran, ob es gerade läuft.",
-        "en": "Two fan controllers are running at the same time (see the list). Each of them writes the fan's temperature threshold and so overwrites what the other has set; the fan curve then becomes hard to predict, and the console may run louder or hotter than intended. Run only one controller (do not start the others any more, or stop them). Medic changes nothing here. The PS5 Cooling Center does not count here: Medic recognizes it only by its settings file, not by whether it is running."
+        "de": "Zwei Lüfterregler laufen gleichzeitig (siehe Liste). Jeder von ihnen schreibt die Temperaturschwelle des Lüfters und überschreibt damit, was der andere eingestellt hat; die Lüfterkurve ist dann schwer vorherzusagen, die Konsole kann lauter oder heißer laufen als gewollt. Lass nur einen Regler laufen (die anderen nicht mehr starten oder beenden). Medic ändert hier nichts. Das PS5 Cooling Center zählt mit, wenn seine Weboberfläche gerade antwortet (es läuft also); sonst erkennt Medic es nur an seiner Einstellungsdatei.",
+        "en": "Two fan controllers are running at the same time (see the list). Each of them writes the fan's temperature threshold and so overwrites what the other has set; the fan curve then becomes hard to predict, and the console may run louder or hotter than intended. Run only one controller (do not start the others any more, or stop them). Medic changes nothing here. The PS5 Cooling Center counts when its web interface is answering (so it is running); otherwise Medic recognizes it only by its settings file."
       },
       "evidence": "fan.controllers_running",
       "fix": null,
@@ -1729,7 +1730,7 @@
           {
             "fact": "smp.log.lines",
             "count_matches": {
-              "regex": "launch mount unavailable: .* status=16",
+              "regex": "launch mount unavailable: .* status=16\\b",
               "gte": 2
             }
           }
@@ -2123,7 +2124,7 @@
         "de": "Das nanoDNS-Log enthält Fehler: nanoDNS erreicht seine Upstream-DNS-Server nicht (dann scheitert jede Namensauflösung, Apps und Payload Manager wirken „offline“), kann Port 53 nicht öffnen oder meldet ungültige Zeilen in nanodns.ini. Prüfe die Upstream-Server in nanodns.ini (z. B. die Router-Adresse als ersten Eintrag) und sende nanoDNS neu.",
         "en": "The nanoDNS log contains errors: nanoDNS cannot reach its upstream DNS servers (then every name lookup fails and apps and the Payload Manager look “offline”), cannot open port 53 or reports invalid lines in nanodns.ini. Check the upstream servers in nanodns.ini (e.g. the router address as the first entry) and send nanoDNS again."
       },
-      "evidence": "nanodns.log.problems[].line",
+      "evidence": "nanodns.log.lines",
       "fix": null,
       "source": "https://github.com/drakmor/nanoDNS",
       "verified": "doc"
@@ -2349,7 +2350,7 @@
         "de": "Die Konsole ist wärmer als sonst: CPU oder SoC liegen mehr als 12 °C über dem Median deiner letzten Prüfungen (mindestens fünf). Mögliche Gründe: laufendes Spiel, warme Umgebung, eingeschränkte Belüftung. Bleibt es im Leerlauf so, Lüftungsschlitze freihalten und die Konsole reinigen. Gilt erst nach zwei Prüfungen in Folge als bestätigt.",
         "en": "The console is warmer than usual: CPU or SoC are more than 12 °C above the median of your last checks (at least five). Possible reasons: a running game, a warm room, restricted ventilation. If it stays that way when idle, keep the vents clear and clean the console. Counts as confirmed only after two checks in a row."
       },
-      "evidence": "sys.temp.cpu_c",
+      "evidence": "sys.temp.desc",
       "fix": null,
       "source": "https://github.com/strongt1me/ps5-medic-ui-tool",
       "verified": "todo",
@@ -2542,8 +2543,8 @@
         ]
       },
       "text": {
-        "de": "Ein sehr großes Spiel (ab etwa 200 000 Dateien laut ampr_emu.index) nutzt ampr-emu-ng 0.3.5 oder 0.4.0. Diese Fassungen begrenzen den Index (0.3.5: gesamt 55 MiB, 0.4.0: Lookup-Tabellen 48 MiB) und schalten bei Überschreitung die gepackten Dateien ab; das Spiel stürzt dann mit „Something went wrong“ oder CE-108255-1 ab. Ab ampr-emu-ng 0.4.1 gibt es diese Grenze nicht mehr (neuer Dateiindex, laut Release-Notizen u. a. Issues 53, 61, 67, 72). Lege libSceAmpr.sprx 0.4.1 oder neuer als fakelib/libSceAmpr.sprx ab (Emulator-Updates in ShadowMount+ aus und speichern). Die Schwelle von etwa 200 000 Dateien ist eine Schätzung aus den Berichten. Medic ändert hier nichts.",
-        "en": "A very large game (about 200,000 files or more according to ampr_emu.index) uses ampr-emu-ng 0.3.5 or 0.4.0. These builds limit the index (0.3.5: 55 MiB in total, 0.4.0: lookup tables 48 MiB) and turn the packed files off when it is exceeded; the game then crashes with \"Something went wrong\" or CE-108255-1. From ampr-emu-ng 0.4.1 on this limit is gone (new file index; the release notes list issues 53, 61, 67, 72 among the fixes). Put libSceAmpr.sprx 0.4.1 or newer at fakelib/libSceAmpr.sprx (turn emulator updates off in ShadowMount+ and save). The threshold of about 200,000 files is an estimate from the reports. Medic changes nothing here."
+        "de": "Ein sehr großes Spiel (ab etwa 200 000 Dateien laut ampr_emu.index) nutzt ampr-emu-ng 0.3.5 oder 0.4.0. Diese Fassungen begrenzen den Index (0.3.5: gesamt 55 MiB, 0.4.0: Lookup-Tabellen 48 MiB) und schalten bei Überschreitung die gepackten Dateien ab; das Spiel stürzt dann mit „Something went wrong“ oder CE-108255-1 ab. Ab ampr-emu-ng 0.4.1 gibt es diese Grenze nicht mehr (neuer Dateiindex, laut Release-Notizen u. a. Issues 53, 61, 67, 72). Lege libSceAmpr.sprx 0.4.1 oder neuer als fakelib/libSceAmpr.sprx ab (Emulator-Updates in ShadowMount+ aus und speichern). Die Schwelle von etwa 200 000 Dateien ist eine Schätzung aus den Berichten. Medic ändert hier nichts. Ist APR Emu Updater installiert, die Emulator-Updates nicht abschalten, sondern dort für dieses Spiel ampr-emu-ng 0.4.1 oder neuer wählen.",
+        "en": "A very large game (about 200,000 files or more according to ampr_emu.index) uses ampr-emu-ng 0.3.5 or 0.4.0. These builds limit the index (0.3.5: 55 MiB in total, 0.4.0: lookup tables 48 MiB) and turn the packed files off when it is exceeded; the game then crashes with \"Something went wrong\" or CE-108255-1. From ampr-emu-ng 0.4.1 on this limit is gone (new file index; the release notes list issues 53, 61, 67, 72 among the fixes). Put libSceAmpr.sprx 0.4.1 or newer at fakelib/libSceAmpr.sprx (turn emulator updates off in ShadowMount+ and save). The threshold of about 200,000 files is an estimate from the reports. Medic changes nothing here. If APR Emu Updater is installed, do not switch off emulator updates; choose ampr-emu-ng 0.4.1 or newer for this game there instead."
       },
       "evidence": "games.runtime[].path",
       "fix": null,
@@ -2734,8 +2735,8 @@
         ]
       },
       "text": {
-        "de": "Ein Spiel mit gepackten Dateien (ampr_zstd.index oder ampr_assets.index) hat keine passende Laufzeit-Bibliothek: fakelib/libSceAmpr.sprx fehlt, ist das Original von Sony oder, bei einem zstd-Pack, die Fassung von Drakmor, die zstd nicht lesen kann. Das Spiel startet dann nicht oder stürzt früh ab. Lege eine Release-Fassung von ampr-emu-ng (nicht die Debug-Datei) als fakelib/libSceAmpr.sprx ab und schalte in ShadowMount+ die Emulator-Updates aus. Medic ändert hier nichts.",
-        "en": "A game with packed files (ampr_zstd.index or ampr_assets.index) has no matching runtime library: fakelib/libSceAmpr.sprx is missing, is Sony's original or, for a zstd pack, Drakmor's version, which cannot read zstd. The game then does not start or crashes early. Put a release build of ampr-emu-ng (not the debug file) at fakelib/libSceAmpr.sprx and turn off the emulator updates in ShadowMount+. Medic changes nothing here."
+        "de": "Ein Spiel mit gepackten Dateien (ampr_zstd.index oder ampr_assets.index) hat keine passende Laufzeit-Bibliothek: fakelib/libSceAmpr.sprx fehlt, ist das Original von Sony oder, bei einem zstd-Pack, die Fassung von Drakmor, die zstd nicht lesen kann. Das Spiel startet dann nicht oder stürzt früh ab. Lege eine Release-Fassung von ampr-emu-ng (nicht die Debug-Datei) als fakelib/libSceAmpr.sprx ab und schalte in ShadowMount+ die Emulator-Updates aus. Medic ändert hier nichts. Ist APR Emu Updater installiert, braucht er die Emulator-Updates eingeschaltet: dann dort für dieses Spiel ampr-emu-ng wählen, statt sie abzuschalten.",
+        "en": "A game with packed files (ampr_zstd.index or ampr_assets.index) has no matching runtime library: fakelib/libSceAmpr.sprx is missing, is Sony's original or, for a zstd pack, Drakmor's version, which cannot read zstd. The game then does not start or crashes early. Put a release build of ampr-emu-ng (not the debug file) at fakelib/libSceAmpr.sprx and turn off the emulator updates in ShadowMount+. Medic changes nothing here. If APR Emu Updater is installed, it needs emulator updates switched on: then choose ampr-emu-ng for this game there instead of switching them off."
       },
       "evidence": "games.runtime[].path",
       "fix": null,
@@ -2767,7 +2768,8 @@
                   "1",
                   "true",
                   "yes",
-                  "on"
+                  "on",
+ "True", "TRUE", "Yes", "YES", "On", "ON"
                 ]
               },
               {
@@ -2776,7 +2778,8 @@
                   "1",
                   "true",
                   "yes",
-                  "on"
+                  "on",
+ "True", "TRUE", "Yes", "YES", "On", "ON"
                 ]
               },
               {
@@ -2785,7 +2788,8 @@
                   "1",
                   "true",
                   "yes",
-                  "on"
+                  "on",
+ "True", "TRUE", "Yes", "YES", "On", "ON"
                 ]
               }
             ]
@@ -3272,7 +3276,7 @@
         "de": "Ein Selbsttest ist fehlgeschlagen (Evidenz: Test, Grund). Lesefehler („read_error“, „short_read“): Laufwerk, Kabel, Anschluss und Datei prüfen; Test wiederholen, anderen Anschluss probieren, Datei neu kopieren. Rechen- oder Speicherfehler („compute_mismatch“, „mem_mismatch“): ernstes Zeichen für ein Hardwareproblem; erst Spielstände sichern, Test an einem anderen Tag wiederholen.",
         "en": "A self-test failed (evidence: test, reason). Read error (“read_error”, “short_read”): check drive, cable, port and file; repeat the test, try another port, copy the file again. Calculation or memory error (“compute_mismatch”, “mem_mismatch”): a serious sign of a hardware problem; back up the saves first and repeat the test on another day."
       },
-      "evidence": "selftest.failed[].id",
+      "evidence": "selftest.failed[].desc",
       "fix": null,
       "source": "https://github.com/strongt1me/ps5-medic-ui-tool",
       "verified": "todo",
@@ -3422,10 +3426,10 @@
         ]
       },
       "text": {
-        "de": "Die Konsole ist gerade sehr heiß (CPU oder SoC über 85 °C). Unter Last normal, im Leerlauf ein Hinweis auf schlechte Belüftung oder Staub: Lüftungsschlitze freihalten, Konsole nicht einbauen, bei Dauerproblemen reinigen. Niedrigeres Lüfterziel: in ShadowMount+ ([fan] target_temperature, 50 bis 91 °C). Nur eine Momentaufnahme.",
-        "en": "The console is very hot right now (CPU or SoC above 85 °C). Normal under load, but when idle a sign of poor ventilation or dust: keep the vents clear, don't build the console in, clean it if the problem persists. Lower fan target: in ShadowMount+ ([fan] target_temperature, 50 to 91 °C). Only a snapshot."
+        "de": "Die Konsole ist gerade sehr heiß (CPU oder SoC über 85 °C). Unter Last normal, im Leerlauf ein Hinweis auf schlechte Belüftung oder Staub: Lüftungsschlitze freihalten, Konsole nicht einbauen, bei Dauerproblemen reinigen. Niedrigeres Lüfterziel: in ShadowMount+ ([fan] target_temperature, 50 bis 91 °C). Nur eine Momentaufnahme. Regelt ein Lüfterregler wie das PS5 Cooling Center den Lüfter, das Ziel dort einstellen und nicht in ShadowMount+, sonst arbeiten beide gegeneinander.",
+        "en": "The console is very hot right now (CPU or SoC above 85 °C). Normal under load, but when idle a sign of poor ventilation or dust: keep the vents clear, don't build the console in, clean it if the problem persists. Lower fan target: in ShadowMount+ ([fan] target_temperature, 50 to 91 °C). Only a snapshot. If a fan controller such as the PS5 Cooling Center controls the fan, set the target there and not in ShadowMount+, otherwise both work against each other."
       },
-      "evidence": "sys.temp.cpu_c",
+      "evidence": "sys.temp.desc",
       "fix": null,
       "source": "https://github.com/ps5-payload-dev/sdk",
       "verified": "todo",
@@ -4646,7 +4650,8 @@
                   "1",
                   "true",
                   "yes",
-                  "on"
+                  "on",
+ "True", "TRUE", "Yes", "YES", "On", "ON"
                 ]
               },
               {
@@ -4655,7 +4660,8 @@
                   "1",
                   "true",
                   "yes",
-                  "on"
+                  "on",
+ "True", "TRUE", "Yes", "YES", "On", "ON"
                 ]
               },
               {
@@ -4664,7 +4670,8 @@
                   "1",
                   "true",
                   "yes",
-                  "on"
+                  "on",
+ "True", "TRUE", "Yes", "YES", "On", "ON"
                 ]
               }
             ]
