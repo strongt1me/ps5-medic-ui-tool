@@ -209,6 +209,10 @@ def main():
          "data/krakenmount/crashes.json": '{"PPSA00121": {"at": null, "status": 5, "process": ["x"]}}',
          log: nl.join(["[10:00:00] /mnt/usb0/Kraken-Games/Spiel Test 2/game.pkg: cannot read header (truncated?)",
                        "[10:01:00] PPSA00122 did not start (no game process): kstuff is not running (probe rax=0x0, carry=true)", ""])})
+    # Zweitpruefung 28. Nov. 2026: Pfad in Klammern ("<TID> (<Pfad>): cache build: ..."); Paket gibt es nicht mehr -> alte Zeile gilt nicht / Paket da -> Befund
+    cline = "[10:00:00] PPSA00123 (/mnt/usb0/Kraken-Games/Spiel X/game.pkg): cache build: short compressed block" + nl
+    make("audit_kraken_paren_neg", [], ["kraken.cache_block"], files={log: cline})
+    make("audit_kraken_paren_pos", ["kraken.cache_block"], files={log: cline, "mnt/usb0/Kraken-Games/Spiel X/game.pkg": "x"})
     # Medic-Fehler: PlayGo-Stub im Backport-Ordner zaehlt (Kopie von gh14_pos), Emulator-Updates mit APR Emu Updater (Kopie von gi5_pos)
     clone("gh14_pos", "r2_playgo_backport_neg", [], ["game.playgo_stub_missing"], {"data/homebrew/backports/PPSA00094/fakelib/libScePlayGo.sprx": "x"})
     clone("gi5_pos", "r2_apr_emu_pos", ["smp.emulator_update_apr_updater", "apr.updater_present"], ["smp.emulator_update_replaces_runtime"], {"data/apr-emu-updater/state.json": "{}"})

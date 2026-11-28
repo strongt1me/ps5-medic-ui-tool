@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "db_version": "2026.11.66",
+  "db_version": "2026.11.67",
   "metrics": [
     {
       "id": "cpu_temp",
@@ -1248,8 +1248,8 @@
         ]
       },
       "text": {
-        "de": "Zwei Lüfterregler laufen gleichzeitig (siehe Liste). Jeder von ihnen schreibt die Temperaturschwelle des Lüfters und überschreibt damit, was der andere eingestellt hat; die Lüfterkurve ist dann schwer vorherzusagen, die Konsole kann lauter oder heißer laufen als gewollt. Lass nur einen Regler laufen (die anderen nicht mehr starten oder beenden). Medic ändert hier nichts. Das PS5 Cooling Center zählt hier nicht mit: Medic erkennt es nur an seiner Einstellungsdatei, nicht daran, ob es gerade läuft.",
-        "en": "Two fan controllers are running at the same time (see the list). Each of them writes the fan's temperature threshold and so overwrites what the other has set; the fan curve then becomes hard to predict, and the console may run louder or hotter than intended. Run only one controller (do not start the others any more, or stop them). Medic changes nothing here. The PS5 Cooling Center does not count here: Medic recognizes it only by its settings file, not by whether it is running."
+        "de": "Zwei Lüfterregler laufen gleichzeitig (siehe Liste). Jeder von ihnen schreibt die Temperaturschwelle des Lüfters und überschreibt damit, was der andere eingestellt hat; die Lüfterkurve ist dann schwer vorherzusagen, die Konsole kann lauter oder heißer laufen als gewollt. Lass nur einen Regler laufen (die anderen nicht mehr starten oder beenden). Medic ändert hier nichts. Das PS5 Cooling Center zählt mit, wenn seine Weboberfläche gerade antwortet (es läuft also); sonst erkennt Medic es nur an seiner Einstellungsdatei.",
+        "en": "Two fan controllers are running at the same time (see the list). Each of them writes the fan's temperature threshold and so overwrites what the other has set; the fan curve then becomes hard to predict, and the console may run louder or hotter than intended. Run only one controller (do not start the others any more, or stop them). Medic changes nothing here. The PS5 Cooling Center counts when its web interface is answering (so it is running); otherwise Medic recognizes it only by its settings file."
       },
       "evidence": "fan.controllers_running",
       "fix": null,
@@ -3325,10 +3325,7 @@
         "all": [
           {
             "fact": "test.hw.storage.write_verify.status",
-            "in": [
-              "failed",
-              "error"
-            ]
+            "eq": "failed"
           }
         ]
       },

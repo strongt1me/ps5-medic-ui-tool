@@ -366,7 +366,7 @@
    "confidence_reason": "Se leen la carpeta y las entradas de la base de datos. De ello no se puede saber por qué falta la entrada; mientras ShadowMount+ registra, el hallazgo puede aparecer brevemente."
   },
   "fan.double_controller": {
-   "text": "Dos reguladores del ventilador se ejecutan a la vez (véase la lista). Cada uno escribe el umbral de temperatura del ventilador y sobrescribe lo que ajustó el otro; la curva del ventilador se vuelve difícil de predecir y la consola puede funcionar más ruidosa o más caliente de lo deseado. Deja solo un regulador en marcha (no iniciar los otros o cerrarlos). Medic no cambia nada aquí. El PS5 Cooling Center no cuenta aquí: Medic solo lo reconoce por su archivo de ajustes, no por si está en ejecución.",
+   "text": "Dos reguladores del ventilador se ejecutan a la vez (véase la lista). Cada uno escribe el umbral de temperatura del ventilador y sobrescribe lo que ajustó el otro; la curva del ventilador se vuelve difícil de predecir y la consola puede funcionar más ruidosa o más caliente de lo deseado. Deja solo un regulador en marcha (no iniciar los otros o cerrarlos). Medic no cambia nada aquí. El PS5 Cooling Center cuenta cuando su interfaz web responde (es decir, está en marcha); si no, Medic solo lo reconoce por su archivo de ajustes.",
    "confidence_reason": "Dos de los reguladores conocidos (Breeze, fan_target, ps5-fan-control) aparecen en la lista de procesos. Que se sobrescriban entre sí se deduce de su código fuente (todos escriben el umbral por la misma interfaz /dev/icc_fan); no medido en esta consola."
   },
   "sys.clock_implausible": {
