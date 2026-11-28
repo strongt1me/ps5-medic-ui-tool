@@ -83,6 +83,8 @@ const std::pair<const char*, const char*> kFragments[] = {
      "No place found where a delay is missing"},
     {"Keine ungültige Zeile in der config.ini gefunden",
      "No invalid line found in config.ini"},
+    {"Die config.ini hat sich seit dem Check-up geändert; bitte erneut prüfen",
+     "config.ini has changed since the check-up; please check again"},
     {"Keine Autoload-Liste ohne pldmgr.elf gefunden",
      "No autoload list without pldmgr.elf found"},
     {" Operationen lesbar) -- es wird nichts verändert: ",

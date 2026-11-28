@@ -249,6 +249,8 @@
   "update.error.backup_failed": "No se pudo hacer copia del archivo actual.",
   "update.error.write_failed": "No se pudo escribir el archivo.",
   "update.error.verify_failed": "El archivo escrito no coincide con el verificado; se restauró el anterior.",
+  "update.error.log_failed": "No se pudo escribir el registro; sin registro la instalación no se podría deshacer, así que se restauró el estado anterior.",
+  "update.error.restore_failed": "La instalación falló y no se pudo restaurar el estado anterior. El archivo nuevo sigue activo; reinicia Medic y comprueba el estado en Más → Actualizar reglas.",
   "update.download": "Descargar",
   "update.confirm_download": "¿Descargar reglas de {url}? Obtiene rules.json y rules.json.sig, más error_codes.json y error_codes.json.sig si se ofrecen. No se envía ni se instala nada; sin firma válida se rechaza el archivo.",
   "update.no_url": "No hay dirección de descarga. Añade la línea update_url=http://<dirección>/ (o https://) a /data/ps5medic/config.ini y abre de nuevo esta pantalla. La firma de los archivos garantiza la autenticidad.",

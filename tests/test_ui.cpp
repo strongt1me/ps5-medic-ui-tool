@@ -3555,12 +3555,18 @@ void checks_archive_tests() {
             s.ts = ts;
             save_check(*p3, s);
         }
+        {  // Uhr zurueckgestellt: der neue Check-up hat den aeltesten Namen, bleibt aber (Pruefung 28. Nov. 2026)
+            StoredCheck old;
+            old.ts = "20200101T000000Z";
+            std::string oid;
+            CHECK(save_check(*p3, old, &oid) && fs::exists(dir / (oid + ".json")), "Check-ups loeschen: der gerade gespeicherte bleibt, auch wenn die Uhr zurueckgestellt ist");
+        }
         const auto capped = list_checks(p3->fs());
-        CHECK(capped.size() == kChecksKeepAuto && capped.front().ts == "20261201T100052Z" && capped.back().ts == "20261201T100003Z",
+        CHECK(capped.size() == kChecksKeepAuto + 1 && capped.front().ts == "20261201T100052Z" && capped.back().ts == "20200101T000000Z",
               "Check-ups loeschen: beim Speichern bleiben nur die juengsten kChecksKeepAuto");
         int tick2 = 0;
         LocalService svc2(*p3, rules, [&] { return std::string("20261202T1") + std::to_string(10 + tick2++) + "00Z"; });
-        CHECK(svc2.delete_older_checks(kChecksKeepManual) == static_cast<int>(kChecksKeepAuto - kChecksKeepManual) && svc2.checks().size() == kChecksKeepManual &&
+        CHECK(svc2.delete_older_checks(kChecksKeepManual) == static_cast<int>(kChecksKeepAuto + 1 - kChecksKeepManual) && svc2.checks().size() == kChecksKeepManual &&
                   svc2.delete_check(svc2.checks().front().id) && svc2.checks().size() == kChecksKeepManual - 1,
               "Check-ups loeschen: ueber den Dienst (aeltere, dann einzeln)");
     }

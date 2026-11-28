@@ -156,7 +156,10 @@ std::string normalized(const std::string& s) {
         if (c == 0xCC && c1 >= 0x80 && c1 <= 0xBF) { i += 2; continue; }                                // kombinierende Zeichen U+0300 bis U+033F
         if (c == 0xCD && c1 >= 0x80 && c1 <= 0xAF) { i += 2; continue; }                                // kombinierende Zeichen U+0340 bis U+036F
         if (c == 0xE2 && c1 == 0x80 && ((c2 >= 0x80 && c2 <= 0x8A) || c2 == 0xAF)) { out += ' '; i += 3; continue; }  // U+2000 bis U+200A, U+202F
-        if (c == 0xE2 && c1 == 0x80 && c2 >= 0x8B && c2 <= 0x8D) { i += 3; continue; }                  // Nullbreiten-Zeichen
+        if (c == 0xE2 && c1 == 0x80 && c2 >= 0x8B && c2 <= 0x8F) { i += 3; continue; }                  // Nullbreiten-Zeichen, Links-rechts-Marken (U+200B bis U+200F)
+        if (c == 0xE2 && c1 == 0x80 && c2 >= 0xAA && c2 <= 0xAE) { i += 3; continue; }                  // Richtungssteuerung U+202A bis U+202E
+        if (c == 0xE2 && c1 == 0x81 && c2 >= 0xA0 && c2 <= 0xA4) { i += 3; continue; }                  // Wortverbinder und unsichtbare Operatoren U+2060 bis U+2064
+        if (c == 0xE1 && c1 == 0xA0 && c2 == 0x8E) { i += 3; continue; }                                // mongolischer Vokaltrenner U+180E
         if (c == 0xE2 && c1 == 0x80 && c2 >= 0x90 && c2 <= 0x95) { out += '-'; i += 3; continue; }      // Bindestrich-Varianten bis Geviertstrich
         if (c == 0xE2 && c1 == 0x81 && c2 == 0x9F) { out += ' '; i += 3; continue; }                    // mittleres mathematisches Leerzeichen
         if (c == 0xE2 && c1 == 0x88 && c2 == 0x92) { out += '-'; i += 3; continue; }                    // Minuszeichen
@@ -167,11 +170,11 @@ std::string normalized(const std::string& s) {
     return out;
 }
 
-// true, wenn normalized() etwas aendern koennte: Es reagiert nur auf diese Anfangsbytes (C2, CC, CD, E2, E3, EF); fuer alle anderen Texte ist das Ergebnis gleich dem Eingang.
+// true, wenn normalized() etwas aendern koennte: Es reagiert nur auf diese Anfangsbytes (C2, CC, CD, E1, E2, E3, EF); fuer alle anderen Texte ist das Ergebnis gleich dem Eingang.
 bool needs_normalizing(const std::string& s) {
     for (const char ch : s) {
         const unsigned char c = static_cast<unsigned char>(ch);
-        if (c == 0xC2 || c == 0xCC || c == 0xCD || c == 0xE2 || c == 0xE3 || c == 0xEF) return true;
+        if (c == 0xC2 || c == 0xCC || c == 0xCD || c == 0xE1 || c == 0xE2 || c == 0xE3 || c == 0xEF) return true;
     }
     return false;
 }

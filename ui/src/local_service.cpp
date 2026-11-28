@@ -137,6 +137,7 @@ CheckResult LocalService::run_check() {
     }
     r.history_saved = saved;
     r.ts = now;
+    last_run_ts_ = now;
     last_findings_ = r.findings;
     last_resolved_ = r.resolved;
     last_metrics_ = r.metrics;
@@ -498,7 +499,14 @@ SupportResult LocalService::make_support() {
     std::string compare;
     const auto list = medic::list_checks(p_.fs());
     medic::StoredCheck a, b;
-    if (list.size() >= 2 && medic::load_check(p_.fs(), list[0].id, a) && medic::load_check(p_.fs(), list[1].id, b)) {
+    // den Check-up dieser Sitzung suchen (list[0] ist er nicht, wenn das Speichern scheiterte oder er geloescht wurde), dazu seinen Vorgaenger
+    std::size_t cur = list.size();
+    for (std::size_t i = 0; i < list.size(); ++i)
+        if (!last_run_ts_.empty() && list[i].ts == last_run_ts_) {
+            cur = i;
+            break;
+        }
+    if (cur + 1 < list.size() && medic::load_check(p_.fs(), list[cur].id, a) && medic::load_check(p_.fs(), list[cur + 1].id, b)) {
         const medic::CheckDiff d = medic::compare_checks(a, b);
         compare = "Check-up " + a.ts + " gegen " + b.ts + " / check-up " + a.ts + " vs " + b.ts + "\n";
         for (const auto& f : d.added) compare += "+ " + f.rule_id + " (" + medic::to_string(f.severity) + ")\n";

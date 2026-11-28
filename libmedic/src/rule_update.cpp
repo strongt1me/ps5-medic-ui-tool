@@ -236,31 +236,30 @@ RuleUpdateResult install_rule_update(Platform& p, const std::string& current_ver
     }
     // Zurueck zum Zustand vor der Installation: das Backup einspielen, gab es keine Datei, die neue beiseite legen
     // (nicht aktiv lassen und nicht loeschen).
+    // false: der alte Stand liess sich nicht wiederherstellen (die neue Datei ist dann noch aktiv)
     auto restore = [&](const char* tag) {
-        if (!backup_path.empty()) p.fs_rw()->write_file(spec.active, active);
-        else p.fs_rw()->rename(spec.active, join(kRulesBackupDir, std::string(spec.backup) + "_" + tag + "_" + timestamp + ".json"));
+        if (!backup_path.empty()) return p.fs_rw()->write_file(spec.active, active);
+        return p.fs_rw()->rename(spec.active, join(kRulesBackupDir, std::string(spec.backup) + "_" + tag + "_" + timestamp + ".json"));
     };
     if (!p.fs().read_file(spec.active, written) || sha256_hex(written) != offer.sha256) {
-        restore("failed");
-        r.error = "verify_failed";
+        r.error = restore("failed") ? "verify_failed" : "restore_failed";
         return r;
     }
 
-    // 3. Update-Dateien beiseite legen (nie loeschen), damit sie nicht erneut angeboten werden. Scheitert das, ist es
+    // 3. Ohne Log-Eintrag gaebe es keine Rueckgaengig-Funktion: lieber den alten Stand wiederherstellen als eine Installation, die
+    //    sich nicht zuruecknehmen laesst. Das Log kommt vor dem Beiseitelegen der Update-Dateien, damit sie bei einem Fehler weiter angeboten werden.
+    if (!append_log(p, {{"type", spec.log_update}, {"ts", timestamp}, {"from", current_version}, {"to", offer.new_version},
+                        {"sha256", offer.sha256}, {"auth", offer.auth}, {"key", offer.signed_by}, {"backup", backup_path}, {"backup_sha256", backup_sha}})) {
+        r.error = restore("unlogged") ? "log_failed" : "restore_failed";
+        return r;
+    }
+
+    // 4. Update-Dateien beiseite legen (nie loeschen), damit sie nicht erneut angeboten werden. Scheitert das, ist es
     //    harmlos: die installierte Version ist dann nicht mehr neuer als die laufende.
     const std::string done = join(join(kRulesUpdateDir, "installed"), timestamp);
     p.fs_rw()->rename(update_rules_path(spec), join(done, spec.name));
     p.fs_rw()->rename(update_sum_path(spec), join(done, std::string(spec.name) + ".sha256"));
     p.fs_rw()->rename(update_sig_path(spec), join(done, std::string(spec.name) + ".sig"));
-
-    // Ohne Log-Eintrag gaebe es keine Rueckgaengig-Funktion: lieber den alten Stand wiederherstellen als eine Installation, die
-    // sich nicht zuruecknehmen laesst.
-    if (!append_log(p, {{"type", spec.log_update}, {"ts", timestamp}, {"from", current_version}, {"to", offer.new_version},
-                        {"sha256", offer.sha256}, {"auth", offer.auth}, {"key", offer.signed_by}, {"backup", backup_path}, {"backup_sha256", backup_sha}})) {
-        restore("unlogged");
-        r.error = "log_failed";
-        return r;
-    }
     r.ok = true;
     r.new_version = offer.new_version;
     r.backup_path = backup_path;
@@ -288,6 +287,10 @@ RuleUpdateResult rollback_rule_update(Platform& p, const std::string& timestamp,
 
     std::string current;
     if (!p.fs().read_file(spec.active, current)) {  // die installierte Datei ist nicht mehr da: nichts zu ersetzen
+        if (p.fs().exists(spec.active)) {  // da, aber nicht lesbar: nicht ohne Kopie ueberschreiben (nie loeschen)
+            r.error = "backup_failed";
+            return r;
+        }
         if (backup.empty()) {
             r.error = "nothing_to_roll_back";
             return r;

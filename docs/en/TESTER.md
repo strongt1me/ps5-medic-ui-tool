@@ -32,7 +32,7 @@ Check that the ELF loader (port 9021) is running and that both folders are compl
 
 ## Privacy
 
-- PS5 Medic **sends nothing**. Network functions: the optional rule download (only with an address in `config.ini`, only on confirmation, only two GET requests) and, in the self-test, a TCP connection attempt to the router in your own network (no data, never the internet); reports and snapshots leave the console only if you pass them on yourself.
+- PS5 Medic **sends nothing**. Network functions: the optional rule download (from GitHub without an entry in `config.ini`, otherwise from the address there; only on confirmation; two GET requests each for rules and for error codes, with signature) and, in the self-test, a TCP connection attempt to the router in your own network (no data, never the internet); reports and snapshots leave the console only if you pass them on yourself.
 - The **report** replaces IP and MAC addresses, user and account IDs and serial numbers. **File names and paths stay**, because they are usually the evidence.
 - The **snapshot** contains the names of files and folders under the ShadowMount+ scan paths, so also game names, and the `debug.log` of ShadowMount+. Only pass it on if you are fine with that.
 - Do not share anything that contains keys, firmware or game contents. PS5 Medic does not export anything like that.

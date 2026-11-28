@@ -515,6 +515,10 @@ void collect_system(const Platform& p, Facts& f) {
     const Thermal th = p.sys().thermal();
     if (th.cpu_c >= 0) f.set("sys.temp.cpu_c", th.cpu_c);
     if (th.soc_c >= 0) f.set("sys.temp.soc_c", th.soc_c);
+    if (th.cpu_c >= 0 || th.soc_c >= 0) {  // Beleg der Temperatur-Regeln: beide Werte (vorher nur CPU, auch wenn der SoC ausloeste)
+        auto deg = [](double v) { return std::to_string(static_cast<int>(v + 0.5)) + " °C"; };
+        f.set("sys.temp.desc", (th.cpu_c >= 0 ? "CPU " + deg(th.cpu_c) : std::string()) + (th.cpu_c >= 0 && th.soc_c >= 0 ? ", " : "") + (th.soc_c >= 0 ? "SoC " + deg(th.soc_c) : std::string()));
+    }
 
     const std::int64_t boot = p.sys().boot_epoch();
     if (boot <= 0) return;
@@ -1113,6 +1117,23 @@ void collect_shadowmount(const Platform& p, Facts& f) {
             }
         }
         for (int n : cfg.unreadable_lines) problems.push_back({{"line", n}, {"text", "L" + std::to_string(n)}});
+        // Inhalt der Zeile (ohne Zeilenende) mitgeben: der Fix kommentiert nur aus, wenn die Zeile beim Anwenden noch so lautet (sonst hat sich die Datei geaendert)
+        {
+            std::vector<std::string> raw_lines;
+            std::size_t start = 0;
+            while (start <= cfg_text.size()) {
+                const std::size_t e = cfg_text.find('\n', start);
+                std::string l = cfg_text.substr(start, e == std::string::npos ? std::string::npos : e - start);
+                if (!l.empty() && l.back() == '\r') l.pop_back();
+                raw_lines.push_back(std::move(l));
+                if (e == std::string::npos) break;
+                start = e + 1;
+            }
+            for (auto& pr : problems) {
+                const int ln = pr.value("line", 0);
+                if (ln > 0 && static_cast<std::size_t>(ln) <= raw_lines.size()) pr["raw"] = raw_lines[static_cast<std::size_t>(ln) - 1];
+            }
+        }
         if (const json* ver = cfg.values.contains("config") && cfg.values["config"].is_object() && cfg.values["config"].contains("version") ? &cfg.values["config"]["version"] : nullptr;
             ver && ver->is_string() && ver->get<std::string>() != "2")
             problems.push_back({{"line", 0}, {"text", "[config] version = " + ver->get<std::string>() + " (erwartet: 2)"}});
@@ -1446,7 +1467,7 @@ void collect_system_logs(const Platform& p, Facts& f) {
     const IFileSystem& fs = p.fs();
     {  // Startverlauf
         std::string text;
-        if (fs.read_file("/system_data/priv/vshlog/vshlog.0.txt", text) && text.size() <= (1u << 20)) {
+        if (read_tail(fs, "/system_data/priv/vshlog/vshlog.0.txt", 1u << 20, text)) {  // juengstes MiB; eine erste angeschnittene Zeile verwirft parse_vsh_line
             struct Ev {
                 std::int64_t t;
                 bool boot;
@@ -1854,7 +1875,10 @@ void collect_fan_controller(const Platform& p, Facts& f) {
             if (v > 0 && v < 65536) port = static_cast<int>(v);
         }
         switch (p.sys().local_port_state(port)) {
-            case PortState::Open: f.set("fan.cooling.port", "open"); break;
+            case PortState::Open:
+                f.set("fan.cooling.port", "open");
+                if (std::find(running.begin(), running.end(), "PS5 Cooling Center") == running.end()) running.insert(running.begin(), "PS5 Cooling Center");  // laeuft: zaehlt fuer fan.double_controller
+                break;
             case PortState::Closed: f.set("fan.cooling.port", "closed"); break;
             default: break;
         }

@@ -257,6 +257,7 @@ private:
     std::vector<medic::Finding> last_findings_;
     std::vector<std::string> last_resolved_;
     std::string prev_run_ts_;  // Zeit der Pruefung vor der letzten (Verlauf); Grundlage fuer "behoben durch Reparatur"
+    std::string last_run_ts_;  // Zeit der letzten Pruefung dieser Sitzung (fuer den Vergleich im Support-Paket)
     medic::Facts selftest_facts_;  // frische Fakten des laufenden Selbsttests
     std::unique_ptr<medic::TestSession> selftest_session_;
     std::string selftest_id_;

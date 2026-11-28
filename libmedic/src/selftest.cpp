@@ -1129,7 +1129,7 @@ void collect_selftest(const Platform& p, Facts& f) {
             f.set("test." + r.id + ".status", std::string(to_string(r.status)));
             if (!r.reason.empty()) f.set("test." + r.id + ".reason", r.reason);
             for (const auto& m : r.measurements) f.set("test." + r.id + "." + m.name, m.value);
-            if (r.status == TestStatus::Failed || r.status == TestStatus::Error) failed.push_back({{"id", r.id}, {"status", std::string(to_string(r.status))}, {"reason", r.reason}});
+            if (r.status == TestStatus::Failed || r.status == TestStatus::Error) failed.push_back({{"id", r.id}, {"status", std::string(to_string(r.status))}, {"reason", r.reason}, {"desc", r.id + (r.reason.empty() ? "" : ": " + r.reason)}});
             ++counts[static_cast<int>(r.status)];
         }
         f.set("selftest.failed", std::move(failed));

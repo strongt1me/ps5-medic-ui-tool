@@ -249,6 +249,8 @@
 "update.error.backup_failed": "Impossibile salvare in backup il file attuale.",
 "update.error.write_failed": "Impossibile scrivere il file.",
 "update.error.verify_failed": "Il file scritto non corrisponde a quello verificato; il file precedente è stato ripristinato.",
+"update.error.log_failed": "Non è stato possibile scrivere il registro; senza registro l'installazione non si potrebbe annullare, quindi è stato ripristinato lo stato precedente.",
+"update.error.restore_failed": "L'installazione non è riuscita e non è stato possibile ripristinare lo stato precedente. Il nuovo file è ancora attivo; riavvia Medic e controlla lo stato in Altro → Aggiorna le regole.",
 "update.download": "Scarica",
 "update.confirm_download": "Scaricare le regole da {url}? Verranno scaricati rules.json e rules.json.sig, più error_codes.json e error_codes.json.sig se disponibili. Non viene inviato né installato nulla; senza firma valida il file viene rifiutato.",
 "update.no_url": "Nessun indirizzo di download impostato. Aggiungi la riga update_url=http://<indirizzo>/ (oppure https://) a /data/ps5medic/config.ini e riapri questa schermata. La firma dei file garantisce l’autenticità.",

@@ -7,11 +7,25 @@
 #include <cstdlib>
 #include <fstream>
 #include <sstream>
+#include <string>
+#include <type_traits>
 
 namespace fs = std::filesystem;
 
 namespace medic {
 namespace {
+// Felder ohne Ausnahme bei falschem Typ (json::value() wirft type_error; ein Snapshot mit "boot": "123" brach medic-cli ab)
+template <typename T>
+T field_or(const nlohmann::json& o, const char* k, T def) {
+    if (!o.is_object() || !o.contains(k)) return def;
+    const nlohmann::json& v = o[k];
+    if constexpr (std::is_same_v<T, std::string>) return v.is_string() ? v.get<std::string>() : def;
+    else if constexpr (std::is_same_v<T, bool>) return v.is_boolean() ? v.get<bool>() : def;
+    else if constexpr (std::is_floating_point_v<T>) return v.is_number() ? v.get<T>() : def;
+    else if constexpr (std::is_unsigned_v<T>) return v.is_number_unsigned() || (v.is_number_integer() && v.get<long long>() >= 0) ? v.get<T>() : def;
+    else return v.is_number_integer() ? v.get<T>() : def;
+}
+
 
 nlohmann::json load_json_or_null(const fs::path& p) {
     std::ifstream in(p, std::ios::binary);
@@ -30,7 +44,7 @@ public:
             if (v.is_string()) {
                 infos_.push_back({v.get<std::string>(), 0});
             } else if (v.is_object() && v.contains("name") && v["name"].is_string()) {
-                infos_.push_back({v["name"].get<std::string>(), v.value("start", std::int64_t{0})});
+                infos_.push_back({v["name"].get<std::string>(), field_or(v, "start", std::int64_t{0})});
             }
         }
     }
@@ -59,17 +73,17 @@ public:
         }
         auto j = load_json_or_null(root / "system.json");
         if (!j.is_object()) return;
-        fw_ = j.value("fw", std::string());
-        model_ = j.value("model", std::string());
-        boot_ = j.value("boot", std::int64_t{0});
-        now_ = j.value("now", std::int64_t{0});
-        gateway_ = j.value("gateway", std::string());
+        fw_ = field_or(j, "fw", std::string());
+        model_ = field_or(j, "model", std::string());
+        boot_ = field_or(j, "boot", std::int64_t{0});
+        now_ = field_or(j, "now", std::int64_t{0});
+        gateway_ = field_or(j, "gateway", std::string());
         if (j.contains("net_probe") && j["net_probe"].is_object()) {  // Fixture: so antwortet das Gateway (reply, rtt_ms, loss_every = jeder n-te Versuch geht verloren)
             const auto& n = j["net_probe"];
             probe_scripted_ = true;
-            probe_reply_ = n.value("reply", true);
-            probe_rtt_ = n.value("rtt_ms", 2.0);
-            probe_loss_every_ = n.value("loss_every", 0);
+            probe_reply_ = field_or(n, "reply", true);
+            probe_rtt_ = field_or(n, "rtt_ms", 2.0);
+            probe_loss_every_ = field_or(n, "loss_every", 0);
         }
         if (j.contains("local_api") && j["local_api"].is_object())  // Fixture: Antworten lokaler Dienste, Schluessel "<port><pfad>"
             for (auto& [key, v] : j["local_api"].items()) api_[key] = v.is_string() ? v.get<std::string>() : v.dump();
@@ -84,9 +98,9 @@ public:
             for (auto& s : j["storage"]) {
                 if (!s.is_object()) continue;
                 StorageInfo si;
-                si.mount = s.value("mount", std::string());
-                si.total_bytes = s.value("total", std::uint64_t{0});
-                si.free_bytes = s.value("free", std::uint64_t{0});
+                si.mount = field_or(s, "mount", std::string());
+                si.total_bytes = field_or(s, "total", std::uint64_t{0});
+                si.free_bytes = field_or(s, "free", std::uint64_t{0});
                 if (s.contains("fstype") && s["fstype"].is_string()) si.fstype = s["fstype"].get<std::string>();
                 if (s.contains("ro") && s["ro"].is_boolean()) si.read_only = s["ro"].get<bool>();
                 storage_.push_back(std::move(si));

@@ -1149,6 +1149,26 @@ void research_fix_content_tests() {
             CHECK(out.find("\ndebug = 1\n") != std::string::npos && out.find("\nquiet_mode = 0\n") != std::string::npos, "smp_comment_invalid_lines: gueltige Zeilen bleiben");
         }
     }
+    {  // Pruefung 28. Nov. 2026: nach dem Check-up kam oben eine Zeile dazu -> die Zeilennummer traefe eine gueltige Zeile; kein Plan, nur Hinweis
+        TempCopy tmp("smp1_pos_bad_value");
+        auto p = make_snapshot_platform(tmp.dir.string(), true);
+        const Facts facts = collect_all(*p);
+        Finding fnd;
+        for (auto& f : evaluate(rules(), facts))
+            if (f.rule_id == "smp.config_rejected") fnd = f;
+        const fs::path ini = tmp.dir / "fs/data/shadowmount/config.ini";
+        std::string text;
+        {
+            std::ifstream in(ini, std::ios::binary);
+            std::ostringstream ss;
+            ss << in.rdbuf();
+            text = ss.str();
+        }
+        std::ofstream(ini, std::ios::binary) << "; neue Zeile von Hand\n" << text;
+        const FixPlan plan = plan_fix(fnd, facts, p->fs());
+        CHECK(plan.empty() && !plan.warnings.empty() && plan.warnings[0].find("geändert") != std::string::npos,
+              "smp_comment_invalid_lines: geaenderte config.ini wird nicht nach alter Zeilennummer bearbeitet");
+    }
     {  // nur aus dem Log bekannt (keine Zeilennummer): kein Plan, nur Hinweis
         TempCopy tmp("smp1_pos_log");
         Ctx c = make_ctx(tmp.dir, "smp.config_rejected");

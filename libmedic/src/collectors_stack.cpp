@@ -278,6 +278,9 @@ void collect_nanodns(const IFileSystem& fs, Facts& f) {
     if (upstream) problems.push_back({{"kind", "upstream"}, {"count", upstream}, {"line", up_line}});
     if (bind_failed) problems.push_back({{"kind", "bind"}, {"count", bind_failed}, {"line", bind_line}});
     if (warnings) problems.push_back({{"kind", "warning"}, {"count", warnings}, {"line", warn_line}});
+    json lines_ev = json::array();
+    for (const auto& pr : problems) lines_ev.push_back(pr["line"]);
+    f.set("nanodns.log.lines", std::move(lines_ev));  // Beleg von nanodns.log_problem (Regel ohne []-Bindung)
     f.set("nanodns.log.problems", std::move(problems));
     f.set("nanodns.log.upstream_failed", upstream);
     f.set("nanodns.log.bind_failed", bind_failed);
@@ -301,7 +304,7 @@ void collect_etahen(const IFileSystem& fs, Facts& f) {
     }
     std::string log;
     const bool crashed = fs.exists("/data/etaHEN/etaHEN_crash.log") ||
-                         (fs.read_file("/data/etaHEN/etaHEN.log", log) && log.find("main etaHEN has crashed") != std::string::npos);
+                         (read_tail(fs, "/data/etaHEN/etaHEN.log", 1u << 20, log) && log.find("main etaHEN has crashed") != std::string::npos);
     if (crashed) f.set("etahen.crashed", true);
 }
 

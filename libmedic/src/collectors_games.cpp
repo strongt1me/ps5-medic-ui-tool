@@ -41,6 +41,18 @@ std::uint32_t le32(const std::string& s, std::size_t off) {
 
 std::uint64_t le64(const std::string& s, std::size_t off) { return static_cast<std::uint64_t>(le32(s, off)) | (static_cast<std::uint64_t>(le32(s, off + 4)) << 32); }
 
+// Feld eines JSON-Objekts ohne Ausnahme: fehlt es oder hat es einen anderen Typ (null, Zahl statt Text ...), gilt der Standardwert.
+// json::value() wirft in diesem Fall type_error, und der ganze Sammler fiele aus.
+std::string jstr(const json& o, const char* k) { return o.is_object() && o.contains(k) && o[k].is_string() ? o[k].get<std::string>() : std::string(); }
+std::int64_t jint(const json& o, const char* k) { return o.is_object() && o.contains(k) && o[k].is_number_integer() ? o[k].get<std::int64_t>() : 0; }
+
+// Datei nur lesen, wenn sie hoechstens `max` Byte hat (read_file laese sonst alles in den Speicher). false: fehlt, groesser oder Lesefehler.
+bool read_small(const IFileSystem& fs, const std::string& path, std::size_t max, std::string& out) {
+    out.clear();
+    if (!fs.read_range(path, 0, max + 1, out)) return false;
+    return out.size() <= max;
+}
+
 // ---- Eine Quelle (Spielordner oder Image) ----------------------------------------------------------------------------------------------------------
 
 struct Item {
@@ -234,9 +246,38 @@ void check_index_files(const Tree& tree, const Item& idx, const IndexHead& h, co
                 break;
             }
             std::vector<Item> items;
-            const bool ok = tree.list(dir, items);
+            bool ok = tree.list(dir, items);
+            if (!ok && !dir.empty()) {  // Ordnername anders geschrieben (z. B. Media statt media): Stufe fuer Stufe ohne Ruecksicht auf die Schreibweise suchen
+                std::string real;
+                std::size_t from = 0;
+                bool resolved = true, absent = false;  // absent: eine Stufe gibt es gar nicht -> alle Dateien darin fehlen wirklich
+                while (resolved && from <= dir.size()) {
+                    const std::size_t sl = dir.find('/', from);
+                    const std::string seg = dir.substr(from, sl == std::string::npos ? std::string::npos : sl - from);
+                    std::vector<Item> level;
+                    resolved = tree.list(real, level);
+                    if (resolved) {
+                        const Item* hit = nullptr;
+                        for (const auto& e : level)
+                            if (e.is_dir && lower(e.name) == lower(seg)) hit = &e;
+                        if (!hit) {
+                            absent = true;
+                            break;
+                        }
+                        real = real.empty() ? hit->name : real + "/" + hit->name;
+                    }
+                    if (sl == std::string::npos) break;
+                    from = sl + 1;
+                }
+                items.clear();
+                ok = absent || (resolved && tree.list(real, items));  // nicht vorhanden: leer (alles fehlt); vorhanden, aber unlesbar: ueberspringen
+            }
             if (!ok) unlistable.insert(dir);
             it = dirs.emplace(dir, std::move(items)).first;
+        }
+        if (unlistable.count(dir)) {  // Ordner nicht lesbar: keine Aussage ueber seine Dateien
+            partial = true;
+            continue;
         }
         ++checked;
         const Item* found = nullptr;
@@ -269,7 +310,9 @@ void inspect_source(const Tree& tree, const std::string& titleid, const std::str
     std::string zstd_head;
     std::uint64_t zstd_index_size = 0;
     bool zstd_size_known = false;
+    std::string zstd_name = "ampr_zstd.index";  // tatsaechliche Schreibweise im Baum
     if (const Item* it = find_item(root, "ampr_zstd.index", false)) {
+        zstd_name = it->name;
         std::string head;
         if (tree.read_at(it->name, 0, 128, head) && head.compare(0, 8, "AMPRZPK1") == 0) {
             pack = "zstd";
@@ -357,7 +400,7 @@ void inspect_source(const Tree& tree, const std::string& titleid, const std::str
                 for (const auto& it : root)
                     if (!it.is_dir) have[lower(it.name)] = &it;
                 std::string records;
-                const bool rec_ok = volumes_off >= 128 && volumes_off < (1ull << 40) && tree.read_at("ampr_zstd.index", volumes_off, static_cast<std::size_t>(volumes) * 8, records) &&
+                const bool rec_ok = volumes_off >= 128 && volumes_off < (1ull << 40) && tree.read_at(zstd_name, volumes_off, static_cast<std::size_t>(volumes) * 8, records) &&
                                     records.size() == static_cast<std::size_t>(volumes) * 8;
                 int missing = 0, wrong = 0;
                 std::string first_missing, first_wrong;
@@ -450,7 +493,9 @@ void collect_game_runtime(const Platform& p, Facts& f) {
 
 // kstuff.file, kstuff.file_version: die kstuff-Datei, die der Payload Manager laedt (Eintrag mit "kstuff" in /data/pldmgr/autoload.txt, Datei im Ordner
 // /data/pldmgr/payloads/<Eintrag>/). Die Version steht nur im Dateinamen ("kstuff1.13-fpkg-dr-test8-rest-fast.elf") und ist keine gepruefte Angabe; es sind
-// Forks mit eigener Zaehlung dabei. Deshalb nur Fakten zur Information (last_facts.json), keine Regel stuetzt sich darauf (kstuff.version bleibt unbekannt).
+// Forks mit eigener Zaehlung dabei. Deshalb nur Fakten zur Information (last_facts.json), keine Regel stuetzt sich darauf. kstuff.version (smp.kstuff_min_version,
+// smp.autotoggle_crash_1360) und kstuff.origin (smp.fw900_kstuff_fork) kommen nur aus ISystemInfo::components(), und das ist auf der Konsole leer: diese drei Regeln
+// greifen dort nie, nur in Snapshots mit Komponentenangabe (Pruefung 28. Nov. 2026).
 void collect_kstuff_file(const Platform& p, Facts& f) {
     std::string list;
     if (!p.fs().read_file("/data/pldmgr/autoload.txt", list)) return;
@@ -744,7 +789,8 @@ void collect_game_hints(const Platform& p, Facts& f) {
             // S08: kernel.flexibleMemorySize in der param.json klein, mit ng-Laufzeit und Fehlercode
             if (has_error && ng_titles.count(id)) {
                 std::string text;
-                if (find_item(sce, "param.json", false) && tree.read_at("sce_sys/param.json", 0, 64u << 10, text)) {
+                const Item* pj = find_item(sce, "param.json", false);
+                if (pj && tree.read_at(sd->name + "/" + pj->name, 0, 64u << 10, text)) {
                     const json j = json::parse(text, nullptr, false);
                     if (j.is_object() && j.contains("kernel") && j["kernel"].is_object() && j["kernel"].contains("flexibleMemorySize") && j["kernel"]["flexibleMemorySize"].is_number_unsigned()) {
                         const std::uint64_t v = j["kernel"]["flexibleMemorySize"].get<std::uint64_t>();
@@ -796,7 +842,7 @@ void collect_two_mounters(const Platform& p, Facts& f, const std::map<std::strin
     static const std::regex tid_re("((?:PPSA|CUSA)[0-9]{5})");
     auto tid_of_dir = [&](const std::string& dir) -> std::string {
         std::string text;
-        if (!p.fs().read_file(dir + "/sce_sys/param.json", text) || text.size() > (1u << 20)) return {};
+        if (!read_small(p.fs(), dir + "/sce_sys/param.json", 1u << 20, text)) return {};
         const json j = json::parse(text, nullptr, false);
         if (!j.is_object()) return {};
         for (const char* key : {"titleId", "title_id", "TITLE_ID"})
@@ -873,7 +919,7 @@ void collect_two_mounters(const Platform& p, Facts& f, const std::map<std::strin
 void collect_kraken(const Platform& p, Facts& f) {
     // kraken.crashes[].{titleid,at,process,status,desc}: letzter Absturz je Titel aus /data/krakenmount/crashes.json (seit 0.3.2; {"<TID>": {at, process, folder, status}}).
     // Nur Abstuerze der letzten 14 Tage, wenn die Uhr bekannt ist (die Datei behaelt jeden Titel fuer immer).
-    if (std::string cj; p.fs().read_file("/data/krakenmount/crashes.json", cj) && cj.size() < (1u << 20)) {
+    if (std::string cj; read_small(p.fs(), "/data/krakenmount/crashes.json", 1u << 20, cj)) {
         const json m = json::parse(cj, nullptr, false);
         json out = json::array();
         const std::int64_t now = p.sys().now_epoch();
@@ -881,9 +927,9 @@ void collect_kraken(const Platform& p, Facts& f) {
         if (m.is_object())
             for (const auto& [tid, c] : m.items()) {
                 if (!c.is_object() || !std::regex_match(tid, tid_ok) || out.size() >= 20) continue;
-                const std::int64_t at = c.value("at", std::int64_t{0});
-                if (now > 0 && at > 0 && at < now - 14 * 86400) continue;
-                const std::string status = c.value("status", std::string()), process = c.value("process", std::string());
+                const std::int64_t at = jint(c, "at");
+                if (at <= 0 || (now > 0 && at < now - 14 * 86400)) continue;  // ohne gueltige Zeit (Kraken schreibt sie immer) keine Aussage
+                const std::string status = jstr(c, "status"), process = jstr(c, "process");
                 out.push_back({{"titleid", tid}, {"at", at}, {"process", process}, {"status", status}, {"desc", tid + ": " + (status.empty() ? std::string("?") : status)}});
             }
         f.set("kraken.crashes", std::move(out));
@@ -899,7 +945,8 @@ void collect_kraken(const Platform& p, Facts& f) {
     static const std::regex rejected_re(R"RE((/[^:"']+?\.(?:pkg|exfat|ffpkg|ffpfs|ffpfsc)): (?:unsupported package|not a PS5 package))RE");
     static const std::regex drive_root_re("^/mnt/(?:usb|ext)[0-9]+/[^/]+$");
     // seit 0.4.2 haengt Kraken auch Images ein (.exfat, .ffpkg, .ffpfs, .ffpfsc)
-    static const std::regex path_re("(/[^\\s\"']+\\.(?:pkg|exfat|ffpkg|ffpfs|ffpfsc))");
+    // Pfad bis zur Endung, danach ':' oder Leerraum; Ordnernamen mit Spieltitel enthalten Leerzeichen
+    static const std::regex path_re(R"RE((/[^:"'\n]+?\.(?:pkg|exfat|ffpkg|ffpfs|ffpfsc))(?=[:\s]|$))RE");
     static const std::regex tid_re("((?:PPSA|CUSA)[0-9]{5})");
     struct Kind {
         explicit Kind(const char* name) : fact(name) {}
@@ -991,7 +1038,7 @@ void collect_kraken_api(const Platform& p, Facts& f) {
     if (s.contains("games") && s["games"].is_array())
         for (const auto& g : s["games"]) {
             if (!g.is_object()) continue;
-            const std::string tid = g.value("title_id", std::string()), status = g.value("status", std::string());
+            const std::string tid = jstr(g, "title_id"), status = jstr(g, "status");
             if (!std::regex_match(tid, tid_ok)) continue;
             if (status == "error" && err.size() < 50) {
                 std::string e = g.contains("error") && g["error"].is_string() ? g["error"].get<std::string>() : std::string();
@@ -1054,7 +1101,15 @@ void collect_ampr_trace(const Platform& p, Facts& f) {
         break;
     }
     if (!cache) return;
+    if (const json* sk = f.get("games.runtime_skipped"); sk && sk->is_number_integer() && sk->get<long long>() > 0) return;  // nicht alle Spiele geprueft
     bool new_runtime = false, any_ng = false;
+    // Kraken Mount (/data/krakenmount/ampr) und ShadowMount+ (Emulator-Ordner) legen ihre Laufzeit selbst ins Spiel: eine neue dort raeumt den Cache ebenfalls auf
+    for (const char* lib : {"/data/krakenmount/ampr/libSceAmpr.sprx", "/data/shadowmount/emus/libSceAmpr.sprx"}) {
+        std::string b;
+        if (!read_small(p.fs(), lib, 16u << 20, b)) continue;
+        const LibInfo li = classify_lib(b);
+        if (li.kind == "ng" && !li.version.empty() && compare_versions(li.version, "0.5.0") >= 0) new_runtime = true;
+    }
     if (const json* rt = f.get("games.runtime"); rt && rt->is_array())
         for (const auto& r : *rt) {
             if (!r.is_object() || r.value("lib_kind", std::string()) != "ng") continue;
@@ -1071,7 +1126,7 @@ void collect_dumpforge(const Platform& p, Facts& f) {
     static const std::string kMark = "ps5-dump-forge-version:";
     for (const char* path : {"/data/dumpforge/ps5-dump-forge.elf", "/data/ps5-dump-forge/ps5-dump-forge.elf"}) {
         std::string b;
-        if (!p.fs().read_file(path, b)) continue;
+        if (!read_small(p.fs(), path, 32u << 20, b)) continue;
         const std::size_t pos = b.find(kMark);
         if (pos == std::string::npos) continue;
         std::size_t e = pos + kMark.size();
@@ -1104,16 +1159,20 @@ void collect_p5z(const Platform& p, Facts& f) {
         const std::string path = join_path(dir, e.name);
         std::string head, foot;
         if (!fs.read_range(path, 0, 8, head) || head != "MAXPKP5Z") return;  // keine MaxPack-Datei: nichts behaupten
+        if (e.size == 0) return;  // Groesse unbekannt: ueber Vollstaendigkeit nichts sagen
         const bool truncated = e.size < 96 || !fs.read_range(path, e.size - 32, 8, foot) || foot != "P5ZFOOT1";
         out.push_back({{"path", path}, {"name", e.name}, {"truncated", truncated}, {"desc", e.name + (truncated ? " (unvollständig)" : "")}});
     };
+    std::set<std::string> seen_roots, seen;
     for (const auto& r : *roots) {
         if (!r.is_string()) continue;
         const std::string root = r.get<std::string>();
+        if (root.empty() || !seen_roots.insert(root).second || !fs.is_dir(root)) continue;
         for (const auto& e : fs.list_dir(root)) {
             if (e.is_dir && !e.name.empty() && e.name[0] != '.') {
-                for (const auto& s : fs.list_dir(join_path(root, e.name))) check(join_path(root, e.name), s);
-            } else {
+                for (const auto& s : fs.list_dir(join_path(root, e.name)))
+                    if (seen.insert(join_path(join_path(root, e.name), s.name)).second) check(join_path(root, e.name), s);
+            } else if (seen.insert(join_path(root, e.name)).second) {
                 check(root, e);
             }
         }
@@ -1204,15 +1263,16 @@ template <typename Fn>
 void each_in_roots(const IFileSystem& fs, const Facts& f, Fn fn) {
     const json* roots = f.get("smp.scan_roots");
     if (!roots || !roots->is_array()) return;
-    std::set<std::string> seen;
+    std::set<std::string> seen, entries;  // entries: jeder Pfad nur einmal (Scanpfade koennen ineinander liegen, z. B. /mnt/ext0 und /mnt/ext0/homebrew)
     for (const auto& r : *roots) {
         if (!r.is_string()) continue;
         const std::string root = r.get<std::string>();
         if (root.empty() || !seen.insert(root).second || !fs.is_dir(root)) continue;
         for (const auto& e : fs.list_dir(root)) {
-            fn(root, e);
+            if (entries.insert(join_path(root, e.name)).second) fn(root, e);
             if (e.is_dir && !e.name.empty() && e.name[0] != '.')
-                for (const auto& s : fs.list_dir(join_path(root, e.name))) fn(join_path(root, e.name), s);
+                for (const auto& s : fs.list_dir(join_path(root, e.name)))
+                    if (entries.insert(join_path(join_path(root, e.name), s.name)).second) fn(join_path(root, e.name), s);
         }
     }
 }
@@ -1255,6 +1315,7 @@ bool smp_at_least_17(const Facts& f) {
     std::smatch m;
     const std::string s = v->get<std::string>();
     if (!std::regex_search(s, m, re)) return false;
+    if (m[1].length() > 4 || m[2].length() > 4) return false;  // keine sinnvolle Version; stoi wuerde bei sehr langen Zahlen werfen
     const int major = std::stoi(m[1].str()), minor = std::stoi(m[2].str());
     return major > 1 || (major == 1 && minor >= 7);
 }
@@ -1308,6 +1369,10 @@ void collect_converters(const Platform& p, Facts& f) {
     f.set("tools.gc_bad_blocks", std::move(bad));
 
     json not_mounted = json::array();
+    std::set<std::string> known_ids;  // Titel, die ShadowMount+ heute kennt
+    if (const json* t = f.get("smp.titles"); t && t->is_array())
+        for (const auto& e : *t)
+            if (e.is_object() && e.contains("titleid") && e["titleid"].is_string()) known_ids.insert(e["titleid"].get<std::string>());
     if (std::string text; smp_at_least_17(f) && read_tail(fs, "/data/GameCompressor/logs/log.txt", 512u << 10, text)) {
         std::istringstream in(text);
         std::string line;
@@ -1317,6 +1382,7 @@ void collect_converters(const Platform& p, Facts& f) {
             cap_line(line);
             const std::string id = tid_in(line);
             if (!seen.insert(id.empty() ? line : id).second || not_mounted.size() >= 10) continue;
+            if (!id.empty() && !known_ids.count(id)) continue;  // Spiel inzwischen weg: alte Logzeile gilt nicht mehr
             not_mounted.push_back({{"titleid", id}, {"line", line}});
         }
     }
@@ -1352,6 +1418,8 @@ void collect_converters(const Platform& p, Facts& f) {
         std::istringstream in(text);
         std::string line;
         while (std::getline(in, line)) {
+            if (line.find("launch check ") == std::string::npos) continue;
+            cap_line(line);
             std::smatch m;
             if (std::regex_search(line, m, re)) last[m[1].str()] = m[2].str();
         }
@@ -1395,7 +1463,7 @@ void collect_appdb_tools(const Platform& p, Facts& f) {
                     elfs.push_back("/data/pldmgr/payloads/" + e.name + "/" + s.name);
     for (const auto& path : elfs) {
         std::string b;
-        if (!fs.read_file(path, b) || b.size() > (32u << 20)) continue;
+        if (!read_small(fs, path, 32u << 20, b)) continue;
         static const std::string mark = "PS5 TabShifter v";
         const std::size_t pos = b.find(mark);
         if (pos == std::string::npos) continue;
@@ -1472,8 +1540,8 @@ void collect_tool_traces(const Platform& p, Facts& f) {
         std::string text;
         if (!fs.read_file("/data/devtools/crashes/" + e.name, text)) continue;
         const json j = json::parse(text, nullptr, false);
-        if (!j.is_object() || j.value("outcome", std::string()) != "crashed") continue;
-        const std::string id = j.value("title_id", std::string()), sig = j.value("signal_name", std::string()), where = j.value("where", std::string());
+        if (!j.is_object() || jstr(j, "outcome") != "crashed") continue;
+        const std::string id = jstr(j, "title_id"), sig = jstr(j, "signal_name"), where = jstr(j, "where");
         json row = {{"titleid", id}, {"signal", sig}, {"where", where}, {"file", e.name}, {"desc", (id.empty() ? e.name : id) + ": " + sig + (where.empty() ? "" : " in " + where)}};
         if (lower(where).find("libsceampr") != std::string::npos) runtime.push_back(row);
         crashes.push_back(std::move(row));
@@ -1489,6 +1557,7 @@ void collect_tool_traces(const Platform& p, Facts& f) {
         while (std::getline(in, line)) {
             std::smatch m;
             if (!std::regex_search(line, m, re) || !seen.insert(m[1].str()).second || attach.size() >= 10) continue;
+            if (!fs.is_dir("/data/homebrew/" + m[1].str())) continue;  // DevTools ueberwacht nur Ordner in /data/homebrew; Titel weg: alte Zeile
             cap_line(line);
             attach.push_back({{"titleid", m[1].str()}, {"line", line}, {"desc", line}});
         }

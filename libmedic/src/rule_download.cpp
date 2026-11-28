@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <chrono>
 #include <sstream>
 
 namespace medic {
@@ -15,6 +16,8 @@ namespace medic {
 namespace {
 
 constexpr int kTimeoutMs = 15000;
+// Alle Abrufe zusammen (Regeln, Signatur, Fehlercodes, Signatur): die Oberflaeche wartet synchron, also hoechstens so lange (vorher bis zu 4 x 15 s)
+constexpr int kTotalMs = 30000;
 
 std::string trim(const std::string& s) {
     std::size_t b = 0, e = s.size();
@@ -100,6 +103,11 @@ RuleDownloadResult download_rule_update(Platform& p, IHttpClient& http, const st
         r.error = "bad_url";
         return r;
     }
+    const auto started = std::chrono::steady_clock::now();
+    auto budget = [&]() {  // Zeit fuer den naechsten Abruf: hoechstens kTimeoutMs, zusammen hoechstens kTotalMs
+        const long long used = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - started).count();
+        return static_cast<int>(std::max(0LL, std::min<long long>(kTimeoutMs, kTotalMs - used)));
+    };
     // 1. Beide Dateien in den Speicher holen. Scheitert eine, bleibt der Dateibaum unberuehrt.
     struct Item {
         const char* name;
@@ -107,8 +115,12 @@ RuleDownloadResult download_rule_update(Platform& p, IHttpClient& http, const st
         std::string body;
     } items[] = {{"rules.json", kMaxRulesBytes, {}}, {"rules.json.sig", kMaxSigBytes, {}}};
     for (auto& it : items) {
-        const HttpResponse resp = http.get(join_url(base_url, it.name), it.max, kTimeoutMs);
         r.file = it.name;
+        if (budget() < 500) {
+            r.error = "net_timeout";
+            return r;
+        }
+        const HttpResponse resp = http.get(join_url(base_url, it.name), it.max, budget());
         if (!resp.error.empty()) {
             r.error = "net_" + resp.error;
             r.detail = resp.detail;
@@ -158,7 +170,13 @@ RuleDownloadResult download_rule_update(Platform& p, IHttpClient& http, const st
     Item codes[] = {{"error_codes.json", kMaxRulesBytes, {}}, {"error_codes.json.sig", kMaxSigBytes, {}}};
     bool offered = true;
     for (auto& it : codes) {
-        const HttpResponse resp = http.get(join_url(base_url, it.name), it.max, kTimeoutMs);
+        if (budget() < 500) {
+            r.codes_error = "net_timeout";
+            r.codes_file = it.name;
+            offered = false;
+            break;
+        }
+        const HttpResponse resp = http.get(join_url(base_url, it.name), it.max, budget());
         if (!resp.error.empty()) {
             r.codes_error = "net_" + resp.error;
             r.codes_file = it.name;
