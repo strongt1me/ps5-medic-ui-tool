@@ -10,7 +10,7 @@
       "last_update": "2026-11-28",
       "category": "Utilities",
       "description": "Full-screen app: checks the live state of the homebrew setup (firmware, HEN, kstuff, ShadowMount+, payloads, files, configs), explains errors in plain language and repairs safely with backup and undo. Note: for the DualSense controller start it via websrv (big app loader); as a plain payload it can only be used without a controller.",
-      "checksum": "43fac999e3cc19755259f6202dad8c4a6b34436e0a2ee1ad3f0b561e8a5be4a0",
+      "checksum": "a522bd496b44f139657f8f7545c726a49a9364126cab6e00390c8614bb8ffcc1",
       "author": "strongt1me"
     },
     {
@@ -22,7 +22,7 @@
       "last_update": "2026-11-28",
       "category": "Utilities",
       "description": "Small diagnostic payload without a user interface: writes the report to /data/ps5medic/last_check.txt and stores a snapshot in /data/ps5medic/snapshots/.",
-      "checksum": "29a620bea287311d60465066a359ea1e78a6f163b634f721003d90b6806c603a",
+      "checksum": "48143c78f81f3448b4a8c1d40aa86032275c6e7d2707305b8b44df4fe295d567",
       "author": "strongt1me"
     }
   ]
