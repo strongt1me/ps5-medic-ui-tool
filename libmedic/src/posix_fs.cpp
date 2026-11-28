@@ -173,6 +173,9 @@ bool PosixFs::read_range(const std::string& path, std::uint64_t offset, std::siz
     if (!map_virtual_path(base_, path, p) || !fs::is_regular_file(p, ec)) return false;
     std::ifstream in(p, std::ios::binary);
     if (!in) return false;
+    // nur so viel Speicher anlegen, wie die Datei ab offset hergibt (Aufrufer fragen oft "bis zu N MiB" an, z. B. read_small)
+    if (const std::uintmax_t size = fs::file_size(p, ec); !ec) len = static_cast<std::size_t>(std::min<std::uintmax_t>(len, size > offset ? size - offset : 0));
+    if (len == 0) return false;
     in.seekg(static_cast<std::streamoff>(offset));
     out.assign(len, ' ');
     in.read(out.data(), static_cast<std::streamsize>(len));
@@ -301,7 +304,8 @@ bool PosixRw::rename(const std::string& from, const std::string& to) {
     if (case_only) {
         // Unter FreeBSD findet die Suche nach "foo" und "Foo" auf exFAT denselben Eintrag; rename() endet dann ohne Wirkung mit Erfolg. Deshalb in zwei
         // Schritten ueber einen eindeutigen Zwischennamen im selben Ordner; scheitert der zweite, zurueck auf den alten Namen.
-        const fs::path tmp = a.parent_path() / (".medic-case-" + std::to_string(::getpid()) + "-" + a.filename().string());
+        // Zwischen den beiden Schritten (Mikrosekunden) heisst der Eintrag .mc<pid>-<name>; ein Absturz genau dort laesst ihn so liegen (Journal kennt nur from/to).
+        const fs::path tmp = a.parent_path() / (".mc" + std::to_string(::getpid()) + "-" + a.filename().string());
         if (fs::exists(fs::symlink_status(tmp, ec))) return false;
         fs::rename(a, tmp, ec);
         if (ec) return false;

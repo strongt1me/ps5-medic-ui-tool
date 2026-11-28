@@ -47,7 +47,8 @@ std::vector<CheckSummary> list_checks(const IFileSystem& fs);
 
 // Loescht einen Check-up endgueltig (false: ungueltige id, Datei fehlt oder Loeschen nicht moeglich).
 bool delete_check(Platform& p, const std::string& id);
-// Loescht alle Check-ups ausser den juengsten `keep` lesbaren (nach Zeit im Namen; unlesbare Dateien werden mitgeloescht); liefert die Zahl der geloeschten.
+// Loescht alle Check-ups ausser den juengsten `keep` gueltigen (nach Zeit im Namen). Dateien, die sich lesen, aber nicht zerlegen lassen, gehen mit; Dateien mit
+// Lesefehler bleiben liegen. Liefert die Zahl der geloeschten.
 // keep_id: nie loeschen (der gerade gespeicherte Check-up, auch wenn die Uhr zurueckgestellt wurde und er nach Namen nicht zu den juengsten zaehlt).
 int delete_checks_except_newest(Platform& p, std::size_t keep, const std::string& keep_id = std::string());
 

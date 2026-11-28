@@ -366,7 +366,7 @@
    "confidence_reason": "Cartella e voci del database vengono lette. Da questo non si capisce perché la voce manchi; mentre ShadowMount+ sta registrando, il rilevamento può comparire per breve tempo."
   },
   "fan.double_controller": {
-   "text": "Due regolatori della ventola sono attivi contemporaneamente (vedi elenco). Ognuno scrive la soglia di temperatura della ventola e sovrascrive quanto impostato dall'altro; la curva della ventola diventa difficile da prevedere e la console può risultare più rumorosa o più calda del voluto. Lascia attivo un solo regolatore (non avviare più gli altri o chiuderli). Medic qui non modifica nulla. Il PS5 Cooling Center non viene contato: Medic lo riconosce solo dal file delle impostazioni, non dal fatto che sia in esecuzione.",
+   "text": "Due regolatori della ventola sono attivi contemporaneamente (vedi elenco). Ognuno scrive la soglia di temperatura della ventola e sovrascrive quanto impostato dall'altro; la curva della ventola diventa difficile da prevedere e la console può risultare più rumorosa o più calda del voluto. Lascia attivo un solo regolatore (non avviare più gli altri o chiuderli). Medic qui non modifica nulla. Il PS5 Cooling Center conta quando la sua interfaccia web risponde (quindi è in esecuzione); altrimenti Medic lo riconosce solo dal file di impostazioni.",
    "confidence_reason": "Due dei regolatori noti (Breeze, fan_target, ps5-fan-control) compaiono nell'elenco dei processi. Che si sovrascrivano a vicenda deriva dal loro codice sorgente (tutti scrivono la soglia tramite la stessa interfaccia /dev/icc_fan); non misurato su questa console."
   },
   "sys.clock_implausible": {

@@ -946,7 +946,7 @@ void collect_kraken(const Platform& p, Facts& f) {
     static const std::regex drive_root_re("^/mnt/(?:usb|ext)[0-9]+/[^/]+$");
     // seit 0.4.2 haengt Kraken auch Images ein (.exfat, .ffpkg, .ffpfs, .ffpfsc)
     // Pfad bis zur Endung, danach ':' oder Leerraum; Ordnernamen mit Spieltitel enthalten Leerzeichen
-    static const std::regex path_re(R"RE((/[^:"'\n]+?\.(?:pkg|exfat|ffpkg|ffpfs|ffpfsc))(?=[:\s]|$))RE");
+    static const std::regex path_re(R"RE((/[^:"'\n]+?\.(?:pkg|exfat|ffpkg|ffpfs|ffpfsc))(?=[:\s)]|$))RE");
     static const std::regex tid_re("((?:PPSA|CUSA)[0-9]{5})");
     struct Kind {
         explicit Kind(const char* name) : fact(name) {}
@@ -1369,10 +1369,13 @@ void collect_converters(const Platform& p, Facts& f) {
     f.set("tools.gc_bad_blocks", std::move(bad));
 
     json not_mounted = json::array();
-    std::set<std::string> known_ids;  // Titel, die ShadowMount+ heute kennt
+    std::set<std::string> known_ids;  // Titel, die heute noch da sind: ShadowMount+ kennt sie, oder ein Name in den Scanpfaden traegt die ID
     if (const json* t = f.get("smp.titles"); t && t->is_array())
         for (const auto& e : *t)
             if (e.is_object() && e.contains("titleid") && e["titleid"].is_string()) known_ids.insert(e["titleid"].get<std::string>());
+    each_in_roots(fs, f, [&](const std::string&, const DirEntry& e) {
+        if (const std::string t = tid_in(e.name); !t.empty()) known_ids.insert(t);
+    });
     if (std::string text; smp_at_least_17(f) && read_tail(fs, "/data/GameCompressor/logs/log.txt", 512u << 10, text)) {
         std::istringstream in(text);
         std::string line;
@@ -1549,6 +1552,10 @@ void collect_tool_traces(const Platform& p, Facts& f) {
     f.set("devtools.crashes", std::move(crashes));
     f.set("devtools.runtime_crashes", std::move(runtime));
     json attach = json::array();
+    std::set<std::string> homebrew_ids;  // Title-IDs der Ordner in /data/homebrew (Name enthaelt die ID)
+    for (const auto& e : fs.list_dir("/data/homebrew"))
+        if (e.is_dir)
+            if (const std::string t = tid_in(e.name); !t.empty()) homebrew_ids.insert(t);
     if (std::string text; read_tail(fs, "/data/devtools/devtools.log", 512u << 10, text)) {
         static const std::regex re(R"(attach ([A-Z]{4}[0-9]{5}) pid [0-9]+ failed: errno)");
         std::set<std::string> seen;
@@ -1557,7 +1564,7 @@ void collect_tool_traces(const Platform& p, Facts& f) {
         while (std::getline(in, line)) {
             std::smatch m;
             if (!std::regex_search(line, m, re) || !seen.insert(m[1].str()).second || attach.size() >= 10) continue;
-            if (!fs.is_dir("/data/homebrew/" + m[1].str())) continue;  // DevTools ueberwacht nur Ordner in /data/homebrew; Titel weg: alte Zeile
+            if (!homebrew_ids.count(m[1].str())) continue;  // DevTools ueberwacht nur Ordner in /data/homebrew; Titel weg: alte Zeile
             cap_line(line);
             attach.push_back({{"titleid", m[1].str()}, {"line", line}, {"desc", line}});
         }

@@ -638,6 +638,10 @@ int main() {
                 trace(why);
                 // Der Dienst hat vielleicht gerade 'Q' gesendet und geschlossen: vor dem Neuverbinden noch einmal lesen
                 (void)reader.pump(sock);
+                for (int k = 0; k < 64 && reader.frame_ready && !reader.quit; ++k) {  // pump haelt nach jedem fertigen Bild an: dahinter kann das 'Q' liegen
+                    reader.frame_ready = false;
+                    if (!reader.pump(sock)) break;
+                }
                 if (reader.quit) {
                     trace("Dienst meldet: beendet");
                     break;

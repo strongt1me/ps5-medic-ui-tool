@@ -146,9 +146,9 @@ int delete_checks_except_newest(Platform& p, std::size_t keep, const std::string
             continue;
         }
         std::string text;
-        if (!p.fs().read_file(std::string(kChecksDir) + "/" + id + ".json", text)) continue;
+        if (!p.fs().read_file(std::string(kChecksDir) + "/" + id + ".json", text)) continue;  // Lesefehler: liegen lassen
         StoredCheck c;
-        if (kept < keep && load_check(p.fs(), id, c)) {
+        if (kept < keep && text.size() <= kCheckMaxBytes && from_json(json::parse(text, nullptr, false), c)) {
             ++kept;
             continue;
         }
