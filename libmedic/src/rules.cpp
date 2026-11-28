@@ -7,6 +7,7 @@
 #include <cctype>
 #include <cstdlib>
 #include <fstream>
+#include <map>
 #include <optional>
 #include <regex>
 #include <set>
@@ -263,6 +264,15 @@ std::optional<json> resolve(const Facts& facts, const std::string& path, const B
     return *cur;
 }
 
+// Kompilierte Ausdruecke je Text (die Wissensbasis hat wenige Dutzend; bei []-Regeln wurde sonst je Element neu gebaut).
+// Nur von einem Thread benutzt (Check-up im Dienst bzw. am PC).
+const std::regex& cached_regex(const std::string& pattern) {
+    static std::map<std::string, std::regex> cache;
+    auto it = cache.find(pattern);
+    if (it == cache.end()) it = cache.emplace(pattern, std::regex(pattern)).first;
+    return it->second;
+}
+
 bool eval_leaf(const json& c, const Facts& facts, const Binding& b) {
     auto v = resolve(facts, c["fact"].get<std::string>(), b);
     if (!v && c.contains("default")) v = c["default"];
@@ -272,7 +282,7 @@ bool eval_leaf(const json& c, const Facts& facts, const Binding& b) {
 
     if (c.contains("count_matches")) {
         if (!v->is_array()) return false;
-        std::regex re(c["count_matches"]["regex"].get<std::string>());
+        const std::regex& re = cached_regex(c["count_matches"]["regex"].get<std::string>());
         long n = 0;
         for (auto& e : *v)
             if (std::regex_search(to_s(e), re)) ++n;
@@ -287,8 +297,7 @@ bool eval_leaf(const json& c, const Facts& facts, const Binding& b) {
     if (c.contains("lt")) return compare_versions(to_s(*v), c["lt"].get<std::string>()) < 0;
     if (c.contains("gt")) return compare_versions(to_s(*v), c["gt"].get<std::string>()) > 0;
     if (c.contains("matches")) {
-        std::regex re(c["matches"].get<std::string>());
-        return std::regex_search(to_s(*v), re);
+        return std::regex_search(to_s(*v), cached_regex(c["matches"].get<std::string>()));
     }
     if (c.contains("contains")) {
         const std::string needle = c["contains"].get<std::string>();

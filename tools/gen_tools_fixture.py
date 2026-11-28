@@ -170,7 +170,7 @@ def main():
     make("r2_gc_bad_pos", ["gc.bad_blocks"], files={vdir + "PPSA00103.json": '{"status": "bad-blocks-found"}'})
     make("r2_gc_bad_neg", [], ["gc.bad_blocks"], files={vdir + "PPSA00103.json": '{"status": "compression-stats"}'})
     gclog = {"data/GameCompressor/logs/log.txt": "[10:00:00] ShadowMountPlus did not remount PPSA00104; mount.lnk=missing" + nl}
-    make("r2_gc_mount_pos", ["gc.smp17_remount_failed"], files=gclog, comps=smp17)
+    make("r2_gc_mount_pos", ["gc.smp17_remount_failed"], files=dict(gclog, **{hb + "PPSA00104-Test/sce_sys/param.json": '{"titleId": "PPSA00104"}'}), comps=smp17)
     make("r2_gc_mount_neg", [], ["gc.smp17_remount_failed"], files=gclog, comps=smp16)
     make("r2_lz4_inc_pos", ["game.lz4_incomplete_output"], files={hb + "PPSA00105-app_AMPR/INCOMPLETE.txt": "Packing failed or cancelled.", hb + "PPSA00105-app_AMPR/ampr_assets.index": "AMPRPAK4"})
     make("r2_lz4_unv_pos", ["game.lz4_unverified"], files={hb + "PPSA00105-app_AMPR/UNVERIFIED.txt": "x", hb + "PPSA00105-app_AMPR/.ampr-owned": "AMPRStudio"})
@@ -191,7 +191,7 @@ def main():
     make("r2_youtube_err_neg", ["tools.youtube_update_blocked"], ["tools.youtube_blocker_write_failed"], files={ytlog: "ERROR: cannot write /system_data/priv/mms/appinfo.db" + nl + "already blocked, nothing to do" + nl})
     crash = '{"format": 1, "title_id": "PPSA00108", "signal_name": "SIGSEGV", "where": "libSceAmpr.sprx+0x10 (called from)", "outcome": "crashed"}'
     make("r2_devtools_pos", ["devtools.title_crashed", "devtools.crash_in_runtime", "devtools.attach_failed"], files={"data/devtools/crashes/20261125-101010-PPSA00108-123.json": crash,
-         "data/devtools/devtools.log": "attach PPSA00109 pid 55 failed: errno 16" + nl})
+         "data/devtools/devtools.log": "attach PPSA00109 pid 55 failed: errno 16" + nl, hb + "PPSA00109/x.bin": "x"})
     make("r2_devtools_neg", [], ["devtools.title_crashed", "devtools.crash_in_runtime", "devtools.attach_failed"], files={
          "data/devtools/crashes/20261001-101010-PPSA00108-123.json": crash, "data/devtools/crashes/20261125-101010-PPSA00109-124.json": crash.replace('"crashed"', '"handled"')})
     make("r2_apr_pos", ["apr.updater_present"], files={"data/apr-emu-updater/apr-emu/builds.json": "{}"})
@@ -203,6 +203,12 @@ def main():
     make("r2_autokstuff_neg", [], ["game.autokstuff_delay_invalid"], files={hb + "PPSA00110-Test/autokstuff": "30" + nl, "data/autokstuff/PPSA00111": " 45"})
     make("r2_playgo_pos", ["game.playgo_stub_log_build", "game.playgo_stub_dat_example"], files={hb + "PPSA00112-Test/playlgo.log": "x", hb + "PPSA00112-Test/playgo_stub.dat": "80 <---- number of chunks" + nl})
     make("r2_playgo_neg", [], ["game.playgo_stub_log_build", "game.playgo_stub_dat_example"], files={hb + "PPSA00112-Test/playgo_stub.dat": "80" + nl + "1" + nl})
+    # Pruefung 28. Nov. 2026: Pfad mit Leerzeichen in kraken.log; Felder mit falschem Typ in crashes.json duerfen den Sammler nicht abbrechen
+    make("audit_kraken_space_pos", ["kraken.pkg_truncated", "kraken.kstuff_missing"], files={
+         "mnt/usb0/Kraken-Games/Spiel Test 2/game.pkg": "x",
+         "data/krakenmount/crashes.json": '{"PPSA00121": {"at": null, "status": 5, "process": ["x"]}}',
+         log: nl.join(["[10:00:00] /mnt/usb0/Kraken-Games/Spiel Test 2/game.pkg: cannot read header (truncated?)",
+                       "[10:01:00] PPSA00122 did not start (no game process): kstuff is not running (probe rax=0x0, carry=true)", ""])})
     # Medic-Fehler: PlayGo-Stub im Backport-Ordner zaehlt (Kopie von gh14_pos), Emulator-Updates mit APR Emu Updater (Kopie von gi5_pos)
     clone("gh14_pos", "r2_playgo_backport_neg", [], ["game.playgo_stub_missing"], {"data/homebrew/backports/PPSA00094/fakelib/libScePlayGo.sprx": "x"})
     clone("gi5_pos", "r2_apr_emu_pos", ["smp.emulator_update_apr_updater", "apr.updater_present"], ["smp.emulator_update_replaces_runtime"], {"data/apr-emu-updater/state.json": "{}"})

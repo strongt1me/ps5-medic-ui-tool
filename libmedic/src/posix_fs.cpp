@@ -196,6 +196,8 @@ bool PosixRw::write_file(const std::string& path, const std::string& content) {
     fs::remove(tmp, ec);
     const int fd = ::open(tmp.c_str(), O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW, 0666);
     if (fd < 0) return false;
+    // Die Rechte der bisherigen Datei uebernehmen (sonst haette sie nach Fix und Rueckgaengig 0666 & ~umask statt z. B. 0777 bzw. 0600)
+    if (struct stat old; ::lstat(p.c_str(), &old) == 0 && S_ISREG(old.st_mode)) (void)::fchmod(fd, old.st_mode & 07777);
     bool ok = write_all(fd, content.data(), content.size()) && sync_fd(fd);
     if (::close(fd) != 0) ok = false;
     if (ok) {
@@ -274,6 +276,7 @@ bool PosixRw::rename(const std::string& from, const std::string& to) {
     if (!ancestors_clean(base_, from, false) || !ancestors_clean(base_, to, false)) return false;
     if (fs::is_symlink(a, ec)) return false;  // ein Symlink kann ausserhalb der erlaubten Ordner zeigen
     if (!fs::exists(a, ec)) return false;
+    bool case_only = false;  // Umbenennung nur der Schreibweise auf einem Dateisystem ohne Unterscheidung (exFAT/FAT)
     if (fs::exists(fs::symlink_status(b, ec))) {  // auch ein haengender Symlink als Ziel zaehlt (exists() loest ihn auf und meldete "frei")
         // Auf exFAT/FAT (ohne Unterscheidung der Schreibweise) ist das Ziel bei einer Umbenennung nur der Schreibweise dieselbe Datei: erlaubt.
         // Alles andere, was schon dort liegt, bleibt tabu.
@@ -283,6 +286,7 @@ bool PosixRw::rename(const std::string& from, const std::string& to) {
         fold(nb);
         std::error_code ec2;
         if (a == b || a.parent_path() != b.parent_path() || na != nb || !fs::equivalent(a, b, ec2) || ec2) return false;
+        case_only = true;
     }
     // Nur auf demselben Dateisystem (Marc, 14. Nov. 2026; Dump Forge: ein rename() ueber Dateisysteme hinweg kann den PS5-Kernel abstuerzen lassen). Alle Fixes
     // verschieben in den Ordner daneben oder in einen Ordner im selben Scanpfad; das ist hier die letzte Absicherung. Geprueft wird gegen den ersten vorhandenen
@@ -294,8 +298,23 @@ bool PosixRw::rename(const std::string& from, const std::string& to) {
         if (::lstat(a.c_str(), &sa) != 0 || ::stat(anc.c_str(), &sp) != 0 || sa.st_dev != sp.st_dev) return false;
     }
     fs::create_directories(b.parent_path(), ec);
-    fs::rename(a, b, ec);
-    if (ec) return false;
+    if (case_only) {
+        // Unter FreeBSD findet die Suche nach "foo" und "Foo" auf exFAT denselben Eintrag; rename() endet dann ohne Wirkung mit Erfolg. Deshalb in zwei
+        // Schritten ueber einen eindeutigen Zwischennamen im selben Ordner; scheitert der zweite, zurueck auf den alten Namen.
+        const fs::path tmp = a.parent_path() / (".medic-case-" + std::to_string(::getpid()) + "-" + a.filename().string());
+        if (fs::exists(fs::symlink_status(tmp, ec))) return false;
+        fs::rename(a, tmp, ec);
+        if (ec) return false;
+        fs::rename(tmp, b, ec);
+        if (ec) {
+            std::error_code back;
+            fs::rename(tmp, a, back);
+            return false;
+        }
+    } else {
+        fs::rename(a, b, ec);
+        if (ec) return false;
+    }
     sync_dir(b.parent_path());
     if (a.parent_path() != b.parent_path()) sync_dir(a.parent_path());
     return true;

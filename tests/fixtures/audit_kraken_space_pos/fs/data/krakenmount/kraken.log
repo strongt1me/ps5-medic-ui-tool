@@ -1,0 +1,2 @@
+[10:00:00] /mnt/usb0/Kraken-Games/Spiel Test 2/game.pkg: cannot read header (truncated?)
+[10:01:00] PPSA00122 did not start (no game process): kstuff is not running (probe rax=0x0, carry=true)

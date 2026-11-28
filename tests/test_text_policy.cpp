@@ -66,6 +66,10 @@ void text_policy_tests() {
                           "Installa il firmware.", "Instala el firmware.", "Mettez à jour le micrologiciel.", "Mets à jour le firmware.", "METTEZ À JOUR LE MICROLOGICIEL."})
         CHECK(!find_system_update_advice(s).empty(), std::string("Textregel erkennt: ") + s);
 
+    // Unsichtbare Zeichen mitten im Wort (Wortverbinder U+2060, Links-rechts-Marke U+200E, Richtungssteuerung U+202C, mongolischer Vokaltrenner U+180E)
+    for (const char* s : {"Install a newer firm\xE2\x81\xA0" "ware.", "Update the system soft\xE2\x80\x8E" "ware to the latest version.", "Firmware-Update ein\xE2\x80\xAC" "spielen", "Update FW\xE1\xA0\x8E" "."})
+        CHECK(!find_system_update_advice(s).empty(), "Textregel erkennt Text mit unsichtbaren Zeichen");
+
     // Dieselbe Regel in Franzoesisch, Italienisch und Spanisch
     for (const char* s : {"Mettre à jour le micrologiciel de la console.", "Faire une mise à jour du firmware.", "Actualiser le logiciel système.",
                           "Aggiorna il firmware della console.", "Un aggiornamento del software di sistema risolve il problema.", "Il firmware va aggiornato.",

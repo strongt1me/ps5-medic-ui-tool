@@ -135,11 +135,18 @@ bool delete_check(Platform& p, const std::string& id) {
     return rw->remove_check_file(std::string(kChecksDir) + "/" + id + ".json");
 }
 
-int delete_checks_except_newest(Platform& p, std::size_t keep) {
-    // Es bleiben die juengsten `keep`, die sich lesen lassen (so viele, wie die Liste zeigt); unlesbare Dateien zaehlen nicht mit und gehen mit
+int delete_checks_except_newest(Platform& p, std::size_t keep, const std::string& keep_id) {
+    // Es bleiben die juengsten `keep`, die sich lesen lassen (so viele, wie die Liste zeigt), und immer keep_id. Eine Datei, die sich lesen, aber nicht
+    // zerlegen laesst, geht mit; eine, die sich gerade nicht lesen laesst (Lesefehler), bleibt liegen: das kann voruebergehend sein.
     int n = 0;
     std::size_t kept = 0;
     for (const auto& id : all_check_ids(p.fs())) {
+        if (id == keep_id) {
+            ++kept;
+            continue;
+        }
+        std::string text;
+        if (!p.fs().read_file(std::string(kChecksDir) + "/" + id + ".json", text)) continue;
         StoredCheck c;
         if (kept < keep && load_check(p.fs(), id, c)) {
             ++kept;
@@ -160,7 +167,7 @@ bool save_check(Platform& p, const StoredCheck& c, std::string* id) {
     }
     if (!rw->write_file(std::string(kChecksDir) + "/" + name + ".json", dump_safe(to_json(c), 1) + "\n")) return false;
     if (id) *id = name;
-    delete_checks_except_newest(p, kChecksKeepAuto);  // Verlauf begrenzen (Marc, 28. Nov. 2026); scheitert das, bleibt der Check-up trotzdem gespeichert
+    delete_checks_except_newest(p, kChecksKeepAuto, name);  // Verlauf begrenzen (Marc, 28. Nov. 2026); scheitert das, bleibt der Check-up trotzdem gespeichert
     return true;
 }
 

@@ -249,6 +249,8 @@
   "update.error.backup_failed": "Die bisherige Datei konnte nicht gesichert werden.",
   "update.error.write_failed": "Die Datei konnte nicht geschrieben werden.",
   "update.error.verify_failed": "Die geschriebene Datei stimmt nicht mit der geprüften überein; die vorherige wurde wiederhergestellt.",
+  "update.error.log_failed": "Das Protokoll ließ sich nicht schreiben; ohne Protokoll wäre die Installation nicht zurücknehmbar, deshalb wurde der vorherige Stand wiederhergestellt.",
+  "update.error.restore_failed": "Die Installation ist gescheitert, und der vorherige Stand ließ sich nicht wiederherstellen. Die neue Datei ist noch aktiv; Medic neu starten und den Zustand unter Mehr → Regeln aktualisieren prüfen.",
   "update.download": "Herunterladen",
   "update.confirm_download": "Regeln von {url} herunterladen? Geholt werden rules.json und rules.json.sig, falls angeboten auch error_codes.json und error_codes.json.sig. Nichts wird gesendet oder installiert; ohne gültige Signatur wird abgelehnt.",
   "update.no_url": "Es ist keine Download-Adresse eingetragen. Schreibe in /data/ps5medic/config.ini die Zeile update_url=http://<Adresse>/ (oder https://) und öffne diesen Bildschirm erneut. Die Echtheit sichert die Signatur der Dateien.",

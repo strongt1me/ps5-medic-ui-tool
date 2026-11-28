@@ -249,6 +249,8 @@
   "update.error.backup_failed": "The current file could not be backed up.",
   "update.error.write_failed": "The file could not be written.",
   "update.error.verify_failed": "The written file does not match the verified one; the previous file was restored.",
+  "update.error.log_failed": "The log could not be written; without a log the installation could not be undone, so the previous state was restored.",
+  "update.error.restore_failed": "The installation failed and the previous state could not be restored. The new file is still active; restart Medic and check the state under More → Update rules.",
   "update.download": "Download",
   "update.confirm_download": "Download rules from {url}? Fetches rules.json and rules.json.sig, plus error_codes.json and error_codes.json.sig if offered. Nothing is sent or installed; a file without a valid signature is rejected.",
   "update.no_url": "No download address is set. Add the line update_url=http://<address>/ (or https://) to /data/ps5medic/config.ini and open this screen again. The signature of the files guarantees authenticity.",

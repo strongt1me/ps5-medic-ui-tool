@@ -288,6 +288,10 @@ OpState classify(const Platform& p, const PathPolicy& policy, const json& r, std
         }
         return OpState::After;
     }
+    if (!existed && !has && p.fs().exists(path)) {  // angelegt, aber jetzt nicht lesbar (Lesefehler, zu gross): weder sicher "vorher" noch "nachher"
+        why = "Datei nicht lesbar: " + path;
+        return OpState::Other;
+    }
     if (existed ? (has && cur_sha == sha_before) : !has) return OpState::Before;
     why = has ? "Datei wurde nach dem Fix verändert: " + path : "Datei fehlt: " + path;
     return OpState::Other;
@@ -667,6 +671,7 @@ std::vector<TxnInfo> history(const Platform& p) {
             else if (type == "commit") t.state = "applied";
             else if (type == "abort") t.state = bool_of(j, "clean", true) ? "aborted" : "incomplete";  // Rollback unvollstaendig -> zurueckholen
             else if (type == "undo") t.state = "undone";
+            else if (type == "undo_failed") t.state = "incomplete";  // teilweise zurueckgenommen: weder "applied" noch "undone"; Rueckgaengig laesst sich wiederholen
         }
     } catch (const std::exception&) {
         out.clear();

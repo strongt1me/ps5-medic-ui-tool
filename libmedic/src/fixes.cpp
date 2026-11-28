@@ -774,8 +774,12 @@ void plan_selftest_clear_marker(FixPlan& plan, const IFileSystem& fs) {
 
 void plan_comment_invalid(FixPlan& plan, const Facts& facts, const IFileSystem& fs) {
     std::set<long long> bad;
+    std::map<long long, std::string> raw;  // Inhalt der Zeile beim Check-up
     for (const auto& pr : array_fact(facts, "smp.config_problems"))
-        if (pr.is_object() && pr.contains("line") && pr["line"].is_number_integer() && pr["line"].get<long long>() > 0) bad.insert(pr["line"].get<long long>());
+        if (pr.is_object() && pr.contains("line") && pr["line"].is_number_integer() && pr["line"].get<long long>() > 0) {
+            bad.insert(pr["line"].get<long long>());
+            if (pr.contains("raw") && pr["raw"].is_string()) raw[pr["line"].get<long long>()] = pr["raw"].get<std::string>();
+        }
     std::string text;
     if (bad.empty() || !fs.read_file(kDefaultConfig, text)) {
         plan.warnings.push_back("Keine ungültige Zeile in der config.ini gefunden");
@@ -785,6 +789,14 @@ void plan_comment_invalid(FixPlan& plan, const Facts& facts, const IFileSystem& 
     long long n = 0;
     for (const auto& l : split_keep_eol(text)) {
         ++n;
+        if (bad.count(n) && raw.count(n)) {  // hat sich die Datei seit dem Check-up geaendert, traefe die Zeilennummer eine andere (gueltige) Zeile
+            std::string cur = l;
+            while (!cur.empty() && (cur.back() == '\n' || cur.back() == '\r')) cur.pop_back();
+            if (cur != raw[n]) {
+                plan.warnings.push_back("Die config.ini hat sich seit dem Check-up geändert; bitte erneut prüfen");
+                return;
+            }
+        }
         std::size_t i = 0;
         while (i < l.size() && (l[i] == ' ' || l[i] == '\t')) ++i;
         const bool code = i < l.size() && l[i] != '#' && l[i] != ';' && l[i] != '\r' && l[i] != '\n';

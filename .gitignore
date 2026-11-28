@@ -9,3 +9,5 @@ rules-signing*
 build-native/
 __pycache__/
 *.pyc
+build-asan/
+build-tidy/

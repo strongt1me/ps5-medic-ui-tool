@@ -305,6 +305,8 @@ public:
         bool waiting = false;  // in diesem Aufruf schon auf den Rest einer Nachricht gewartet? (eine eigene Marke: now_ms() kann 0 sein, und "| 1" lag bei geraden Zeiten hinter der Uhr)
         std::uint32_t wait_from = 0;  // Beginn dieses Wartens
         for (int guard = 0; guard < 4096; ++guard) {
+            // Ein fertiges Bild erst zeigen lassen: wer weiterliest, schreibt die Streifen des naechsten Bildes schon in denselben Speicher (Reissen)
+            if (frame_ready) return true;
             std::uint8_t* dst;
             std::size_t want;
             if (head_got_ < 5) {
@@ -627,7 +629,7 @@ int main() {
                 if (dev_rc >= 0) {
                     std::uint8_t b[medic::proto::kPadDeviceLen];
                     medic::proto::put32(b, static_cast<std::uint32_t>(dev));
-                    sent_ok = medic::proto::send_message_drop(sock, medic::proto::kPadDevice, b, sizeof b);
+                    sent_ok = medic::proto::send_message_drop(sock, medic::proto::kPadDevice, b, sizeof b) && sent_ok;
                 }
             }
             if (send && (!sent_ok || !medic::proto::send_message_drop(sock, medic::proto::kPad, msg, sizeof msg))) {

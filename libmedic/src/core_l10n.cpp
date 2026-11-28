@@ -178,6 +178,7 @@ const Entry kEntries[] = {
      "No se encontró ninguna imagen vacía en las carpetas permitidas"},
     {"No place found where a delay is missing", "Aucun endroit trouvé où un délai manque", "Nessun punto trovato in cui manca un'attesa", "No se encontró ningún lugar donde falte una espera"},
     {"No invalid line found in config.ini", "Aucune ligne invalide trouvée dans config.ini", "Nessuna riga non valida trovata in config.ini", "No se encontró ninguna línea no válida en config.ini"},
+    {"config.ini has changed since the check-up; please check again", "config.ini a changé depuis le diagnostic ; veuillez vérifier à nouveau", "config.ini è cambiato dal check-up; ricontrolla", "config.ini ha cambiado desde el chequeo; vuelve a comprobar"},
     {"No autoload list without pldmgr.elf found", "Aucune liste d'autoload sans pldmgr.elf trouvée", "Nessun elenco di autoload senza pldmgr.elf trovato", "No se encontró ninguna lista de autocarga sin pldmgr.elf"},
     {" operations readable) -- nothing is changed: ", " opérations lisibles) -- rien n'est modifié : ", " operazioni leggibili) -- non viene modificato nulla: ",
      " operaciones legibles) -- no se cambia nada: "},

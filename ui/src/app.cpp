@@ -698,8 +698,15 @@ void App::open_compare_latest() {
     chk_ = svc_.checks();
     chk_sel_ = chk_top_ = 0;
     chk_expanded_ = false;
-    if (chk_.size() < 2) return;  // es gibt noch keinen frueheren Check-up
-    open_compare(0);
+    // Der jetzige Check-up muss gespeichert sein und einen Vorgaenger haben (chk_[0] ist es nicht, wenn das Speichern scheiterte oder er geloescht wurde)
+    int index = -1;
+    for (std::size_t i = 0; i < chk_.size(); ++i)
+        if (!result_.ts.empty() && chk_[i].ts == result_.ts) {
+            index = static_cast<int>(i);
+            break;
+        }
+    if (index < 0 || index + 1 >= static_cast<int>(chk_.size())) return;
+    open_compare(index);
     if (screen_ == Screen::CheckCompare) cmp_from_findings_ = true;
 }
 
@@ -721,7 +728,6 @@ void App::refilter() {
     hid_top_ = std::clamp(hid_top_, 0, std::max(hn - 1, 0));
 }
 
-// Den gewaehlten Befund ausblenden (nur Warnungen und Hinweise, nie im Stand eines alten Check-ups)
 // Loescht nach der Rueckfrage (chk_confirm_) und laedt die Liste neu; die Auswahl bleibt moeglichst an derselben Stelle.
 void App::delete_checks_confirmed() {
     const auto& S = Strings::get(lang_);
@@ -744,6 +750,7 @@ void App::delete_checks_confirmed() {
     if (chk_top_ > chk_sel_) chk_top_ = chk_sel_;
 }
 
+// Den gewaehlten Befund ausblenden (nur Warnungen und Hinweise, nie im Stand eines alten Check-ups)
 void App::hide_current(bool from_detail) {
     if (viewing_old_ || sel_ < 0 || sel_ >= static_cast<int>(result_.findings.size())) return;
     const medic::Finding f = result_.findings[static_cast<std::size_t>(sel_)];
@@ -751,6 +758,7 @@ void App::hide_current(bool from_detail) {
     if (!svc_.set_hidden(f.rule_id, f.severity, true)) return;
     ignore_ = svc_.ignored();
     refilter();
+    refresh_game_names();  // "Betrifft: ..." haengt an der Stelle in der Befundliste, die sich gerade verschoben hat
     if (from_detail) screen_ = Screen::Findings;
 }
 
@@ -760,7 +768,11 @@ void App::restore_hidden(int index) {
     if (!svc_.set_hidden(f.rule_id, f.severity, false)) return;
     ignore_ = svc_.ignored();
     refilter();
-    if (hidden_.empty()) screen_ = Screen::Findings;
+    refresh_game_names();
+    if (hidden_.empty()) {  // nichts mehr ausgeblendet: dorthin zurueck, woher die Liste geoeffnet wurde
+        screen_ = settings_from_hidden_ ? Screen::Settings : Screen::Findings;
+        settings_from_hidden_ = false;
+    }
 }
 
 void App::open_games() {
@@ -1263,6 +1275,7 @@ void App::handle_impl(Button b) {
         case Screen::UndoConfirm:
             if (b == Button::Cross) {
                 const medic::UndoResult r = svc_.undo(undo_target_.txn);
+                if (r.ok && !viewing_old_) has_result_ = false;  // der letzte Check-up zeigt den Stand vor dem Rueckgaengig: neu pruefen lassen
                 done_kind_ = DoneKind::Undo;
                 done_ok_ = r.ok;
                 done_text_ = r.ok ? undo_target_.txn : core_message(r.error);
@@ -1955,8 +1968,8 @@ void App::draw_padtest(Canvas& c) const {
         return;
     }
 
-    // Kopf: Schrittanzeige, Punkte, Anweisung
-    const int si = pt_.stage_index();
+    // Kopf: Schrittanzeige, Punkte, Anweisung (die Zusammenfassung, Stufe kStageCount, ist oben schon abgezweigt; begrenzt, damit kPadStageKeys nie ueberlaeuft)
+    const int si = std::clamp(pt_.stage_index(), 0, medic::PadTest::kStageCount - 1);
     small().draw(c, M + 4, 192, S.fmt("padtest.step", {{"i", std::to_string(si + 1)}, {"n", std::to_string(medic::PadTest::kStageCount)}, {"name", S(std::string("padtest.stage.") + kPadStageKeys[si])}}), kDim);
     for (int i = 0; i < medic::PadTest::kStageCount; ++i) {
         const int px = W - M - (medic::PadTest::kStageCount - i) * 52;
