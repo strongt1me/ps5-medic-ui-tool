@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "db_version": "2026.11.68",
+  "db_version": "2026.11.69",
   "metrics": [
     {
       "id": "cpu_temp",
@@ -565,6 +565,10 @@
           {
             "fact": "smp.deep_sources[].path",
             "exists": true
+          },
+          {
+            "fact": "smp.deep_sources[].path",
+            "matches": "^(?!.*/(Kraken-Games|FPKG-Games)/)"
           }
         ]
       },
@@ -3657,13 +3661,20 @@
         "all": [
           {
             "fact": "ampr.trace_problems[].kind",
-            "exists": true
+            "in": [
+              "index_invalid",
+              "index_memory",
+              "index_unreadable",
+              "index_walk_fail",
+              "pack_join_fail",
+              "pkg_discovery"
+            ]
           }
         ]
       },
       "text": {
-        "de": "Das Debug-Protokoll von ampr-emu-ng (/data/ampr_emu_trace.txt, letzter Spielstart) meldet einen Fehler: Index abgelehnt, Packs nicht verbunden, /app0 nicht beschreibbar oder das .pkg nicht erkannt (Zeile im Beleg). Dem Spiel fehlen dann gepackte Dateien, meist bricht es ab. Das Spiel neu packen bzw. neu umwandeln und erneut starten. Medic ändert nichts.",
-        "en": "The debug log of ampr-emu-ng (/data/ampr_emu_trace.txt, last game start) reports an error: index refused, packs not joined, /app0 not writable or the .pkg not recognised (line in the evidence). The game then lacks packed files and usually aborts. Repack or reconvert the game and start it again. Medic changes nothing."
+        "de": "Das Debug-Protokoll von ampr-emu-ng (/data/ampr_emu_trace.txt, letzter Spielstart) meldet einen Fehler: Index abgelehnt, Packs nicht verbunden oder das .pkg nicht erkannt (Zeile im Beleg). Dem Spiel fehlen dann gepackte Dateien, meist bricht es ab. Das Spiel neu packen bzw. neu umwandeln und erneut starten. Medic ändert nichts.",
+        "en": "The debug log of ampr-emu-ng (/data/ampr_emu_trace.txt, last game start) reports an error: index refused, packs not joined or the .pkg not recognised (line in the evidence). The game then lacks packed files and usually aborts. Repack or reconvert the game and start it again. Medic changes nothing."
       },
       "evidence": "ampr.trace_problems[].line",
       "fix": null,
