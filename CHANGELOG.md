@@ -1,9 +1,11 @@
 # Changelog
 
-## Unreleased / Unveröffentlicht
+## 0.6.1 (2026-11-29)
 
 - **English:** Round 3: autokstuff is recognised in the process list by its thread name; new hints for autokstuff or kstuff-a53 running with their built-in BackPork next to ShadowMount+'s fakelib (for autokstuff with a repair that switches its BackPork off) and for an autokstuff version that does not know the firmware. 158 rules.
 - **Deutsch:** Runde 3: autokstuff wird in der Prozessliste an seinem Thread-Namen erkannt; neue Hinweise, wenn autokstuff oder kstuff-a53 mit eingebautem BackPork neben dem fakelib von ShadowMount+ läuft (bei autokstuff mit Reparatur, die seinen BackPork abschaltet), und wenn die autokstuff-Fassung die Firmware nicht kennt. 158 Regeln.
+- **State of testing:** 9711 checks on the PC. On the test console (FW 12.00) the check-up with 158 rules runs without false alarms and the process list works as before; the new hints could not be triggered there because autokstuff and kstuff-a53 are not installed.
+- **Stand der Prüfung:** 9711 Prüfungen am PC. An der Test-Konsole (FW 12.00) läuft der Check-up mit 158 Regeln ohne Fehlalarm, die Prozessliste arbeitet wie vorher; die neuen Hinweise ließen sich dort nicht auslösen, weil autokstuff und kstuff-a53 nicht installiert sind.
 
 ## 0.6.0 (2026-11-28)
 
