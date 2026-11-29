@@ -673,3 +673,9 @@ The items deferred in round 2 (Marc: "do what is still open"). Rules `2026.11.68
 - **`payload.autokstuff_unsupported_fw`** (warning): the version of the autokstuff ELF (marker "autokstuff vX") does not know the firmware (v1.3/v1.4 up to 13.20, none from 14.00, v1.2 without 12.10/12.70/13.xx).
 - **Deliberately not built: "kstuff paused".** Medic would have to send kstuff's check request (KEKCALL) itself. That is a call into kstuff's kernel part, with a crash risk for the service on a console without kstuff, and no test console runs autokstuff to check the behaviour. Without this probe the hint from round 2 stays open.
 - Fixtures `r3_*`; the rules are `live_only` in the export round trip. **Not triggered on the console** (none of the tools installed); checked that the process list and the check-up work unchanged.
+
+## Addendum: two false alarms on the .52 (29 Nov 2026)
+
+- **`ampr.trace_problem`** no longer reports “rw off”: `/app0` is mounted read-only for images, and the runtime then works as intended (ampr-emu-ng `docs/writable-app0.md`). Only a refused index, failed pack joining and an unrecognised `.pkg` are reported.
+- **`smp.scan_depth`** skips sources in `Kraken-Games` (and the old name `FPKG-Games`): that is Kraken Mount's folder, ShadowMount+ is not meant to find it.
+- Both fixes are in `knowledge/rules.json` only (rules `2026.11.69`) and so also reach version 0.6.1 through the rule download. Fixtures `t52_*`.

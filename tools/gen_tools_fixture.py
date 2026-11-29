@@ -225,6 +225,10 @@ def main():
     akelf = {"data/payloads/autokstuff.elf": "ELF test autokstuff v1.4 By SunnyQeen"}
     make("r3_autokstuff_fw_pos", ["payload.autokstuff_unsupported_fw"], procs=(), files=akelf, fw="13.60")
     make("r3_autokstuff_fw_neg", [], ["payload.autokstuff_unsupported_fw"], procs=(), files=akelf, fw="12.00")
+    # Test an der .52 (29. Nov. 2026): "rw off" (schreibgeschuetztes /app0, bei Images normal) und ein Image tief in Kraken-Games sind keine Befunde
+    make("t52_rw_off_neg", [], [tr], files={"data/ampr_emu_trace.txt": "build 0.5.1-debug" + nl + "rw off errno=0x1" + nl + "idx Loaded files=1a" + nl})
+    make("t52_kraken_depth_neg", [], ["smp.scan_depth"], procs=("etaHEN", "kstuff", "shadowmountplus"), files={
+         "data/shadowmount/config.ini": "debug=1" + nl, "data/homebrew/Kraken-Games/Unterordner/PPSA00130-Test.exfat": "x" * 600})
     # Medic-Fehler: PlayGo-Stub im Backport-Ordner zaehlt (Kopie von gh14_pos), Emulator-Updates mit APR Emu Updater (Kopie von gi5_pos)
     clone("gh14_pos", "r2_playgo_backport_neg", [], ["game.playgo_stub_missing"], {"data/homebrew/backports/PPSA00094/fakelib/libScePlayGo.sprx": "x"})
     clone("gi5_pos", "r2_apr_emu_pos", ["smp.emulator_update_apr_updater", "apr.updater_present"], ["smp.emulator_update_replaces_runtime"], {"data/apr-emu-updater/state.json": "{}"})

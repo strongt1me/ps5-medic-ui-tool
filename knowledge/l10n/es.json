@@ -402,7 +402,7 @@
    "confidence_reason": "Se lee la línea del registro; los mensajes figuran en el código fuente de Kraken Mount 0.4.2 (launch.rs). La causa en cada caso sigue abierta."
   },
   "ampr.trace_problem": {
-   "text": "El registro de depuración de ampr-emu-ng (/data/ampr_emu_trace.txt, último inicio de juego) informa de un error: índice rechazado, packs no unidos, /app0 sin escritura o .pkg no reconocido (línea en la prueba). Al juego le faltan entonces archivos empaquetados y suele cerrarse. Vuelve a empaquetar o a convertir el juego e inícialo de nuevo. Medic no cambia nada.",
+   "text": "El registro de depuración de ampr-emu-ng (/data/ampr_emu_trace.txt, último inicio de juego) informa de un error: índice rechazado, packs no unidos o .pkg no reconocido (línea en la prueba). Al juego le faltan entonces archivos empaquetados y suele cerrarse. Vuelve a empaquetar o a convertir el juego e inícialo de nuevo. Medic no cambia nada.",
    "confidence_reason": "Se leen las líneas; su significado está en docs/debug-build.md de ampr-emu-ng. El registro solo existe con la versión de depuración y solo para el último inicio."
   },
   "ampr.stale_cache": {
