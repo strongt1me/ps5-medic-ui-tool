@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased / Unveröffentlicht
+
+- **English:** Two false alarms removed (rules 2026.11.69, also via the rule download): "rw off" in the ampr-emu-ng debug log (a read-only /app0 is normal for images) and the scan depth for games in Kraken Mount's Kraken-Games folder.
+- **Deutsch:** Zwei Fehlalarme behoben (Regeln 2026.11.69, auch über den Regel-Download): „rw off“ im Debug-Protokoll von ampr-emu-ng (ein schreibgeschütztes /app0 ist bei Images normal) und die Scan-Tiefe bei Spielen im Ordner Kraken-Games von Kraken Mount.
+
 ## 0.6.1 (2026-11-29)
 
 - **English:** Round 3: autokstuff is recognised in the process list by its thread name; new hints for autokstuff or kstuff-a53 running with their built-in BackPork next to ShadowMount+'s fakelib (for autokstuff with a repair that switches its BackPork off) and for an autokstuff version that does not know the firmware. 158 rules.

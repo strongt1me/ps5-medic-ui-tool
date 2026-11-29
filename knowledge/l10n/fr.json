@@ -402,7 +402,7 @@
    "confidence_reason": "La ligne du journal est lue ; les messages figurent dans le code source de Kraken Mount 0.4.2 (launch.rs). La cause dans un cas précis reste ouverte."
   },
   "ampr.trace_problem": {
-   "text": "Le journal de débogage d'ampr-emu-ng (/data/ampr_emu_trace.txt, dernier lancement de jeu) signale une erreur : index refusé, packs non joints, /app0 non accessible en écriture ou .pkg non reconnu (ligne dans la preuve). Il manque alors au jeu des fichiers empaquetés et il s'interrompt le plus souvent. Réempaquetez ou reconvertissez le jeu et relancez-le. Medic ne modifie rien.",
+   "text": "Le journal de débogage d'ampr-emu-ng (/data/ampr_emu_trace.txt, dernier lancement de jeu) signale une erreur : index refusé, packs non joints ou .pkg non reconnu (ligne dans la preuve). Il manque alors au jeu des fichiers empaquetés et il s'interrompt le plus souvent. Réempaquetez ou reconvertissez le jeu et relancez-le. Medic ne modifie rien.",
    "confidence_reason": "Les lignes sont lues ; leur signification figure dans docs/debug-build.md d'ampr-emu-ng. Le journal n'existe qu'avec la version de débogage et seulement pour le dernier lancement."
   },
   "ampr.stale_cache": {

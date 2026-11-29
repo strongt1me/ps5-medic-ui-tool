@@ -673,3 +673,9 @@ Die in Runde 2 zurückgestellten Punkte (Marc: „Mach was noch offen ist“). R
 - **`payload.autokstuff_unsupported_fw`** (Warnung): Die Fassung der autokstuff-ELF (Marke „autokstuff vX“) kennt die Firmware nicht (v1.3/v1.4 bis 13.20, ab 14.00 keine, v1.2 ohne 12.10/12.70/13.xx).
 - **Bewusst nicht gebaut: „kstuff pausiert“.** Dafür müsste Medic die Prüfanfrage an kstuff (KEKCALL) selbst stellen. Das ist ein Aufruf in den Kernel-Teil von kstuff, auf einer Konsole ohne kstuff mit Absturzrisiko für den Dienst, und an den Test-Konsolen läuft kein autokstuff, um das Verhalten zu prüfen. Ohne diese Probe bleibt der Hinweis aus Runde 2 offen.
 - Fixtures `r3_*`; die Regeln stehen im Export-Round-Trip bei `live_only`. **An der Konsole nicht ausgelöst** (keines der Werkzeuge installiert); geprüft wurde, dass Prozessliste und Check-up unverändert arbeiten.
+
+## Nachtrag: zwei Fehlalarme an der .52 (29. Nov. 2026)
+
+- **`ampr.trace_problem`** meldet „rw off“ nicht mehr: `/app0` ist bei Images schreibgeschützt eingehängt, die Laufzeit arbeitet dann wie vorgesehen (ampr-emu-ng `docs/writable-app0.md`). Gemeldet werden nur noch abgelehnter Index, gescheiterte Verbindung der Packs und nicht erkannte `.pkg`.
+- **`smp.scan_depth`** übergeht Quellen in `Kraken-Games` (und dem alten Namen `FPKG-Games`): Das ist der Ordner von Kraken Mount, ShadowMount+ soll ihn nicht finden.
+- Beide Korrekturen stecken nur in `knowledge/rules.json` (Regelstand `2026.11.69`) und erreichen damit auch Version 0.6.1 über den Regel-Download. Fixtures `t52_*`.

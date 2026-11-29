@@ -1,0 +1,3 @@
+build 0.5.1-debug
+rw off errno=0x1
+idx Loaded files=1a

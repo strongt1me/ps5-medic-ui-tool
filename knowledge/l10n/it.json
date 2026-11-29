@@ -402,7 +402,7 @@
    "confidence_reason": "Viene letta la riga del log; i messaggi sono nel codice sorgente di Kraken Mount 0.4.2 (launch.rs). La causa nel singolo caso resta aperta."
   },
   "ampr.trace_problem": {
-   "text": "Il log di debug di ampr-emu-ng (/data/ampr_emu_trace.txt, ultimo avvio di un gioco) segnala un errore: indice rifiutato, pack non uniti, /app0 non scrivibile o .pkg non riconosciuto (riga nella prova). Al gioco mancano allora file impacchettati e di solito si interrompe. Reimpacchetta o riconverti il gioco e avvialo di nuovo. Medic non modifica nulla.",
+   "text": "Il log di debug di ampr-emu-ng (/data/ampr_emu_trace.txt, ultimo avvio di un gioco) segnala un errore: indice rifiutato, pack non uniti o .pkg non riconosciuto (riga nella prova). Al gioco mancano allora file impacchettati e di solito si interrompe. Reimpacchetta o riconverti il gioco e avvialo di nuovo. Medic non modifica nulla.",
    "confidence_reason": "Le righe vengono lette; il loro significato è in docs/debug-build.md di ampr-emu-ng. Il log esiste solo con la versione di debug e solo per l'ultimo avvio."
   },
   "ampr.stale_cache": {
