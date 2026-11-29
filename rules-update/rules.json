@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "db_version": "2026.11.67",
+  "db_version": "2026.11.68",
   "metrics": [
     {
       "id": "cpu_temp",
@@ -4696,6 +4696,112 @@
         "reason": {
           "de": "Medic liest nur die Datei oder Logzeile, die das Werkzeug laut seinem Quelltext bzw. seiner Anleitung schreibt (Quelle verlinkt); an den Test-Konsolen noch nicht beobachtet.",
           "en": "Medic only reads the file or log line that the tool writes according to its source code or manual (source linked); not yet observed on the test consoles."
+        }
+      }
+    },
+    {
+      "id": "stack.autokstuff_fakelib_conflict",
+      "severity": "warning",
+      "when": {
+        "all": [
+          {
+            "fact": "proc.running",
+            "contains": "autokstuff"
+          },
+          {
+            "fact": "proc.running",
+            "contains": "shadowmountplus"
+          },
+          {
+            "fact": "smp.fakelib_enabled",
+            "eq": "1"
+          },
+          {
+            "fact": "autokstuff.backport_off",
+            "eq": false
+          }
+        ]
+      },
+      "text": {
+        "de": "autokstuff läuft mit seinem eingebauten BackPork, und gleichzeitig hängt ShadowMount+ das fakelib der Spiele ein. Dann hängen zwei Werkzeuge denselben Ordner ein, wie bei BackPork neben ShadowMount+; Backports wirken unzuverlässig. Nur eines nutzen: Der Fix schaltet den BackPork von autokstuff ab (leere Datei /data/autokstuff/backport.off), das Pausieren von kstuff bleibt.",
+        "en": "autokstuff is running with its built-in BackPork, and at the same time ShadowMount+ mounts the games' fakelib. Two tools then mount the same folder, as with BackPork next to ShadowMount+; backports work unreliably. Use only one: the fix switches off autokstuff's BackPork (empty file /data/autokstuff/backport.off), pausing kstuff stays."
+      },
+      "evidence": "proc.running",
+      "evidence_filter": "^(autokstuff|shadowmountplus)$",
+      "fix": "autokstuff_backport_off",
+      "source": "https://github.com/sunnyqeen/autokstuff",
+      "verified": "todo",
+      "confidence": {
+        "level": "medium",
+        "basis": "derived",
+        "reason": {
+          "de": "Abgeleitet aus Anleitung und Quelltext des Werkzeugs (Quelle verlinkt); an den Test-Konsolen nicht beobachtet, weil das Werkzeug dort nicht installiert ist.",
+          "en": "Derived from the tool's manual and source code (source linked); not observed on the test consoles because the tool is not installed there."
+        }
+      }
+    },
+    {
+      "id": "stack.kstuff_a53_fakelib_conflict",
+      "severity": "warning",
+      "when": {
+        "all": [
+          {
+            "fact": "kstuff.a53_active",
+            "eq": true
+          },
+          {
+            "fact": "proc.running",
+            "contains": "shadowmountplus"
+          },
+          {
+            "fact": "smp.fakelib_enabled",
+            "eq": "1"
+          }
+        ]
+      },
+      "text": {
+        "de": "Es läuft kstuff-a53 (kstuff mit eingebautem BackPork), und gleichzeitig hängt ShadowMount+ das fakelib der Spiele ein. Laut Anleitung von kstuff-a53 soll kein weiterer BackPork daneben laufen; zwei Werkzeuge hängen dann denselben Ordner ein. Entweder die normale kstuff-lite verwenden oder fakelib in ShadowMount+ abschalten. Medic ändert nichts.",
+        "en": "kstuff-a53 (kstuff with a built-in BackPork) is running, and at the same time ShadowMount+ mounts the games' fakelib. According to kstuff-a53's manual no other BackPork should run next to it; two tools then mount the same folder. Either use the normal kstuff-lite or switch off fakelib in ShadowMount+. Medic changes nothing."
+      },
+      "evidence": "proc.running",
+      "evidence_filter": "^(kstuff|shadowmountplus)$",
+      "fix": null,
+      "source": "https://github.com/Soonniicc/kstuff-a53",
+      "verified": "todo",
+      "confidence": {
+        "level": "low",
+        "basis": "derived",
+        "reason": {
+          "de": "Abgeleitet aus Anleitung und Quelltext des Werkzeugs (Quelle verlinkt); an den Test-Konsolen nicht beobachtet, weil das Werkzeug dort nicht installiert ist.",
+          "en": "Derived from the tool's manual and source code (source linked); not observed on the test consoles because the tool is not installed there."
+        }
+      }
+    },
+    {
+      "id": "payload.autokstuff_unsupported_fw",
+      "severity": "warning",
+      "when": {
+        "all": [
+          {
+            "fact": "autokstuff.fw_unsupported",
+            "eq": true
+          }
+        ]
+      },
+      "text": {
+        "de": "Die installierte autokstuff-Fassung (Version im Beleg) kennt diese Firmware nicht und meldet „Unsupported firmware“: Sie pausiert kstuff hier nicht, kstuff bleibt während der Spiele an. Laut Quelltext gehen v1.3/v1.4 bis 13.20, neuere Firmware erst mit einer späteren Fassung, ab 14.00 keine. Medic ändert nichts.",
+        "en": "The installed autokstuff version (version in the evidence) does not know this firmware and reports “Unsupported firmware”: it does not pause kstuff here, kstuff stays on during games. According to the source code v1.3/v1.4 work up to 13.20, newer firmware only with a later version, none from 14.00. Medic changes nothing."
+      },
+      "evidence": "autokstuff.version",
+      "fix": null,
+      "source": "https://github.com/sunnyqeen/autokstuff",
+      "verified": "todo",
+      "confidence": {
+        "level": "low",
+        "basis": "derived",
+        "reason": {
+          "de": "Abgeleitet aus Anleitung und Quelltext des Werkzeugs (Quelle verlinkt); an den Test-Konsolen nicht beobachtet, weil das Werkzeug dort nicht installiert ist.",
+          "en": "Derived from the tool's manual and source code (source linked); not observed on the test consoles because the tool is not installed there."
         }
       }
     }
