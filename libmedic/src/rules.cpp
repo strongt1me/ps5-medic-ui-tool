@@ -207,6 +207,10 @@ Rule parse_rule(const json& j, std::size_t index) {
         if (!j["confirm_runs"].is_number_integer() || j["confirm_runs"].get<long>() < 1 || j["confirm_runs"].get<long>() > 10) fail(where, "'confirm_runs' muss eine Ganzzahl von 1 bis 10 sein");
         r.confirm_runs = static_cast<int>(j["confirm_runs"].get<long>());
     }
+    if (j.contains("once")) {
+        if (!j["once"].is_boolean()) fail(where, "'once' muss true oder false sein");
+        r.once = j["once"].get<bool>();
+    }
     return r;
 }
 
@@ -561,6 +565,7 @@ std::vector<Finding> evaluate(const RuleSet& rs, const Facts& facts) {
         f.verified = r.verified;
         f.confidence = r.confidence;
         f.confirm_runs = r.confirm_runs;
+        f.once = r.once;
         out.push_back(std::move(f));
     }
 

@@ -51,7 +51,7 @@
    "confidence_reason": "La cronologia degli errori viene letta. Che codici ripetuti indichino un titolo che non funziona in modo pulito è un'inferenza; la soglia (più di due voci) è provvisoria."
   },
   "errors.recurring_system_app": {
-   "text": "Un'applicazione di sistema (titolo NPXS...) ha segnalato più volte lo stesso codice di errore CE nella cronologia. Spesso sono errori di connessione o del server, per esempio causati da un filtro DNS (es. nanoDNS) o da un problema di rete. Dalla sola cronologia non si può stabilire; non indica un guasto hardware. Guarda il codice in «Codici di errore».",
+   "text": "Un'applicazione di sistema (titolo NPXS…, di solito l'interfaccia) ha segnalato più volte lo stesso codice di errore CE nella cronologia (codice, titolo e numero nella prova). Cosa c'è dietro dipende dal codice: ad esempio un errore di connessione dovuto a un filtro DNS come nanoDNS, un riquadro o un gioco che non si avvia, oppure un errore del software di sistema. In «Codici di errore» trovi cosa significa il codice e cosa aiuta. La sola ripetizione non indica un hardware difettoso.",
    "confidence_reason": "La cronologia degli errori viene letta. Se dietro ci siano rete, filtro DNS o altro non si può stabilire dalla cronologia; la soglia (più di due voci) è provvisoria."
   },
   "sys.unclean_boot": {

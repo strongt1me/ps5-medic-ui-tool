@@ -1496,14 +1496,17 @@ void collect_system_logs(const Platform& p, Facts& f) {
                     if (!evs[i].boot) continue;
                     ++boots;
                     if (i == 0 || !evs[i - 1].boot) continue;
-                    unclean.push_back({{"ts", iso_from_epoch(evs[i].t)}, {"epoch", evs[i].t}, {"cause", evs[i].cause}});
-                    if (evs[i].t >= last - 14 * 86400) ++n14;
+                    const bool recent = evs[i].t >= last - 14 * 86400;
+                    unclean.push_back({{"ts", iso_from_epoch(evs[i].t)}, {"epoch", evs[i].t}, {"cause", evs[i].cause}, {"recent", recent}});
+                    if (recent) ++n14;
                 }
                 f.set("boot.log_last", iso_from_epoch(last));
                 f.set("boot.log_last_epoch", last);
                 f.set("boot.boots_total", boots);
                 f.set("boot.unclean_total", static_cast<int>(unclean.size()));
                 f.set("boot.unclean_14d", n14);
+                // neueste zuerst: die Belege eines Befunds sind auf 20 begrenzt, ein neuer Neustart darf nicht hinten abgeschnitten werden (Einmal-Hinweise, once.hpp)
+                std::reverse(unclean.begin(), unclean.end());
                 f.set("boot.unclean", std::move(unclean));
             }
         }

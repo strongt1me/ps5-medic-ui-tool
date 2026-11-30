@@ -91,6 +91,8 @@ public:
     // Befunde ausblenden (nur die Anzeige; Verlauf, Check-up-Dateien und Bericht behalten alle Befunde). Der Standard speichert nichts.
     virtual std::vector<medic::IgnoreEntry> ignored() { return {}; }
     virtual bool set_hidden(const std::string& /*rule_id*/, medic::Severity /*severity*/, bool /*hide*/) { return false; }
+    // Einen Ereignis-Hinweis (once) aus dem aktuellen Check-up nehmen ("Erledigt"); er ist schon als gezeigt gemerkt und kommt nur bei einem neuen Ereignis wieder
+    virtual bool dismiss_event(const std::string& /*rule_id*/) { return false; }
     // Archiv der Check-ups (libmedic/include/medic/checks.hpp): jeder Check-up einzeln, nur lesend; neueste zuerst.
     virtual std::vector<medic::CheckSummary> checks() { return {}; }
     virtual bool load_check(const std::string& id, medic::StoredCheck& out) {
@@ -216,6 +218,7 @@ public:
     SupportResult make_support() override;
     std::vector<medic::IgnoreEntry> ignored() override;
     bool set_hidden(const std::string& rule_id, medic::Severity severity, bool hide) override;
+    bool dismiss_event(const std::string& rule_id) override;
     nlohmann::json console_facts_json() const;
     medic::RuleUpdateOffer check_rule_update() override;
     medic::RuleUpdateResult install_rule_update() override;

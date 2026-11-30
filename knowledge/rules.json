@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "db_version": "2026.11.69",
+  "db_version": "2026.11.70",
   "metrics": [
     {
       "id": "cpu_temp",
@@ -666,6 +666,7 @@
     },
     {
       "id": "errors.recurring_title",
+      "once": true,
       "severity": "warning",
       "when": {
         "all": [
@@ -702,6 +703,7 @@
     },
     {
       "id": "errors.recurring_system_app",
+      "once": true,
       "severity": "info",
       "when": {
         "all": [
@@ -720,8 +722,8 @@
         ]
       },
       "text": {
-        "de": "Eine Systemanwendung (Titel NPXS…) hat im Fehlerverlauf mehrfach denselben CE-Fehlercode gemeldet. Oft sind das Verbindungs- oder Serverfehler, etwa durch einen DNS-Filter (z. B. nanoDNS) oder ein Netzwerkproblem. Aus dem Verlauf allein lässt sich das nicht klären; auf defekte Hardware deutet es nicht hin. Code unter „Fehlercodes“ ansehen.",
-        "en": "A system application (title NPXS…) reported the same CE error code several times in the error history. These are often connection or server errors, for example caused by a DNS filter (e.g. nanoDNS) or a network problem. This cannot be told from the history alone; it does not point to defective hardware. Look up the code under “Error codes”."
+        "de": "Eine Systemanwendung (Titel NPXS…, meist die Oberfläche) hat im Fehlerverlauf mehrfach denselben CE-Fehlercode gemeldet (Code, Titel und Anzahl im Beleg). Was dahintersteckt, hängt vom Code ab: zum Beispiel ein Verbindungsfehler durch einen DNS-Filter wie nanoDNS, eine Kachel oder ein Spiel, das sich nicht starten lässt, oder ein Fehler der Systemsoftware. Unter „Fehlercodes“ steht, was der Code bedeutet und was hilft. Auf defekte Hardware deutet die Wiederholung allein nicht hin.",
+        "en": "A system application (title NPXS…, usually the user interface) has reported the same CE error code several times in the error history (code, title and count in the evidence). What is behind it depends on the code: for example a connection error caused by a DNS filter such as nanoDNS, a tile or game that cannot be started, or a system software error. Under “Error codes” you find what the code means and what helps. The repetition alone does not point to faulty hardware."
       },
       "evidence": "errors.pairs[].label",
       "fix": null,
@@ -738,6 +740,7 @@
     },
     {
       "id": "sys.unclean_boot",
+      "once": true,
       "severity": "warning",
       "when": {
         "all": [
@@ -748,6 +751,11 @@
           {
             "fact": "boot.unclean[].ts",
             "exists": true
+          },
+          {
+            "fact": "boot.unclean[].recent",
+            "eq": true,
+            "default": true
           }
         ]
       },
@@ -770,6 +778,7 @@
     },
     {
       "id": "sys.unclean_boot_history",
+      "once": true,
       "severity": "info",
       "when": {
         "all": [
@@ -3572,6 +3581,7 @@
     },
     {
       "id": "kraken.game_crashed",
+      "once": true,
       "severity": "info",
       "when": {
         "all": [
@@ -4422,6 +4432,7 @@
     },
     {
       "id": "devtools.title_crashed",
+      "once": true,
       "severity": "info",
       "when": {
         "all": [
@@ -4450,6 +4461,7 @@
     },
     {
       "id": "devtools.crash_in_runtime",
+      "once": true,
       "severity": "warning",
       "when": {
         "all": [

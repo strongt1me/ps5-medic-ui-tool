@@ -65,6 +65,8 @@ def main():
         "data/krakenmount/caches/PPSA00004/.done": "{}",
         "user/license/EP9000-PPSA00001_00.rif": "",             # Lizenz mit installiertem Spiel
         "user/bgft/task/medic_note.txt": "x",                   # nur eine Datei, kein Auftragsordner
+        # Auftrag eines fertig installierten Titels (Title-ID in d0.pdb, Titel in /user/app): bleibt nach der Installation liegen, ist erledigt (.52, 30. Nov. 2026)
+        "user/bgft/task/00000010/d0.pdb": "\0\0\0\0 TESTSPIEL /mnt/usb0/Test.pkg UP0000-PPSA00001_00-TEST000000000000 PPSA00001 01.00",
     })
     print("ok")
 

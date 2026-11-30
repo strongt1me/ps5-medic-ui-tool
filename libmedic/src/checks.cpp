@@ -34,6 +34,7 @@ json to_json(const StoredCheck& c) {
                      {"fix", x.fix}, {"fix_params", x.fix_params}, {"source", x.source}, {"verified", x.verified},
                      {"confidence", {{"level", x.confidence.level}, {"basis", x.confidence.basis}, {"reason_de", x.confidence.reason_de}, {"reason_en", x.confidence.reason_en}}},
                      {"status", x.status}, {"first_seen", x.first_seen}, {"seen_runs", x.seen_runs}, {"confirm_runs", x.confirm_runs}});
+        if (x.once) f.back()["once"] = true;
     }
     json cov = json::array();
     for (const auto& x : c.coverage) cov.push_back({{"id", x.id}, {"text_de", x.text_de}, {"text_en", x.text_en}, {"tested", x.tested}});
@@ -85,6 +86,7 @@ bool from_json(const json& j, StoredCheck& c) {
         f.first_seen = str_of(x, "first_seen");
         f.seen_runs = int_of(x, "seen_runs", 0);
         f.confirm_runs = int_of(x, "confirm_runs", 1);
+        f.once = bool_of(x, "once", false);
         if (!f.rule_id.empty()) c.findings.push_back(std::move(f));
     }
     if (j.contains("coverage") && j["coverage"].is_array())
@@ -219,8 +221,9 @@ CheckDiff compare_checks(const StoredCheck& newer, const StoredCheck& older) {
         else if (it->second != f.severity) d.severity_changed.push_back({f, it->second});
         else d.unchanged.push_back(f);
     }
+    // Ein Ereignis-Hinweis (once) ist nicht "behoben", wenn er fehlt: er wird nur einmal gezeigt
     for (const auto& f : older.findings)
-        if (!in_newer.count(f.rule_id)) d.resolved.push_back(f);
+        if (!in_newer.count(f.rule_id) && !f.once) d.resolved.push_back(f);
 
     // Einrichtung: Firmware, Modell und Regelstand stehen in jedem Check-up, der Rest nur in neueren Dateien.
     std::map<std::string, std::string> a, b;

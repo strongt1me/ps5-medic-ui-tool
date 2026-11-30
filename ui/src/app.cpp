@@ -754,9 +754,15 @@ void App::delete_checks_confirmed() {
 void App::hide_current(bool from_detail) {
     if (viewing_old_ || sel_ < 0 || sel_ >= static_cast<int>(result_.findings.size())) return;
     const medic::Finding f = result_.findings[static_cast<std::size_t>(sel_)];
-    if (!medic::can_hide(f.severity)) return;
-    if (!svc_.set_hidden(f.rule_id, f.severity, true)) return;
-    ignore_ = svc_.ignored();
+    if (f.once) {  // Ereignis-Hinweis: nur aus diesem Check-up nehmen ("Erledigt"), nicht die Regel ausblenden (ein neues Ereignis soll wieder erscheinen)
+        if (!svc_.dismiss_event(f.rule_id)) return;
+        const auto same = [&](const medic::Finding& x) { return x.once && x.rule_id == f.rule_id; };
+        all_findings_.erase(std::remove_if(all_findings_.begin(), all_findings_.end(), same), all_findings_.end());
+    } else {
+        if (!medic::can_hide(f.severity)) return;
+        if (!svc_.set_hidden(f.rule_id, f.severity, true)) return;
+        ignore_ = svc_.ignored();
+    }
     refilter();
     refresh_game_names();  // "Betrifft: ..." haengt an der Stelle in der Befundliste, die sich gerade verschoben hat
     if (from_detail) screen_ = Screen::Findings;
@@ -2643,7 +2649,7 @@ void App::draw_findings(Canvas& c) const {
     hints.emplace_back(PadGlyph::Cross, S("common.open"));
     if (const auto* f = current_finding(); f && !f->fix.empty() && !viewing_old_) hints.emplace_back(PadGlyph::Triangle, S(is_hint_fix(f->fix) ? "common.guide" : "common.repair"));
     if (!viewing_old_) hints.emplace_back(PadGlyph::Square, S("common.report"));
-    if (const auto* f = current_finding(); f && !viewing_old_ && medic::can_hide(f->severity)) hints.emplace_back(PadGlyph::Options, S("common.hide"));
+    if (const auto* f = current_finding(); f && !viewing_old_ && (f->once || medic::can_hide(f->severity))) hints.emplace_back(PadGlyph::Options, S(f->once ? "common.done_event" : "common.hide"));
     const bool can_compare = !viewing_old_ && (!result_.resolved.empty() || std::any_of(result_.findings.begin(), result_.findings.end(), [](const medic::Finding& f) { return !f.status.empty(); }));  // es gibt einen frueheren Check-up
     if (can_compare || (!viewing_old_ && !hidden_.empty()))
         hints.emplace_back(PadGlyph::LeftRight, S(can_compare ? (hidden_.empty() ? "common.compare" : "common.compare_hidden") : "common.hidden_list"));
@@ -2716,6 +2722,7 @@ void App::draw_detail(Canvas& c) const {
             const std::string day = pretty_day(f->first_seen, lang_);
             line += "  ·  " + S.fmt("detail.history_recurring", {{"since", day}, {"n", std::to_string(f->seen_runs)}});
         }
+        if (f->once) line += "  ·  " + S("detail.once");
         if (medic::is_pending(*f)) line += "  ·  " + S.fmt("detail.pending", {{"k", std::to_string(f->seen_runs < 1 ? 1 : f->seen_runs)}, {"n", std::to_string(f->confirm_runs)}});
         small().draw(c, M + 4, y + 44, line, urg == "high" ? kWarn : kDim);
         y += 82;
