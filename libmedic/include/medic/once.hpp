@@ -19,6 +19,10 @@ constexpr std::size_t kSeenPerRule = 300;  // je Regel die juengsten Eintraege (
 
 using SeenMap = std::map<std::string, std::vector<std::string>>;  // Regel-ID -> schon gezeigte Beleg-Eintraege
 
+// Schluessel eines Beleg-Eintrags: ohne Zaehler (" - 42x,"). Der Fehlerverlauf der Konsole verwirft alte Eintraege, dann sinkt die Zahl, ohne dass
+// etwas passiert ist (an der .52 am 30. Nov. 2026: 43x, dann 42x); neu ist ein Ereignis erst mit einem neuen Zeitpunkt.
+std::string once_key(const std::string& item);
+
 // Liest die Datei; ohne Datei oder bei kaputtem Inhalt leer (dann erscheint jedes Ereignis noch einmal).
 SeenMap load_seen(const IFileSystem& fs);
 

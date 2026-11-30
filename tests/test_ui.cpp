@@ -3501,6 +3501,21 @@ void once_tests() {
         CHECK(apply_once(v, seen) && v.size() == 2 && v[0].evidence == std::vector<std::string>{"t3"}, "Einmal-Hinweise: ein neues Ereignis erscheint, nur mit dem neuen Beleg");
         v = {a};
         CHECK(!apply_once(v, seen) && v.empty(), "Einmal-Hinweise: und auch das nur einmal");
+        CHECK(once_key("CE-1 - NPXS40087 - 43x, 2026-11-30T13:05:29Z") == "CE-1 - NPXS40087, 2026-11-30T13:05:29Z" && once_key("a - 12x") == "a" &&
+                  once_key("a - 12 x, b") == "a - 12 x, b" && once_key("2026-11-30T13:05:29Z") == "2026-11-30T13:05:29Z",
+              "Einmal-Hinweise: Schluessel ohne Zaehler");
+        Finding e1;
+        e1.rule_id = "x.err";
+        e1.once = true;
+        e1.evidence = {"CE-1 - NPXS40087 - 43x, 2026-11-30T13:05:29Z"};
+        v = {e1};
+        apply_once(v, seen);
+        e1.evidence = {"CE-1 - NPXS40087 - 42x, 2026-11-30T13:05:29Z"};
+        v = {e1};
+        CHECK(!apply_once(v, seen) && v.empty(), "Einmal-Hinweise: sinkt nur der Zaehler (alter Eintrag verworfen), ist nichts neu (.52, 30. Nov. 2026)");
+        e1.evidence = {"CE-1 - NPXS40087 - 43x, 2026-11-30T18:00:00Z"};
+        v = {e1};
+        CHECK(apply_once(v, seen) && v.size() == 1, "Einmal-Hinweise: ein neues Auftreten am selben Tag ist neu");
         SeenMap big;
         for (int i = 0; i < 400; ++i) {
             Finding e = a;

@@ -1549,8 +1549,10 @@ void collect_system_logs(const Platform& p, Facts& f) {
         json arr = json::array();
         for (const auto& [key, a] : pairs) {
             const std::string day = a.last > 0 ? iso_from_epoch(a.last).substr(0, 10) : std::string();
+            // Im Beleg der Zeitpunkt des letzten Auftretens (nicht nur der Tag): ein neues Auftreten am selben Tag ist ein neues Ereignis (Einmal-Hinweise, once.hpp)
+            const std::string when = a.last > 0 ? iso_from_epoch(a.last) : std::string();
             arr.push_back({{"code", key.first}, {"titleid", key.second}, {"count", a.count}, {"last", day}, {"last_epoch", a.last},
-                           {"label", key.first + " - " + (key.second.empty() ? std::string("System") : key.second) + " - " + std::to_string(a.count) + "x" + (day.empty() ? std::string() : ", " + day)}});
+                           {"label", key.first + " - " + (key.second.empty() ? std::string("System") : key.second) + " - " + std::to_string(a.count) + "x" + (when.empty() ? std::string() : ", " + when)}});
         }
         f.set("errors.total", total);
         f.set("errors.payload_messages", payload_msgs);

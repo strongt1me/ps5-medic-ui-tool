@@ -36,6 +36,24 @@ bool save_seen(Platform& p, const SeenMap& seen) {
     return rw->write_file(kSeenPath, dump_safe(json{{"version", 1}, {"rules", rules}}, 1) + "\n");
 }
 
+std::string once_key(const std::string& item) {
+    // " - <Zahl>x," bzw. " - <Zahl>x" am Ende entfernen (ohne std::regex: auf der Konsole teuer)
+    std::string out;
+    out.reserve(item.size());
+    for (std::size_t i = 0; i < item.size();) {
+        if (item.compare(i, 3, " - ") == 0) {
+            std::size_t j = i + 3;
+            while (j < item.size() && item[j] >= '0' && item[j] <= '9') ++j;
+            if (j > i + 3 && j < item.size() && item[j] == 'x' && (j + 1 == item.size() || item[j + 1] == ',')) {
+                i = j + 1;
+                continue;
+            }
+        }
+        out += item[i++];
+    }
+    return out;
+}
+
 bool apply_once(std::vector<Finding>& findings, SeenMap& seen) {
     bool changed = false;
     std::vector<Finding> out;
@@ -49,11 +67,15 @@ bool apply_once(std::vector<Finding>& findings, SeenMap& seen) {
         const std::set<std::string> have(known.begin(), known.end());
         // Ohne Beleg steht die Regel selbst fuer das Ereignis (leerer Eintrag): einmal gezeigt, dann nicht mehr
         const std::vector<std::string> items = f.evidence.empty() ? std::vector<std::string>{std::string()} : f.evidence;
-        std::vector<std::string> fresh;
-        for (const auto& e : items)
-            if (!have.count(e)) fresh.push_back(e);
+        std::vector<std::string> fresh, keys;
+        for (const auto& e : items) {
+            std::string k = once_key(e);
+            if (have.count(k) || std::find(keys.begin(), keys.end(), k) != keys.end()) continue;
+            fresh.push_back(e);
+            keys.push_back(std::move(k));
+        }
         if (fresh.empty()) continue;
-        known.insert(known.end(), fresh.begin(), fresh.end());
+        known.insert(known.end(), keys.begin(), keys.end());
         if (known.size() > kSeenPerRule) known.erase(known.begin(), known.end() - static_cast<std::ptrdiff_t>(kSeenPerRule));
         changed = true;
         if (!f.evidence.empty()) f.evidence = std::move(fresh);
