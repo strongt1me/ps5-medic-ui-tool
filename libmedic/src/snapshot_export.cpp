@@ -693,10 +693,13 @@ ExportResult export_snapshot(const Platform& p, const Facts& facts, const std::s
     if (const auto* u = facts.get("boot.unclean"); u && u->is_array()) {
         std::string log;
         std::int64_t last_epoch = 0;
+        std::vector<std::pair<std::int64_t, std::string>> boots;  // der Fakt steht neueste zuerst, das Log braucht die zeitliche Folge
         for (const auto& e : *u) {
             if (!e.is_object() || !e.contains("epoch") || !e["epoch"].is_number_integer()) continue;
-            const std::int64_t t = e["epoch"].get<std::int64_t>();
-            const std::string cause = e.contains("cause") && e["cause"].is_string() ? e["cause"].get<std::string>() : std::string("MAIN_SOC");
+            boots.emplace_back(e["epoch"].get<std::int64_t>(), e.contains("cause") && e["cause"].is_string() ? e["cause"].get<std::string>() : std::string("MAIN_SOC"));
+        }
+        std::sort(boots.begin(), boots.end());
+        for (const auto& [t, cause] : boots) {
             log += vsh_line(t - 7200, "Boot up (build#1, MAIN_SOC)");
             log += vsh_line(t, "Boot up (build#1, " + cause + ")");
             log += vsh_line(t + 60, "Shutdown");

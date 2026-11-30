@@ -3,7 +3,7 @@
 
 **Deutsch** · [English](en/RULE_TABLE.md)
 
-Erzeugt von `tools/gen_rule_table.py` aus `knowledge/rules.json` (db_version 2026.11.69, 158 Regeln). Nicht von Hand aendern.
+Erzeugt von `tools/gen_rule_table.py` aus `knowledge/rules.json` (db_version 2026.11.70, 158 Regeln). Nicht von Hand aendern.
 
 | Regel | Stufe | Firmware | Reparatur | Nachweis | Aussage |
 |---|---|---|---|---|---|
@@ -28,7 +28,7 @@ Erzeugt von `tools/gen_rule_table.py` aus `knowledge/rules.json` (db_version 202
 | `devtools.crash_in_runtime` | warning | alle | - | todo | Laut PS5 DevTools geschah ein Absturz in der Laufzeit-Bibliothek libSceAmpr.sprx, nicht im Spiel selbst. |
 | `devtools.title_crashed` | info | alle | - | todo | PS5 DevTools hat in den letzten 14 Tagen Abstürze festgehalten (/data/devtools/crashes, mit Signal und Stelle). |
 | `e2a.launch_check_failed` | warning | alle | - | todo | exFAT2AMPR hat bei seiner letzten Startprüfung für dieses Spiel Hindernisse gefunden (exfat2ampr.log, „would not start“). |
-| `errors.recurring_system_app` | info | alle | - | todo | Eine Systemanwendung (Titel NPXS…) hat im Fehlerverlauf mehrfach denselben CE-Fehlercode gemeldet. |
+| `errors.recurring_system_app` | info | alle | - | todo | Eine Systemanwendung (Titel NPXS…, meist die Oberfläche) hat im Fehlerverlauf mehrfach denselben CE-Fehlercode gemeldet (Code, Titel und... |
 | `errors.recurring_title` | warning | alle | - | todo | Der Fehlerverlauf (/system_data/priv/error/history) enthält denselben CE-Fehlercode mehrfach für denselben Titel: Der Titel startet oder... |
 | `fan.double_controller` | warning | alle | - | todo | Zwei Lüfterregler laufen gleichzeitig (siehe Liste). |
 | `fan.smp_target_vs_cooling` | warning | alle | `smp_set_key` | doc | In der config.ini von ShadowMount+ steht ein festes Lüfterziel ([fan] target_temperature als Zahl), und das PS5 Cooling Center regelt den... |

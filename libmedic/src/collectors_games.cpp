@@ -930,7 +930,12 @@ void collect_kraken(const Platform& p, Facts& f) {
                 const std::int64_t at = jint(c, "at");
                 if (at <= 0 || (now > 0 && at < now - 14 * 86400)) continue;  // ohne gueltige Zeit (Kraken schreibt sie immer) keine Aussage
                 const std::string status = jstr(c, "status"), process = jstr(c, "process");
-                out.push_back({{"titleid", tid}, {"at", at}, {"process", process}, {"status", status}, {"desc", tid + ": " + (status.empty() ? std::string("?") : status)}});
+                // Tag im Beleg: ein neuer Absturz desselben Titels ist ein neues Ereignis (Einmal-Hinweise, once.hpp)
+                const std::int64_t z = at / 86400 + 719468, era = z / 146097, doe = z - era * 146097, yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365;
+                const std::int64_t doy = doe - (365 * yoe + yoe / 4 - yoe / 100), mp = (5 * doy + 2) / 153, dd = doy - (153 * mp + 2) / 5 + 1, mm = mp < 10 ? mp + 3 : mp - 9;
+                char day[16];
+                std::snprintf(day, sizeof day, "%04d-%02d-%02d", static_cast<int>(yoe + era * 400 + (mm <= 2 ? 1 : 0)), static_cast<int>(mm), static_cast<int>(dd));
+                out.push_back({{"titleid", tid}, {"at", at}, {"process", process}, {"status", status}, {"desc", tid + ": " + (status.empty() ? std::string("?") : status) + " (" + day + ")"}});
             }
         f.set("kraken.crashes", std::move(out));
     }
@@ -1243,8 +1248,26 @@ void collect_content_leftovers(const Platform& p, Facts& f) {
     f.set("content.license_without_game", std::move(lic));
 
     json tasks = json::array();
-    for (const auto& e : fs.list_dir("/user/bgft/task"))
-        if (e.is_dir && tasks.size() < 20) tasks.push_back({{"name", e.name}, {"desc", e.name}});
+    // Nach einer erfolgreichen Installation bleibt der Auftragsordner oft liegen (an der .52 am 30. Nov. 2026: CUSA45555 installiert, Auftrag 00000010 noch da).
+    // Die Title-ID steht als Text in d0.pdb bzw. d1.pdb; ist der Titel installiert, ist der Auftrag erledigt und zaehlt nicht.
+    static const std::regex task_tid("([A-Z]{4}[0-9]{5})");
+    for (const auto& e : fs.list_dir("/user/bgft/task")) {
+        if (!e.is_dir || tasks.size() >= 20) continue;
+        std::string tid;
+        for (const char* pdb : {"d0.pdb", "d1.pdb"}) {
+            std::string b;
+            if (!read_small(fs, "/user/bgft/task/" + e.name + "/" + pdb, 64u << 10, b)) continue;
+            std::smatch m;
+            if (std::regex_search(b, m, task_tid)) {
+                tid = m[1].str();
+                break;
+            }
+        }
+        if (!tid.empty() && installed.count(tid)) continue;
+        json t = {{"name", e.name}, {"desc", tid.empty() ? e.name : e.name + " (" + tid + ")"}};
+        if (!tid.empty()) t["titleid"] = tid;
+        tasks.push_back(std::move(t));
+    }
     f.set("content.download_tasks", std::move(tasks));
 }
 
@@ -1545,7 +1568,7 @@ void collect_tool_traces(const Platform& p, Facts& f) {
         const json j = json::parse(text, nullptr, false);
         if (!j.is_object() || jstr(j, "outcome") != "crashed") continue;
         const std::string id = jstr(j, "title_id"), sig = jstr(j, "signal_name"), where = jstr(j, "where");
-        json row = {{"titleid", id}, {"signal", sig}, {"where", where}, {"file", e.name}, {"desc", (id.empty() ? e.name : id) + ": " + sig + (where.empty() ? "" : " in " + where)}};
+        json row = {{"titleid", id}, {"signal", sig}, {"where", where}, {"file", e.name}, {"desc", (id.empty() ? e.name : id) + ": " + sig + (where.empty() ? "" : " in " + where) + (id.empty() ? "" : " (" + e.name + ")")}};  // Dateiname im Beleg: jeder Absturz ein eigenes Ereignis
         if (lower(where).find("libsceampr") != std::string::npos) runtime.push_back(row);
         crashes.push_back(std::move(row));
     }

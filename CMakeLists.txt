@@ -42,6 +42,7 @@ add_library(medic STATIC
   libmedic/src/diff.cpp
   libmedic/src/report.cpp
   libmedic/src/ignore.cpp
+  libmedic/src/once.cpp
   libmedic/src/settings.cpp
   libmedic/src/padtest.cpp
   libmedic/src/support.cpp

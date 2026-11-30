@@ -4,6 +4,7 @@
 
 #include "medic/collectors.hpp"
 #include "medic/history.hpp"
+#include "medic/once.hpp"
 #include "medic/jsondump.hpp"
 #include "medic/support.hpp"
 #include "medic/checks.hpp"
@@ -71,6 +72,12 @@ CheckResult LocalService::run_check() {
     r.model = p_.sys().model();
     r.rules_version = rules_.db_version;
     r.findings = medic::evaluate(rules_, facts_);
+    {  // Ereignis-Hinweise (once) nur einmal: was schon gezeigt wurde, faellt weg; ohne Schreibzugriff bleibt alles sichtbar (nichts wird gemerkt)
+        if (p_.fs_rw()) {
+            medic::SeenMap seen = medic::load_seen(p_.fs());
+            if (medic::apply_once(r.findings, seen)) medic::save_seen(p_, seen);
+        }
+    }
     r.coverage = medic::evaluate_coverage(rules_, facts_);
     {
         const nlohmann::json* failed = facts_.get("collector.failed");
@@ -88,6 +95,7 @@ CheckResult LocalService::run_check() {
                                     [&](const std::string& id) {
                                         for (const auto& rule : rules_.rules) {
                                             if (rule.id != id) continue;
+                                            if (rule.once) return true;  // Ereignis-Hinweis: fehlt, weil schon gezeigt, nicht weil behoben
                                             std::set<std::string> names;
                                             collect_rule_facts(rule.when, names);
                                             for (const auto& n : names)
@@ -481,6 +489,13 @@ bool LocalService::set_hidden(const std::string& rule_id, medic::Severity severi
     if (hide && !medic::can_hide(severity)) return false;  // kritische Befunde bleiben sichtbar
     const std::string ts = clock_();
     return medic::save_ignored(p_, medic::set_hidden(medic::load_ignored(p_.fs()), rule_id, severity, ts, hide));
+}
+
+bool LocalService::dismiss_event(const std::string& rule_id) {
+    const auto it = std::find_if(last_findings_.begin(), last_findings_.end(), [&](const medic::Finding& f) { return f.once && f.rule_id == rule_id; });
+    if (it == last_findings_.end()) return false;
+    last_findings_.erase(it);
+    return true;
 }
 
 SupportResult LocalService::make_support() {

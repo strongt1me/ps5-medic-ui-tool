@@ -411,7 +411,7 @@ static void new_fact_tests() {
         CHECK(num(pos, "boot.unclean_total") == 3 && num(pos, "boot.unclean_14d") == 3, "Startverlauf: drei Neustarts ohne Herunterfahren, alle in 14 Tagen");
         CHECK(str(pos, "boot.log_last") == "2026-11-10T08:19:27Z", "Startverlauf: letzter Eintrag als Zeitbezug");
         const json* u = pos.get("boot.unclean");
-        CHECK(u && u->is_array() && u->size() == 3 && (*u)[2]["ts"] == "2026-11-09T08:19:27Z" && (*u)[2]["cause"] == "MAIN_SOC", "Startverlauf: Zeitpunkt und Startursache");
+        CHECK(u && u->is_array() && u->size() == 3 && (*u)[0]["ts"] == "2026-11-09T08:19:27Z" && (*u)[0]["cause"] == "MAIN_SOC", "Startverlauf: Zeitpunkt und Startursache (neueste zuerst)");
         const auto info = facts_of("e2_info");
         CHECK(num(info, "boot.unclean_total") == 2 && num(info, "boot.unclean_14d") == 1, "Startverlauf: ein alter und ein junger Eintrag -> nur einer im Fenster");
         CHECK(num(facts_of("e2_neg_clean"), "boot.unclean_total") == 0 && num(facts_of("e2_neg_clean"), "boot.boots_total") == 3, "Startverlauf: normale Neustarts zaehlen nicht");
@@ -545,6 +545,7 @@ static void new_fact_tests() {
                   throws(",\"metrics\":[{\"id\":\"a\",\"fact\":\"x\",\"text\":{\"de\":\"A\"}}]") && throws(",\"metrics\":[{\"id\":\"a\",\"text\":{\"de\":\"A\",\"en\":\"A\"}}]"),
               "Messwerte: kein Array, kein Objekt, doppelte ID, ungueltige ID, [] im Pfad, fehlender Text oder Fakt -> Fehler");
         CHECK(!throws("", "\"confirm_runs\":2") && throws("", "\"confirm_runs\":0") && throws("", "\"confirm_runs\":11") && throws("", "\"confirm_runs\":\"2\""), "confirm_runs: 1 bis 10, sonst Fehler");
+        CHECK(!throws("", "\"once\":true") && !throws("", "\"once\":false") && throws("", "\"once\":\"ja\"") && throws("", "\"once\":1"), "once: nur true oder false");
         const auto rules = medic::load_rules_from_file(std::string(MEDIC_SOURCE_DIR) + "/knowledge/rules.json");
         CHECK(rules.metrics.size() == 5 && rules.metrics[0].id == "cpu_temp", "Messwerte: fuenf Messwerte aus der Regeldatei");
         const auto hot = medic::evaluate_metrics(rules, facts_of("sys_pos_temp"));

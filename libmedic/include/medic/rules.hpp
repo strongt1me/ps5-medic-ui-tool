@@ -36,6 +36,7 @@ struct Rule {
     Confidence confidence;      // Standard aus `verified`, siehe default_confidence
     std::string applies_fw;     // optional, z. B. ">=7.00 <=13.60"
     int confirm_runs = 1;       // Pruefungen in Folge, ab denen der Befund als bestaetigt gilt (1: sofort); davor "vorlaeufig"
+    bool once = false;          // Ereignis aus der Vergangenheit: nur einmal zeigen, danach nur Neues (once.hpp)
 };
 
 struct Finding {
@@ -54,6 +55,7 @@ struct Finding {
     std::string first_seen;  // Zeitstempel der ersten Pruefung der aktuellen Folge ("YYYYMMDDTHHMMSSZ")
     int seen_runs = 0;       // Pruefungen in Folge, diese eingeschlossen
     int confirm_runs = 1;    // aus der Regel: so viele Pruefungen in Folge bis "bestaetigt"
+    bool once = false;       // aus der Regel: Ereignis, nur einmal zeigen (once.hpp); zaehlt nie als "behoben"
 };
 
 // Verlaesslichkeit des Befunds; fehlende Felder (Befunde aus Tests oder alten Regeldateien) kommen aus `verified`.

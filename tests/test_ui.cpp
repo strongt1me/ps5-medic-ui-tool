@@ -5,6 +5,7 @@
 #include "medic/collectors.hpp"
 #include "medic/error_codes.hpp"
 #include "medic/history.hpp"
+#include "medic/once.hpp"
 #include "medic_ui/app.hpp"
 #include "medic_ui/font.hpp"
 #include "medic_ui/icons.hpp"
@@ -3479,6 +3480,86 @@ void selftest_ui_tests() {
     CHECK(svc5.selftest_ends == 1 && d5.screen() == App::Screen::SelfTest, "Selbsttest-UI: Ende meldet das Speichern, die Seite bleibt bedienbar");
 }
 
+// Einmal-Hinweise (Marc, 30. Nov. 2026): Ereignisse (Neustart ohne Herunterfahren, Fehlerverlauf, Abstuerze) nur einmal zeigen, danach nur Neues
+void once_tests() {
+    {  // Merkliste
+        Finding a, b, c;
+        a.rule_id = "x.event";
+        a.once = true;
+        a.evidence = {"t1", "t2"};
+        b.rule_id = "x.state";
+        b.evidence = {"s"};
+        c.rule_id = "x.noev";
+        c.once = true;
+        SeenMap seen;
+        std::vector<Finding> v = {a, b, c};
+        CHECK(apply_once(v, seen) && v.size() == 3 && seen["x.event"].size() == 2, "Einmal-Hinweise: beim ersten Mal alles sichtbar, Belege gemerkt");
+        v = {a, b, c};
+        CHECK(!apply_once(v, seen) && v.size() == 1 && v[0].rule_id == "x.state", "Einmal-Hinweise: beim zweiten Mal nur der Zustand, keine Ereignisse");
+        a.evidence = {"t3", "t1", "t2"};
+        v = {a, b};
+        CHECK(apply_once(v, seen) && v.size() == 2 && v[0].evidence == std::vector<std::string>{"t3"}, "Einmal-Hinweise: ein neues Ereignis erscheint, nur mit dem neuen Beleg");
+        v = {a};
+        CHECK(!apply_once(v, seen) && v.empty(), "Einmal-Hinweise: und auch das nur einmal");
+        SeenMap big;
+        for (int i = 0; i < 400; ++i) {
+            Finding e = a;
+            e.evidence = {"e" + std::to_string(i)};
+            std::vector<Finding> one = {e};
+            apply_once(one, big);
+        }
+        CHECK(big["x.event"].size() == kSeenPerRule && big["x.event"].back() == "e399", "Einmal-Hinweise: je Regel nur die juengsten Eintraege");
+    }
+    const RuleSet rules = load_rules_from_file(std::string(MEDIC_SOURCE_DIR) + "/knowledge/rules.json");
+    {
+        int n = 0;
+        for (const auto& r : rules.rules) n += r.once ? 1 : 0;
+        const auto is_once = [&](const char* id) {
+            for (const auto& r : rules.rules)
+                if (r.id == id) return r.once && r.fix.empty();
+            return false;
+        };
+        CHECK(n == 7 && is_once("sys.unclean_boot") && is_once("errors.recurring_system_app") && is_once("kraken.game_crashed"), "Einmal-Hinweise: sieben Ereignis-Regeln, ohne Reparatur");
+    }
+    TempCopy t("e2_pos");
+    auto platform = make_snapshot_platform(t.dir.string(), /*writable=*/true);
+    int tick = 0;
+    LocalService svc(*platform, rules, [&] { return std::string("20261130T1") + std::to_string(10 + tick++) + "00Z"; });
+    const auto has = [](const CheckResult& r, const char* id) {
+        return std::any_of(r.findings.begin(), r.findings.end(), [&](const Finding& f) { return f.rule_id == id; });
+    };
+    const auto r1 = svc.run_check();
+    const auto u1 = std::find_if(r1.findings.begin(), r1.findings.end(), [](const Finding& f) { return f.rule_id == "sys.unclean_boot"; });
+    CHECK(u1 != r1.findings.end() && u1->once && u1->evidence.size() == 3 && u1->evidence[0] > u1->evidence[2] && fs::exists(t.dir / "fs/data/ps5medic/seen.json"),
+          "Einmal-Hinweise: erster Check-up zeigt die Neustarts (neueste zuerst) und merkt sie");
+    const auto r2 = svc.run_check();
+    CHECK(!has(r2, "sys.unclean_boot"), "Einmal-Hinweise: zweiter Check-up zeigt sie nicht mehr");
+    CHECK(std::find(r2.resolved.begin(), r2.resolved.end(), "sys.unclean_boot") == r2.resolved.end(), "Einmal-Hinweise: ein schon gezeigtes Ereignis gilt nicht als behoben");
+    {
+        const auto list = svc.checks();
+        StoredCheck newer, older;
+        CHECK(list.size() == 2 && svc.load_check(list[0].id, newer) && svc.load_check(list[1].id, older) && older.findings.size() == r1.findings.size(),
+              "Einmal-Hinweise: der erste Check-up bleibt gespeichert, wie er gezeigt wurde");
+        const auto it = std::find_if(older.findings.begin(), older.findings.end(), [](const Finding& f) { return f.rule_id == "sys.unclean_boot"; });
+        CHECK(it != older.findings.end() && it->once, "Einmal-Hinweise: once steht im gespeicherten Check-up");
+        const CheckDiff d = compare_checks(newer, older);
+        CHECK(std::none_of(d.resolved.begin(), d.resolved.end(), [](const Finding& f) { return f.rule_id == "sys.unclean_boot"; }), "Einmal-Hinweise: im Vergleich nicht behoben");
+    }
+    std::ofstream(t.dir / "fs/system_data/priv/vshlog/vshlog.0.txt", std::ios::app) << "Wed, 11 Nov 2026 06:19:27 +0000 Boot up (build#1, MAIN_SOC)\n"
+                                                                                       "Wed, 11 Nov 2026 08:19:27 +0000 Boot up (build#1, MAIN_SOC)\n";
+    const auto r3 = svc.run_check();
+    const auto u3 = std::find_if(r3.findings.begin(), r3.findings.end(), [](const Finding& f) { return f.rule_id == "sys.unclean_boot"; });
+    CHECK(u3 != r3.findings.end() && u3->evidence.size() == 1 && u3->evidence[0].rfind("2026-11-11", 0) == 0, "Einmal-Hinweise: ein neuer Neustart erscheint, nur er");
+    CHECK(svc.dismiss_event("sys.unclean_boot") && !svc.dismiss_event("sys.unclean_boot"), "Einmal-Hinweise: Erledigt nimmt ihn aus dem Check-up");
+    CHECK(!has(svc.run_check(), "sys.unclean_boot"), "Einmal-Hinweise: danach wieder nichts");
+    {  // ohne Schreibzugriff wird nichts gemerkt und nichts weggelassen (PC, Bericht aus einem Snapshot)
+        TempCopy t2("e2_pos");
+        auto ro = make_snapshot_platform(t2.dir.string(), /*writable=*/false);
+        LocalService s2(*ro, rules, [] { return std::string("20261130T120000Z"); });
+        CHECK(has(s2.run_check(), "sys.unclean_boot") && has(s2.run_check(), "sys.unclean_boot"), "Einmal-Hinweise: ohne Schreibzugriff immer sichtbar");
+    }
+}
+
 void checks_archive_tests() {
     const RuleSet rules = load_rules_from_file(std::string(MEDIC_SOURCE_DIR) + "/knowledge/rules.json");
     auto count_files = [](const fs::path& dir) {
@@ -4070,6 +4151,7 @@ void ui_tests() {
     game_detail_rich_tests();
     selftest_ui_tests();
     checks_archive_tests();
+    once_tests();
     games_tests();
     start_nav_tests();
     splash_tests();

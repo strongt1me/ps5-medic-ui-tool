@@ -4,6 +4,10 @@
 
 - **English:** Two false alarms removed (rules 2026.11.69, also via the rule download): "rw off" in the ampr-emu-ng debug log (a read-only /app0 is normal for images) and the scan depth for games in Kraken Mount's Kraken-Games folder.
 - **Deutsch:** Zwei Fehlalarme behoben (Regeln 2026.11.69, auch über den Regel-Download): „rw off“ im Debug-Protokoll von ampr-emu-ng (ein schreibgeschütztes /app0 ist bei Images normal) und die Scan-Tiefe bei Spielen im Ordner Kraken-Games von Kraken Mount.
+- **English:** Three more false alarms from the second test console removed (rules 2026.11.70): a download task of a game that is already installed, restarts without shutting down from more than 14 days ago in the evidence, and a misleading text for a repeated error of a system application.
+- **Deutsch:** Drei weitere Fehlalarme von der zweiten Test-Konsole behoben (Regeln 2026.11.70): ein Download-Auftrag eines schon installierten Spiels, Neustarts ohne Herunterfahren von vor mehr als 14 Tagen im Beleg und ein irreführender Text bei einem wiederholten Fehler einer Systemanwendung.
+- **English:** One-time notices: events from the past (restarts without shutting down, the console's error history, game crashes reported by Kraken Mount or PS5_DevTools) are shown once; the next check-up shows only what has happened since, again once. They never count as "fixed". Options on such a notice marks it as done. "Reset" on the start screen starts from zero. Medic remembers what it has shown in /data/ps5medic/seen.json.
+- **Deutsch:** Einmal-Hinweise: Ereignisse aus der Vergangenheit (Neustarts ohne Herunterfahren, Fehlerverlauf der Konsole, Spielabstürze von Kraken Mount oder PS5_DevTools) erscheinen einmal; der nächste Check-up zeigt nur, was seitdem neu passiert ist, und auch das nur einmal. Sie zählen nie als „behoben“. Options auf so einem Hinweis markiert ihn als erledigt. „Zurücksetzen“ auf dem Startbildschirm fängt bei null an. Was gezeigt wurde, merkt sich Medic in /data/ps5medic/seen.json.
 
 ## 0.6.1 (2026-11-29)
 
