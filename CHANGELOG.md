@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased / Unveröffentlicht
+## 0.6.2 (2026-12-01)
 
 - **English:** Two false alarms removed (rules 2026.11.69, also via the rule download): "rw off" in the ampr-emu-ng debug log (a read-only /app0 is normal for images) and the scan depth for games in Kraken Mount's Kraken-Games folder.
 - **Deutsch:** Zwei Fehlalarme behoben (Regeln 2026.11.69, auch über den Regel-Download): „rw off“ im Debug-Protokoll von ampr-emu-ng (ein schreibgeschütztes /app0 ist bei Images normal) und die Scan-Tiefe bei Spielen im Ordner Kraken-Games von Kraken Mount.
@@ -8,6 +8,10 @@
 - **Deutsch:** Drei weitere Fehlalarme von der zweiten Test-Konsole behoben (Regeln 2026.11.70): ein Download-Auftrag eines schon installierten Spiels, Neustarts ohne Herunterfahren von vor mehr als 14 Tagen im Beleg und ein irreführender Text bei einem wiederholten Fehler einer Systemanwendung.
 - **English:** One-time notices: events from the past (restarts without shutting down, the console's error history, game crashes reported by Kraken Mount or PS5_DevTools) are shown once; the next check-up shows only what has happened since, again once. They never count as "fixed". Options on such a notice marks it as done. "Reset" on the start screen starts from zero. Medic remembers what it has shown in /data/ps5medic/seen.json.
 - **Deutsch:** Einmal-Hinweise: Ereignisse aus der Vergangenheit (Neustarts ohne Herunterfahren, Fehlerverlauf der Konsole, Spielabstürze von Kraken Mount oder PS5_DevTools) erscheinen einmal; der nächste Check-up zeigt nur, was seitdem neu passiert ist, und auch das nur einmal. Sie zählen nie als „behoben“. Options auf so einem Hinweis markiert ihn als erledigt. „Zurücksetzen“ auf dem Startbildschirm fängt bei null an. Was gezeigt wurde, merkt sich Medic in /data/ps5medic/seen.json.
+- **English:** A falling count in the console's error history (old entries are dropped) is not a new event; the evidence names the time of the last occurrence instead of only the day, so a repeat on the same day counts as new.
+- **Deutsch:** Ein sinkender Zähler im Fehlerverlauf der Konsole (alte Einträge fallen heraus) ist kein neues Ereignis; im Beleg steht der Zeitpunkt des letzten Auftretens statt nur des Tages, damit eine Wiederholung am selben Tag als neu zählt.
+- **State of testing:** 9745 checks on the PC. On the second test console (CFI-2116, FW 12.00): the false alarms are gone, the event notices appeared once and then not in four check-ups in a row; nothing was reported as fixed by mistake. Updated after 0.6.1 the notices appear one more time, because Medic remembers them from this version on.
+- **Stand der Prüfung:** 9745 Prüfungen am PC. An der zweiten Test-Konsole (CFI-2116, FW 12.00): die Fehlalarme sind weg, die Ereignis-Hinweise erschienen einmal und danach in vier Check-ups hintereinander nicht mehr; nichts wurde fälschlich als behoben gemeldet. Nach dem Update von 0.6.1 erscheinen die Hinweise noch einmal, weil Medic sie sich erst ab dieser Fassung merkt.
 
 ## 0.6.1 (2026-11-29)
 
