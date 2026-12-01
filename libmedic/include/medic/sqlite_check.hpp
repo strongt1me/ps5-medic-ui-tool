@@ -17,7 +17,8 @@ struct SqliteCheck {
 // image: der ganze Inhalt der Datenbankdatei; wal: der Inhalt der WAL-Datei (leer, wenn es keine gibt). Gueltige, abgeschlossene WAL-Eintraege werden
 // in die Arbeitskopie eingerechnet, wie SQLite es beim Oeffnen tut; ein WAL mit ungueltigem Kopf ignoriert SQLite ebenfalls. Ein offenes Rollback-Journal
 // prueft der Aufrufer vorher (dann wird nicht geprueft).
-SqliteCheck sqlite_integrity_check(const std::string& image, const std::string& wal = std::string());
+// budget_ms: Zeitbudget der Pruefung. Laeuft es ab (praeparierte oder riesige Datei), gilt die Datenbank als nicht geprueft (ran = false), nicht als kaputt.
+SqliteCheck sqlite_integrity_check(const std::string& image, const std::string& wal = std::string(), int budget_ms = 5000);
 
 // Kleine, absichtlich beschaedigte Datenbank (synthetisch, ohne echten Inhalt) fuer den Snapshot-Export und Tests.
 std::string sqlite_broken_sample();
@@ -29,7 +30,7 @@ struct SqliteRows {
     bool truncated = false;  // es gab mehr Zeilen als max_rows
     std::vector<std::vector<std::string>> rows;
 };
-SqliteRows sqlite_select_text(const std::string& image, const std::string& wal, const std::string& sql, int columns, std::size_t max_rows);
+SqliteRows sqlite_select_text(const std::string& image, const std::string& wal, const std::string& sql, int columns, std::size_t max_rows, int budget_ms = 5000);
 
 // Synthetische Registry-Datenbank (Tabelle tbl_contentinfo mit titleId und metaDataPath) fuer den Snapshot-Export und Tests.
 std::string sqlite_make_registry(const std::vector<std::pair<std::string, std::string>>& entries);

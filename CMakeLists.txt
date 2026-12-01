@@ -71,7 +71,7 @@ set_source_files_properties(${BEARSSL_SRCS} PROPERTIES COMPILE_OPTIONS "-w")  # 
 set_source_files_properties(third_party/qrcodegen/qrcodegen.cpp third_party/tweetnacl/tweetnacl.c third_party/libdeflate/lib/adler32.c third_party/libdeflate/lib/deflate_decompress.c third_party/libdeflate/lib/zlib_decompress.c third_party/libdeflate/lib/utils.c third_party/libdeflate/lib/x86/cpu_features.c PROPERTIES COMPILE_OPTIONS "-w")  # Fremdcode unveraendert lassen
 # SQLite ohne Dateizugriff (nur Speicher-Datenbanken, siehe libmedic/src/sqlite_check.cpp)
 set_source_files_properties(third_party/sqlite3/sqlite3.c PROPERTIES COMPILE_OPTIONS "-w;-O1"
-  COMPILE_DEFINITIONS "SQLITE_OS_OTHER=1;SQLITE_THREADSAFE=0;SQLITE_TEMP_STORE=3;SQLITE_OMIT_LOAD_EXTENSION=1;SQLITE_OMIT_SHARED_CACHE=1;SQLITE_OMIT_DEPRECATED=1;SQLITE_OMIT_LOCALTIME=1;SQLITE_OMIT_PROGRESS_CALLBACK=1;SQLITE_DEFAULT_MEMSTATUS=0;SQLITE_DQS=0;SQLITE_MAX_MMAP_SIZE=0")
+  COMPILE_DEFINITIONS "SQLITE_OS_OTHER=1;SQLITE_THREADSAFE=0;SQLITE_TEMP_STORE=3;SQLITE_OMIT_LOAD_EXTENSION=1;SQLITE_OMIT_SHARED_CACHE=1;SQLITE_OMIT_DEPRECATED=1;SQLITE_OMIT_LOCALTIME=1;SQLITE_DEFAULT_MEMSTATUS=0;SQLITE_DQS=0;SQLITE_MAX_MMAP_SIZE=0")
 
 # Plattformunabhaengige UI (Canvas, Schrift, Bildschirme). Die PS5-Anbindung (VideoOut, Controller) kommt separat.
 add_library(medic_ui STATIC
@@ -90,6 +90,15 @@ target_include_directories(medic_ui PUBLIC ui/include PRIVATE ui/src third_party
 set_source_files_properties(ui/src/splash.cpp PROPERTIES COMPILE_DEFINITIONS "MEDIC_SPLASH_PATH=\"${CMAKE_SOURCE_DIR}/ui/assets/splash.jpg\";MEDIC_BACKGROUND_PATH=\"${CMAKE_SOURCE_DIR}/ui/assets/background.jpg\"" OBJECT_DEPENDS "${CMAKE_SOURCE_DIR}/ui/assets/splash.jpg;${CMAKE_SOURCE_DIR}/ui/assets/background.jpg")
 target_link_libraries(medic_ui PUBLIC medic)
 target_compile_options(medic_ui PRIVATE -Wall -Wextra)
+# Mindeststand fuer Regel- und Fehlercode-Updates: der Stand der mitgelieferten Dateien, mit dem diese Fassung gebaut wird (ui/src/local_service.cpp).
+# Aendert sich eine der Dateien, wird neu konfiguriert und der Dienst neu uebersetzt.
+foreach(_k rules error_codes)
+  file(STRINGS ${CMAKE_SOURCE_DIR}/knowledge/${_k}.json _line REGEX "\"db_version\"" LIMIT_COUNT 1)
+  string(REGEX MATCH "\"db_version\": *\"([^\"]+)\"" _m "${_line}")
+  set(_base_${_k} "${CMAKE_MATCH_1}")
+endforeach()
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS knowledge/rules.json knowledge/error_codes.json)
+target_compile_definitions(medic_ui PRIVATE MEDIC_RULES_BASELINE="${_base_rules}" MEDIC_CODES_BASELINE="${_base_error_codes}")
 
 add_executable(medic-ui-preview ui/preview/main.cpp)
 target_link_libraries(medic-ui-preview PRIVATE medic_ui)

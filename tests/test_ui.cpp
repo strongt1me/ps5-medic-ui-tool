@@ -1106,6 +1106,29 @@ void rules_update_service_tests() {
         CHECK(!r.ok && r.error == "checksum_mismatch" && svc.run_check().rules_version == rules.db_version && !fs::exists(t.dir / "fs/data/ps5medic/knowledge/rules.json"),
               "Update-E2E: falsche Pruefsumme -> keine Installation, alte Regeln bleiben");
     }
+    {  // Mindeststand: ohne geladene Regeln (nur ps5medicui.elf aus dem Katalog) gilt der Stand, mit dem diese Fassung gebaut wurde
+        const auto with_version = [&](const std::string& v) {
+            json j = json::parse(slurp(kPath));
+            j["db_version"] = v;
+            return j.dump(2) + "\n";
+        };
+        for (const bool older : {true, false}) {
+            TempCopy t("b2_pos");
+            const std::string text = with_version(older ? "2026.11.01" : rules.db_version);
+            spit(t.dir / "fs/data/ps5medic/knowledge/update/rules.json", text);
+            spit(t.dir / "fs/data/ps5medic/knowledge/update/rules.json.sha256", sha256_hex(text) + "  rules.json\n");
+            auto platform = make_snapshot_platform(t.dir.string(), /*writable=*/true);
+            LocalService svc(*platform, RuleSet{}, clock);
+            const auto offer = svc.check_rule_update();
+            if (older) {
+                CHECK(offer.state == RuleUpdateOffer::State::Rejected && offer.reason == "not_newer", "Update-Mindeststand: aelter als die mitgelieferten Regeln wird abgelehnt, auch ohne geladene Regeln");
+                const auto r = svc.install_rule_update();
+                CHECK(!r.ok && r.error == "not_newer" && !fs::exists(t.dir / "fs/data/ps5medic/knowledge/rules.json"), "Update-Mindeststand: keine Installation");
+            } else {
+                CHECK(offer.state == RuleUpdateOffer::State::Ready, "Update-Mindeststand: gleich alt wie mitgeliefert ist ohne geladene Regeln erlaubt");
+            }
+        }
+    }
 }
 
 

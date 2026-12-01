@@ -300,7 +300,12 @@ typedef struct {
   /* where the last read of a FAT chain ended: reading a file front to back in 1 MiB steps then walks each link once,
      not from the first cluster every time (a fragmented 20 GiB file took millions of FAT reads; review 19.10.2026) */
   uint32_t cur_first, cur_idx, cur_c;
+  /* FAT pages loaded so far. A crafted chain that jumps to another FAT page with every link costs one file read per link; the cap bounds
+     that (64 MiB of FAT, far more than reading the small files Medic looks at ever needs; check of 1 Dec 2026). */
+  uint32_t fat_loads;
 } exfat_t;
+
+#define EXF_MAX_FAT_LOADS 16384u
 
 typedef struct { uint32_t first; uint64_t size; int nofat; int is_dir; } exf_node_t;
 
@@ -309,6 +314,7 @@ exf_fat_next(exfat_t *x, uint32_t c, uint32_t *next) {
   uint64_t off = x->fat_off + (uint64_t)c * 4;
   uint64_t page = off & ~4095ull;
   if(!x->fat_page_ok || x->fat_page_base != page) {
+    if(++x->fat_loads > EXF_MAX_FAT_LOADS) return -1;
     uint64_t avail = x->f.b->size - page;
     size_t n = avail < sizeof(x->fat_page) ? (size_t)avail : sizeof(x->fat_page);
     if(x->f.b->rd(x->f.b, page, x->fat_page, n) != 0) return -1;
