@@ -12,6 +12,7 @@
 #include "medic/report.hpp"
 #include "medic/rules.hpp"
 #include "check.hpp"
+#include "sqlite3/sqlite3.h"
 
 #include <algorithm>
 #include <chrono>
@@ -608,6 +609,25 @@ static void new_fact_tests() {
         CHECK(cov(f) && !cov(none), "Titelregister: Abdeckung nur bei lesbarer Datenbank");
         CHECK(!facts_of("db1_pos_header").get("appdb.registered"), "Titelregister: eine Datei ohne gueltigen Kopf wird nicht gelesen");
         const std::string reg = medic::sqlite_make_registry({{"PPSA00001", "/user/app/PPSA00001/sce_sys"}});
+        {  // Zeitbudget: eine Sicht ueber einen endlosen rekursiven Ausdruck statt der Tabelle haelt die Abfrage nicht auf (Pruefung 1. Dez. 2026)
+            sqlite3* db = nullptr;
+            std::string image;
+            if (sqlite3_open_v2(":memory:", &db, SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE, nullptr) == SQLITE_OK &&
+                sqlite3_exec(db, "CREATE VIEW tbl_contentinfo AS WITH RECURSIVE c(x) AS (SELECT 1 UNION ALL SELECT x+1 FROM c) "
+                                 "SELECT CAST(x AS TEXT) AS titleId, 'p' AS metaDataPath FROM c WHERE x < 0",
+                             nullptr, nullptr, nullptr) == SQLITE_OK) {
+                sqlite3_int64 n = 0;
+                if (unsigned char* bytes = sqlite3_serialize(db, "main", &n, 0)) {
+                    image.assign(reinterpret_cast<const char*>(bytes), static_cast<std::size_t>(n));
+                    sqlite3_free(bytes);
+                }
+            }
+            sqlite3_close(db);
+            const auto t0 = std::chrono::steady_clock::now();
+            const auto slow = medic::sqlite_select_text(image, "", "SELECT titleId, metaDataPath FROM tbl_contentinfo", 2, 10, 200);
+            const auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - t0).count();
+            CHECK(image.size() >= 512 && !slow.ran && slow.rows.empty() && ms < 3000, "Datenbank: eine endlose Abfrage endet am Zeitbudget (" + std::to_string(ms) + " ms)");
+        }
         const auto rows = medic::sqlite_select_text(reg, "", "SELECT titleId, metaDataPath FROM tbl_contentinfo", 2, 10);
         CHECK(rows.ran && rows.rows.size() == 1 && rows.rows[0][0] == "PPSA00001" && !medic::sqlite_select_text(reg, "", "SELECT x FROM gibt_es_nicht", 1, 10).ran, "Titelregister: Abfrage auf der Arbeitskopie, fehlende Tabelle = nicht ausfuehrbar");
     }

@@ -10,6 +10,7 @@
 
 #include <cstdint>
 #include <algorithm>
+#include <chrono>
 #include <cstring>
 #include <ctime>
 
@@ -121,6 +122,14 @@ std::string one_line(const char* s) {
     return out;
 }
 
+// Zeitbudget einer Abfrage: eine praeparierte Datenbank (eine Sicht statt der Tabelle, ein endloser rekursiver Ausdruck) darf den Check-up nicht
+// aufhalten. SQLite ruft den Rueckruf alle paar tausend Schritte seiner virtuellen Maschine; ist die Zeit um, bricht die Abfrage ab (SQLITE_INTERRUPT).
+struct Budget {
+    std::chrono::steady_clock::time_point until;
+};
+
+int budget_expired(void* p) { return std::chrono::steady_clock::now() > static_cast<const Budget*>(p)->until ? 1 : 0; }
+
 }  // namespace
 }  // namespace medic
 
@@ -130,7 +139,7 @@ extern "C" int sqlite3_os_end(void) { return SQLITE_OK; }
 
 namespace medic {
 
-SqliteCheck sqlite_integrity_check(const std::string& image, const std::string& wal) {
+SqliteCheck sqlite_integrity_check(const std::string& image, const std::string& wal, int budget_ms) {
     SqliteCheck r;
     if (image.size() < 512 || image.size() > kMaxImageBytes) return r;
     unsigned page = (static_cast<unsigned>(static_cast<unsigned char>(image[16])) << 8) | static_cast<unsigned char>(image[17]);
@@ -157,6 +166,8 @@ SqliteCheck sqlite_integrity_check(const std::string& image, const std::string& 
         return r;
     }
     r.ran = true;
+    Budget budget{std::chrono::steady_clock::now() + std::chrono::milliseconds(budget_ms)};
+    sqlite3_progress_handler(db, 20000, budget_expired, &budget);
     sqlite3_stmt* st = nullptr;
     if (sqlite3_prepare_v2(db, "PRAGMA integrity_check(3)", -1, &st, nullptr) != SQLITE_OK) {
         r.ok = false;
@@ -172,13 +183,18 @@ SqliteCheck sqlite_integrity_check(const std::string& image, const std::string& 
         }
         if (step != SQLITE_DONE && r.note.empty()) r.note = one_line(sqlite3_errmsg(db));
         r.ok = step == SQLITE_DONE && rows == 1 && first_ok;
+        if (step == SQLITE_INTERRUPT) {  // Zeitbudget abgelaufen: nicht geprueft, kein Urteil
+            r.ran = false;
+            r.ok = false;
+            r.note = "timeout";
+        }
     }
     sqlite3_finalize(st);
     sqlite3_close(db);
     return r;
 }
 
-SqliteRows sqlite_select_text(const std::string& image, const std::string& wal, const std::string& sql, int columns, std::size_t max_rows) {
+SqliteRows sqlite_select_text(const std::string& image, const std::string& wal, const std::string& sql, int columns, std::size_t max_rows, int budget_ms) {
     SqliteRows r;
     if (image.size() < 512 || image.size() > kMaxImageBytes || columns < 1) return r;
     unsigned page = (static_cast<unsigned>(static_cast<unsigned char>(image[16])) << 8) | static_cast<unsigned char>(image[17]);
@@ -200,6 +216,8 @@ SqliteRows sqlite_select_text(const std::string& image, const std::string& wal, 
         sqlite3_close(db);
         return r;
     }
+    Budget budget{std::chrono::steady_clock::now() + std::chrono::milliseconds(budget_ms)};
+    sqlite3_progress_handler(db, 20000, budget_expired, &budget);
     sqlite3_stmt* st = nullptr;
     if (sqlite3_prepare_v2(db, sql.c_str(), -1, &st, nullptr) == SQLITE_OK && sqlite3_column_count(st) >= columns) {
         int step = 0;

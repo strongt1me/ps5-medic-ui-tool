@@ -279,6 +279,29 @@ bool read_newest(const medic::IFileSystem& fs, const std::vector<std::string>& p
 
 }  // namespace
 
+// Mindeststand fuer ein Update: nie aelter als die mitgelieferten Dateien, mit denen diese Fassung gebaut wurde (der Build setzt die beiden
+// Werte aus knowledge/rules.json und knowledge/error_codes.json). Sonst haette eine Konsole ohne geladene Regeldatei (nur ps5medicui.elf aus dem
+// Katalog des Payload Managers) keine Untergrenze, und ein Angreifer auf dem Weg zum Server koennte ihr die aelteste je signierte Fassung
+// unterschieben (Pruefung 1. Dez. 2026). Gleich alt ist erlaubt: ob das Update neuer ist als das Geladene, prueft check_rule_update.
+#ifndef MEDIC_RULES_BASELINE
+#define MEDIC_RULES_BASELINE ""
+#endif
+#ifndef MEDIC_CODES_BASELINE
+#define MEDIC_CODES_BASELINE ""
+#endif
+namespace {
+bool below_baseline(const std::string& version, const char* baseline) {
+    return baseline[0] != '\0' && !version.empty() && medic::compare_versions(version, baseline) < 0;
+}
+// Angebot unter dem Mindeststand ablehnen (wie "nicht neuer")
+void apply_baseline(medic::RuleUpdateOffer& o, const char* baseline) {
+    if (o.state == medic::RuleUpdateOffer::State::Ready && below_baseline(o.new_version, baseline)) {
+        o.state = medic::RuleUpdateOffer::State::Rejected;
+        o.reason = "not_newer";
+    }
+}
+}  // namespace
+
 bool LocalService::reload_rules() {
     // nach einem Update liegt die neue Datei unter knowledge/; die mitgelieferte zaehlt, wenn sie neuer ist (wie beim Start des Dienstes)
     medic::RuleSet s;
@@ -289,12 +312,18 @@ bool LocalService::reload_rules() {
 
 medic::RuleUpdateOffer LocalService::check_rule_update() {
     medic::RuleUpdateOffer o = medic::check_rule_update(p_.fs(), rules_.db_version, nullptr, keys_ ? &*keys_ : nullptr);
+    apply_baseline(o, MEDIC_RULES_BASELINE);
     o.old_rule_count = rules_.rules.size();
     return o;
 }
 
 medic::RuleUpdateResult LocalService::install_rule_update() {
     const medic::RuleSet before = rules_;
+    if (const medic::RuleUpdateOffer o = check_rule_update(); o.state == medic::RuleUpdateOffer::State::Rejected && o.reason == "not_newer") {
+        medic::RuleUpdateResult refused;  // auch unter dem Mindeststand dieser Fassung
+        refused.error = o.reason;
+        return refused;
+    }
     medic::RuleUpdateResult r = medic::install_rule_update(p_, rules_.db_version, clock_(), keys_ ? &*keys_ : nullptr);
     if (r.ok) {
         rules_before_install_ = before;
@@ -395,12 +424,18 @@ CodeContext LocalService::code_context(const medic::ErrorCode& code) {
 
 medic::RuleUpdateOffer LocalService::check_codes_update() {
     medic::RuleUpdateOffer o = medic::check_rule_update(p_.fs(), error_codes_.db_version, nullptr, keys_ ? &*keys_ : nullptr, medic::KnowledgeKind::ErrorCodes);
+    apply_baseline(o, MEDIC_CODES_BASELINE);
     o.old_rule_count = error_codes_.codes.size();
     return o;
 }
 
 medic::RuleUpdateResult LocalService::install_codes_update() {
     const medic::ErrorCodeSet before = error_codes_;
+    if (const medic::RuleUpdateOffer o = check_codes_update(); o.state == medic::RuleUpdateOffer::State::Rejected && o.reason == "not_newer") {
+        medic::RuleUpdateResult refused;
+        refused.error = o.reason;
+        return refused;
+    }
     medic::RuleUpdateResult r = medic::install_rule_update(p_, error_codes_.db_version, clock_(), keys_ ? &*keys_ : nullptr, medic::KnowledgeKind::ErrorCodes);
     if (r.ok) {
         codes_before_install_ = before;

@@ -104,6 +104,12 @@ ps5-launcher: $(PS5_LAUNCHER_ELF)
 ps5-probe: $(PS5_PROBE_ELF)
 ps5-selftest: $(PS5_SELFTEST_ELF)
 
+# Mindeststand fuer Regel- und Fehlercode-Updates: der Stand der mitgelieferten Dateien dieses Builds (ui/src/local_service.cpp)
+RULES_BASELINE := $(shell sed -n 's/.*"db_version": *"\([^"]*\)".*/\1/p' knowledge/rules.json | head -1)
+CODES_BASELINE := $(shell sed -n 's/.*"db_version": *"\([^"]*\)".*/\1/p' knowledge/error_codes.json | head -1)
+$(PS5_BUILD)/ui/src/local_service.o: PS5_CXXFLAGS += '-DMEDIC_RULES_BASELINE="$(RULES_BASELINE)"' '-DMEDIC_CODES_BASELINE="$(CODES_BASELINE)"'
+$(PS5_BUILD)/ui/src/local_service.o: knowledge/rules.json knowledge/error_codes.json
+
 $(PS5_BUILD)/%.o: %.cpp
 	@test -x $(PS5_CXX) || { echo "ps5-payload-sdk nicht gefunden: $(PS5_PAYLOAD_SDK) (PS5_PAYLOAD_SDK=... setzen)"; exit 1; }
 	@mkdir -p $(dir $@)
@@ -115,8 +121,10 @@ $(PS5_BUILD)/%.o: %.c
 	@mkdir -p $(dir $@)
 	$(PS5_CXX) -x c -std=gnu11 -O2 -w -Ilibmedic/include -Ithird_party -Ithird_party/bearssl/inc -Ithird_party/bearssl/src $(PS5_C_EXTRA) -MMD -MP -c $< -o $@
 
-# SQLite ohne Dateizugriff (nur Speicher-Datenbanken, siehe libmedic/src/sqlite_check.cpp)
-$(PS5_BUILD)/third_party/sqlite3/sqlite3.o: PS5_C_EXTRA := -DSQLITE_OS_OTHER=1 -DSQLITE_THREADSAFE=0 -DSQLITE_TEMP_STORE=3 -DSQLITE_OMIT_LOAD_EXTENSION=1 -DSQLITE_OMIT_SHARED_CACHE=1 -DSQLITE_OMIT_DEPRECATED=1 -DSQLITE_OMIT_LOCALTIME=1 -DSQLITE_OMIT_PROGRESS_CALLBACK=1 -DSQLITE_DEFAULT_MEMSTATUS=0 -DSQLITE_DQS=0 -DSQLITE_MAX_MMAP_SIZE=0
+# SQLite ohne Dateizugriff (nur Speicher-Datenbanken, siehe libmedic/src/sqlite_check.cpp). Haengt am Makefile: aendern sich die Schalter unten
+# (zuletzt: der Fortschritts-Rueckruf fuer das Zeitbudget ist nicht mehr abgeschaltet), wird neu uebersetzt.
+$(PS5_BUILD)/third_party/sqlite3/sqlite3.o: Makefile
+$(PS5_BUILD)/third_party/sqlite3/sqlite3.o: PS5_C_EXTRA := -DSQLITE_OS_OTHER=1 -DSQLITE_THREADSAFE=0 -DSQLITE_TEMP_STORE=3 -DSQLITE_OMIT_LOAD_EXTENSION=1 -DSQLITE_OMIT_SHARED_CACHE=1 -DSQLITE_OMIT_DEPRECATED=1 -DSQLITE_OMIT_LOCALTIME=1 -DSQLITE_DEFAULT_MEMSTATUS=0 -DSQLITE_DQS=0 -DSQLITE_MAX_MMAP_SIZE=0
 
 $(PS5_ELF): $(PS5_OBJS)
 	$(PS5_CXX) $^ -lkernel_sys -o $@

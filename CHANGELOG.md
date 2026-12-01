@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased / Unveröffentlicht
+
+- **English:** Three points left open by the whole-program check: a rule or error-code update is never accepted when it is older than the files this app version was built with, even on a console that has no rule file loaded; database queries and the reading of exFAT images now have a budget, so a deliberately crafted file cannot hold up a check-up (a database that runs out of time counts as not checked, not as broken); and CLAUDE.md now names the read-only access to the console's kernel log service on 127.0.0.1:3232.
+- **Deutsch:** Drei Punkte, die die Prüfung des ganzen Programms offen gelassen hatte: Ein Regel- oder Fehlercode-Update wird nie angenommen, wenn es älter ist als die Dateien, mit denen diese App-Fassung gebaut wurde, auch auf einer Konsole ohne geladene Regeldatei; Datenbank-Abfragen und das Lesen von exFAT-Images haben jetzt ein Budget, damit eine absichtlich präparierte Datei den Check-up nicht aufhalten kann (eine Datenbank, bei der die Zeit abläuft, gilt als nicht geprüft, nicht als kaputt); und CLAUDE.md nennt jetzt den lesenden Zugriff auf den Kernel-Log-Dienst der Konsole auf 127.0.0.1:3232.
+
 ## 0.6.2 (2026-12-01)
 
 - **English:** Two false alarms removed (rules 2026.11.69, also via the rule download): "rw off" in the ampr-emu-ng debug log (a read-only /app0 is normal for images) and the scan depth for games in Kraken Mount's Kraken-Games folder.
