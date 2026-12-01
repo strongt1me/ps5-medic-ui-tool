@@ -42,6 +42,11 @@ const std::vector<std::regex>& patterns() {
             std::regex(R"(system\s*-?\s*(update|upgrade))", flags),                                            // Systemupdate, System-Update, system update
             std::regex(R"(firmware\s*-?\s*(update|upgrade|aktualisier))", flags),                              // Firmware-Update, Firmware aktualisieren
             std::regex(R"((neueste|neuste|latest|newest)\s+(system\s*software|systemsoftware|firmware))", flags),         // neueste Systemsoftware
+            // "die neueste Version der Systemsoftware", "latest version of the system software", dazu fr/it/es (Pruefung 1. Dez. 2026)
+            std::regex(R"((neueste|neuste|latest|newest)\s+version\s+(der|of\s+the|of)\s+(ps5[- ])?(system\s*software|systemsoftware|firmware))", flags),
+            std::regex(R"(derni\S{1,2}re\s+version\s+du\s+(micrologiciel|firmware|logiciel\s+(du\s+)?syst))", flags),
+            std::regex(R"(ultima\s+versione\s+del\s+(firmware|software\s+di\s+sistema))", flags),
+            std::regex(R"(ltima\s+versi\S{1,2}n\s+del\s+(firmware|software\s+del\s+sistema))", flags),
             // Franzoesisch: "mise a jour / mettre a jour / mettez a jour / actualiser ... micrologiciel / firmware / logiciel systeme" (und umgekehrt)
             std::regex("(" + kFrUpdate + R"(|actualis\w*))" + R"((?:[^.\n]|\.[0-9]){0,80}(micrologiciel|firmware|logiciel\s+syst))", flags),
             std::regex(R"((micrologiciel|firmware|logiciel\s+syst)(?:[^.\n]|\.[0-9]){0,80})" + std::string("(") + kFrUpdate + R"(|actualis\w*))", flags),
@@ -95,6 +100,11 @@ const std::vector<Extra>& extra_patterns() {
             {1, std::regex(R"(install(?:ez|er)\s+(?:(?:le|la|l['\xe2]|une?|votre|cette)\S*\s+)?(?:(?:derni\S*|nouvel\S*|nouveau|r\S*cent\S*)\s+)?(?:micrologiciel|firmware))", flags)},
             {1, std::regex(R"(install(?:a|are)\s+(?:(?:il|un|l['\xe2]|il\s+tuo)\S*\s*)?(?:(?:nuovo|ultimo|pi\S*\s+recente|pi\S*\s+nuovo)\s+)?firmware)", flags)},
             {1, std::regex(R"(instal(?:a|ar)\s+(?:(?:el|un|tu)\s+)?(?:(?:nuevo|\xc3\xbaltimo|ultimo|m\S*s\s+reciente)\s+)?firmware)", flags)},
+            // "Reinstall the system software" (eine Option im abgesicherten Modus), dazu fr/it/es; die deutsche Form trifft schon oben (Pruefung 1. Dez. 2026)
+            {1, std::regex(R"(re-?install\w*\s+(?:the\s+|your\s+)?(?:ps5\s+|playstation\s+)?system\s*software)", flags)},
+            {1, std::regex(R"(r\S{1,2}install\w*\s+(?:le\s+|du\s+|votre\s+)?logiciel\s+(?:du\s+)?syst)", flags)},
+            {1, std::regex(R"(reinstall\w*\s+(?:il\s+)?software\s+di\s+sistema)", flags)},
+            {1, std::regex(R"(reinstal\w*\s+(?:el\s+)?software\s+del\s+sistema)", flags)},
             // "Auf FW 12.00 aktualisieren", "Update to FW 13.60", "FW aktualisieren", "Update to the latest FW", "Die FW auf 12.00 aktualisieren"
             {2, std::regex(R"((?:auf|to|zu)\s+(?:fw|firmware)\s*v?[0-9]+(?:\.[0-9]+)?\s+)" + upd, flags)},
             {2, std::regex(upd + R"(\s+(?:(?:auf|to|zu)\s+)?(?:(?:the|die|deine|your)\s+)?(?:(?:latest|neueste\w*|newest)\s+)?(?:fw|firmware)\s*v?[0-9])", flags)},
@@ -104,6 +114,8 @@ const std::vector<Extra>& extra_patterns() {
             // "Update your PS5.", "Die Konsole aktualisieren." (nur wenn die Konsole das Objekt ist und der Satz dort endet), dazu fr/it/es
             {3, std::regex(upd + R"(\s+(?:your|the|deine|deiner|die|eure?)\s+(?:ps5|playstation|console|konsole))" + console_end, flags)},
             {3, std::regex(R"((?:die|deine|the|your)\s+(?:ps5|playstation|konsole|console)\s+(?:aktualisieren|updaten|upgraden|updating|upgrading)\b)" + sentence_end, flags)},
+            // "Update your PS5 over the internet.", "Aktualisiere die Konsole ueber das Internet."
+            {3, std::regex(upd + R"(\s+(?:your|the|deine|die)\s+(?:ps5|playstation|console|konsole)\s+(?:over|via|using|through|per|\S{0,2}ber)\s+(?:the\s+|das\s+|ein(?:en?)?\s+)?(?:internet|network|netzwerk|usb|wi-?fi|wlan))", flags)},
             {3, std::regex(R"((?:die|deine|the|your)\s+(?:ps5|playstation|konsole|console)\s+(?:auf|to)\s+[^.,;\n]{0,40}\b(?:version|firmware|fw)\b[^.,;\n]{0,20}\b)" + upd, flags)},  // kein Komma/Semikolon: "Wenn die Konsole auf einer neueren Firmware laeuft, aktualisiere kstuff-lite."
             {3, std::regex(R"((?:mett(?:re|ez)|mets)\s+(?:\xc3\xa0|\xc3\x80|a)\s+jour\s+(?:votre|ta|ton|la)\s+(?:console|ps5))", flags)},
             {3, std::regex(R"((?:mett(?:re|ez)|mets)\s+(?:votre|ta|ton|la)\s+(?:console|ps5)\s+(?:\xc3\xa0|\xc3\x80|a)\s+jour)", flags)},
@@ -188,12 +200,14 @@ std::string lowered(const std::string& text) {
 
 bool may_match(const std::string& low) {
     return contains_any(low, {"firmware", "syst", "sistema", "micrologiciel"}) &&
-           contains_any(low, {"updat", "upgrad", "aktualisier", "actualis", "actualiz", "aggiorn", "mise", "mett", "mets", "neueste", "neuste", "latest", "newest"});
+           contains_any(low, {"updat", "upgrad", "aktualisier", "actualis", "actualiz", "aggiorn", "mise", "mett", "mets", "neueste", "neuste", "latest", "newest", "derni", "ultima", "ltima versi"});
 }
 
 bool gate_open(int gate, const std::string& low) {
     switch (gate) {
-        case 1: return contains_any(low, {"instal", "einspiel", "aufspiel", "aufzuspiel", "spiel", "flash"}) && contains_any(low, {"firmware", "systemsoftware", "system software", "fw", "micrologiciel"});
+        case 1:
+            return contains_any(low, {"instal", "einspiel", "aufspiel", "aufzuspiel", "spiel", "flash"}) &&
+                   contains_any(low, {"firmware", "systemsoftware", "system software", "fw", "micrologiciel", "logiciel syst", "logiciel du syst", "software di sistema", "software del sistema"});
         case 2: return contains_any(low, {"fw", "firmware"}) && contains_any(low, {"updat", "upgrad", "aktualisier"});
         case 3:
             return contains_any(low, {"ps5", "playstation", "konsole", "consol", "sistem"}) &&

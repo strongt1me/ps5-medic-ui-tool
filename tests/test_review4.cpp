@@ -302,9 +302,19 @@ void text_policy_tests2() {
                           "Update your PS5 to the latest version.", "Aktualisiere die Konsole auf die neueste Version.", "Update your console software.",
                           "Mettez votre console à jour.", "Aggiorna il sistema.", "Actualiza el sistema.", "Actualiza el software de la consola.", "Firmware aufspielen.",
                           "Die Systemsoftware neu installieren.", "Spiele eine neuere Firmware ein.",
+                          // Pruefung 1. Dez. 2026: Umschreibungen, die bisher durchgingen
+                          "Reinstall the system software in Safe Mode.", "Réinstallez le logiciel système.", "Reinstalla il software di sistema.", "Reinstala el software del sistema.",
+                          "Update your PS5 over the internet.", "Aktualisiere die Konsole über das Internet.", "Install the latest version of the system software.",
+                          "Installiere die neueste Version der Systemsoftware.", "Installez la dernière version du logiciel système.",
+                          "Installa l'ultima versione del software di sistema.", "Instala la última versión del software del sistema.",
                           "Update the\xC2\xA0system\xC2\xA0software.", "Update the system\xE2\x80\xAFsoftware.", "System\xE2\x80\x91Update einspielen", "System\xE2\x80\x93Update",
                           "Mettez a\xCC\x80 jour le micrologiciel.", "System Software\xC2\xA0Update and Settings"})
         CHECK(!find_system_update_advice(s).empty(), std::string("Textregel erkennt (Review 4): ") + s);
+    // ... und was weiter durchgehen muss: ein Bestandteil des Jailbreak-Stacks ist gemeint, oder es wird nur ein Zustand beschrieben
+    for (const char* s : {"Install the latest version of kstuff-lite for this firmware.", "Reinstall ShadowMount+; the system software is not touched.",
+                          "Die neueste Version von ShadowMount+ passt zur Firmware 12.00.", "L'ultima versione di kstuff-lite supporta il firmware 12.00.",
+                          "La última versión de kstuff-lite admite el firmware 12.00.", "La dernière version de kstuff-lite prend en charge le firmware 12.00."})
+        CHECK(find_system_update_advice(s).empty(), std::string("Textregel laesst durch (Pruefung 1. Dez.): ") + s + " -> " + find_system_update_advice(s));
     // Jede Ausweichschreibweise, die normalized() beseitigt (Pruefung Runde 6): Leerzeichen-Arten ersetzen das Leerzeichen, unsichtbare Zeichen und
     // kombinierende Akzente stehen mitten im Wort, Bindestrich-Varianten statt "-"
     for (const char* sp : {"\xC2\xA0", "\xE2\x80\x80", "\xE2\x80\x83", "\xE2\x80\x8A", "\xE2\x80\xAF", "\xE2\x81\x9F", "\xE3\x80\x80"})
