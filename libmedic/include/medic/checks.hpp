@@ -36,6 +36,7 @@ struct StoredCheck {
 struct CheckSummary {
     std::string id, ts, fw, model, rules_version;
     int total = 0, critical = 0, warning = 0, info = 0;
+    int events = 0;    // davon Ereignis-Hinweise (once): sie erscheinen nur einmal, ihr Wegfall ist kein Fortschritt
     int untested = 0;  // nicht gepruefte Bereiche
 };
 

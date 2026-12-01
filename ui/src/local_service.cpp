@@ -72,6 +72,7 @@ CheckResult LocalService::run_check() {
     r.model = p_.sys().model();
     r.rules_version = rules_.db_version;
     r.findings = medic::evaluate(rules_, facts_);
+    std::vector<medic::Finding> carried;  // Ereignis-Hinweise, die run_recheck() aus dem Check-up davor uebernimmt (in dieser Pruefung nicht neu festgestellt)
     report_findings_ = r.findings;  // Bericht und Support-Paket zeigen immer alles, auch Ereignisse, die die Befundliste schon einmal gezeigt hat
     pending_seen_set_ = false;
     if (p_.fs_rw()) {  // Ereignis-Hinweise (once) nur einmal; ohne Schreibzugriff bleibt alles sichtbar (nichts wird gemerkt)
@@ -86,6 +87,7 @@ CheckResult LocalService::run_check() {
                 const auto it = std::find_if(r.findings.begin(), r.findings.end(), [&](const medic::Finding& f) { return f.rule_id == old.rule_id; });
                 if (it == r.findings.end()) {
                     r.findings.push_back(old);
+                    carried.push_back(old);
                 } else {  // in der Zwischenzeit kam etwas dazu: die neuen Eintraege vor die schon gezeigten
                     for (const auto& e : old.evidence)
                         if (it->evidence.size() < 20 && std::find(it->evidence.begin(), it->evidence.end(), e) == it->evidence.end()) it->evidence.push_back(e);
@@ -108,6 +110,21 @@ CheckResult LocalService::run_check() {
     prev_run_ts_ = hist.empty() ? std::string() : hist.back().ts;
     const auto metrics = medic::evaluate_metrics(rules_, facts_);
     r.resolved = medic::annotate_with_history(r.findings, hist, now);
+    // Ein uebernommener Ereignis-Hinweis ist nichts neu Festgestelltes: er behaelt seine Verlaufsangaben (sonst stieg "seit n Pruefungen" mit jeder
+    // Reparatur, und ab drei galt die Dringlichkeit als hoeher) und kommt nicht in den Verlauf dieser Pruefung.
+    const auto is_carried = [&](const medic::Finding& f) {
+        return std::any_of(carried.begin(), carried.end(), [&](const medic::Finding& c) { return c.rule_id == f.rule_id; });
+    };
+    for (auto& f : r.findings)
+        for (const auto& c : carried)
+            if (c.rule_id == f.rule_id) {
+                f.status = c.status;
+                f.first_seen = c.first_seen;
+                f.seen_runs = c.seen_runs;
+            }
+    std::vector<medic::Finding> history_findings;
+    for (const auto& f : r.findings)
+        if (!is_carried(f)) history_findings.push_back(f);
     // "Behoben" nur, wenn die Regel auch ausgewertet werden konnte: fehlt einer ihrer Fakten (Lesefehler, USB gezogen), ist sie nicht behoben,
     // sondern in dieser Pruefung nicht geprueft worden.
     r.resolved.erase(std::remove_if(r.resolved.begin(), r.resolved.end(),
@@ -125,7 +142,7 @@ CheckResult LocalService::run_check() {
                      r.resolved.end());
     r.metrics = medic::metric_changes(rules_, metrics, hist);
     if (progress_) progress_(0.97);
-    bool saved = medic::append_history(p_, medic::make_history_run(now, rules_.db_version, r.fw, r.findings, metrics));
+    bool saved = medic::append_history(p_, medic::make_history_run(now, rules_.db_version, r.fw, history_findings, metrics));
     {  // jeder Check-up als eigene Datei, damit man ihn spaeter einzeln ansehen und vergleichen kann
         medic::StoredCheck sc;
         sc.ts = now;
@@ -557,7 +574,14 @@ void LocalService::selftest_abort() {
     if (selftest_session_) selftest_session_->abort("cancelled");
 }
 
-bool LocalService::selftest_end(const std::vector<medic::TestResult>& results, bool cancelled) { return medic::selftest_finish(p_, clock_(), results, cancelled); }
+bool LocalService::selftest_end(const std::vector<medic::TestResult>& results, bool cancelled) {
+    // Ergebnisse frueherer Laeufe bleiben stehen, soweit dieser Lauf den Test nicht enthielt: ein Schnelltest loeschte sonst das Ergebnis des vollen
+    // Tests, und jeder Lauf das des Controller- und des Bildschirmtests (Pruefung 1. Dez. 2026). Jedes Ergebnis traegt seinen eigenen Zeitpunkt.
+    std::vector<medic::TestResult> all = results;
+    for (const auto& old : selftest_last())
+        if (std::none_of(all.begin(), all.end(), [&](const medic::TestResult& x) { return x.id == old.id; })) all.push_back(old);
+    return medic::selftest_finish(p_, clock_(), all, cancelled);
+}
 
 nlohmann::json LocalService::console_facts_json() const {
     nlohmann::json out = nlohmann::json::object();

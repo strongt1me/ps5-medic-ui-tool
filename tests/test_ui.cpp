@@ -632,11 +632,13 @@ void screen_flow_tests() {
     CHECK(svc.applies == 1 && app.screen() == App::Screen::FixDone, "Flow: Kreuz fuehrt die Reparatur aus");
     app.render(cv);
     CHECK(Strings::get(Lang::De).has("fixdone.restart_hint") && Strings::get(Lang::En).has("fixdone.restart_hint"), "Flow: Neustart-Hinweis nach der Reparatur existiert");
-    press(app, {Button::Cross});  // erneut pruefen
-    CHECK(app.screen() == App::Screen::Running, "Flow: nach der Reparatur erneut pruefen");
+    press(app, {Button::Cross});  // noch vor der Nachpruefung: sie laeuft gleich von selbst, ein gewoehnlicher Check-up dazwischen naehme die Ereignis-Hinweise weg
+    CHECK(app.screen() == App::Screen::FixDone && svc.checks == 1, "Flow: Kreuz vor der Nachpruefung startet keinen eigenen Check-up");
     app.render(cv);
     app.update();
-    CHECK(svc.checks == 2 && app.screen() == App::Screen::Findings, "Flow: zweiter Check");
+    CHECK(svc.checks == 2 && svc.rechecks == 1 && app.screen() == App::Screen::FixDone, "Flow: die Nachpruefung laeuft von selbst");
+    press(app, {Button::Cross});
+    CHECK(app.screen() == App::Screen::Findings, "Flow: danach fuehrt Kreuz zur Liste");
 
     // Fehlschlag
     svc.apply_result = {false, "", "Schreiben verweigert"};
@@ -3336,6 +3338,26 @@ void usertest_ui_tests() {
             d.feed(pad_neutral());
         }
         CHECK(a.screen() == App::Screen::PadTest, "Controller-Test: Kreis zweimal beendet nur den Tasten-Schritt");
+        {  // wie auf der Konsole: der Dienst reicht erst den Messwert, dann das Tastenereignis desselben Drucks weiter (Pruefung 1. Dez. 2026)
+            FakeService s2;
+            App a2(s2);
+            start_open(a2, 3);
+            press(a2, {Button::Cross});
+            PadDriver d2{a2};
+            d2.feed(pad_neutral());
+            medic::PadSample circ = pad_neutral();
+            circ.buttons = medic::kPadCircle;
+            d2.feed(circ);
+            press(a2, {Button::Circle});  // erster Druck: im Tasten-Schritt ohne Wirkung
+            d2.feed(pad_neutral());
+            a2.pad_sample(circ, d2.now);  // zweiter Druck: der Messwert beendet den Schritt ...
+            press(a2, {Button::Circle});  // ... und das Ereignis dazu kommt im selben Durchlauf
+            CHECK(a2.screen() == App::Screen::PadTest && s2.recorded.empty(), "Controller-Test: der zweite Kreis beendet den Tasten-Schritt und verlaesst den Test nicht");
+            d2.now += 16;
+            d2.feed(pad_neutral());
+            press(a2, {Button::Circle});  // ein spaeterer, eigener Druck bricht ab
+            CHECK(a2.screen() == App::Screen::Start, "Controller-Test: ein spaeterer Kreis bricht wie bisher ab");
+        }
         press(a, {Button::Circle});  // jetzt in Sticks in Ruhe: Kreis bricht ab
         CHECK(a.screen() == App::Screen::Start && svc.recorded.empty(), "Controller-Test: Kreis in einem Schritt bricht ab, nichts eingetragen");
     }
@@ -3658,6 +3680,14 @@ void once_tests() {
             svc.commit_events();
             const auto ur = unclean(rr);
             CHECK(ur != rr.findings.end() && ur->evidence == u3->evidence, "Einmal-Hinweise: nach einer Reparatur steht der Hinweis noch da");
+            const auto rr2 = svc.run_recheck();  // noch eine Reparatur
+            svc.commit_events();
+            const auto ur2 = unclean(rr2);
+            CHECK(ur2 != rr2.findings.end() && ur2->status == u3->status && ur2->seen_runs == u3->seen_runs && ur2->first_seen == u3->first_seen,
+                  "Einmal-Hinweise: uebernommen zaehlt nicht als erneut festgestellt (Verlauf und Dringlichkeit bleiben)");
+            const auto hist = load_history(platform->fs());
+            CHECK(!hist.empty() && std::none_of(hist.back().findings.begin(), hist.back().findings.end(), [](const auto& f) { return f.first == "sys.unclean_boot"; }),
+                  "Einmal-Hinweise: ein uebernommener Hinweis steht nicht im Verlauf der Nachpruefung");
         }
         CHECK(svc.dismiss_event("sys.unclean_boot") && !svc.dismiss_event("sys.unclean_boot"), "Einmal-Hinweise: Erledigt nimmt ihn aus dem Check-up");
         CHECK(!has(svc.run_recheck(), "sys.unclean_boot"), "Einmal-Hinweise: erledigt bleibt auch bei der Nachpruefung weg");

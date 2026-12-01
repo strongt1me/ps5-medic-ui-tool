@@ -42,7 +42,7 @@ constexpr int W = App::kWidth, H = App::kHeight, M = 96;
 // Zeilen der Einstellungen (Reihenfolge von oben nach unten)
 enum SettingsRow { kSetLang, kSetSize, kSetContrast, kSetZone, kSetAutostart, kSetRuleDl, kSetNetTest, kSetSource, kSetHidden, kSetBackups, kSetRows };
 
-constexpr int kRepVisible = 5, kListVisible = 6, kHidVisible = 6, kHistVisible = 6, kErrVisible = 8, kChkRows = 7, kChkBigH = 124, kChkToggleH = 64, kChkRowH = 76, kCmpVisible = 13, kGameVisible = 8, kGdVisible = 5;
+constexpr int kRepVisible = 5, kListVisible = 6, kHidVisible = 5, kHistVisible = 6, kErrVisible = 8, kChkRows = 7, kChkBigH = 124, kChkToggleH = 64, kChkRowH = 76, kCmpVisible = 13, kGameVisible = 8, kGdVisible = 5;
 
 const Color kBg = rgb(14, 18, 24), kPanel = rgb(23, 29, 38), kPanelHi = rgb(33, 42, 56);
 Color kLine = rgb(42, 52, 66);                          // Linien, unbenutzte Schaltflaechen (Einstellung Kontrast: heller)
@@ -724,10 +724,10 @@ void App::refilter() {
     for (const auto& f : all_findings_) (!f.once && medic::is_hidden(f.rule_id, f.severity, ignore_) ? hidden_ : result_.findings).push_back(f);
     const int n = static_cast<int>(result_.findings.size());
     sel_ = std::clamp(sel_, 0, std::max(n - 1, 0));
-    top_ = std::clamp(top_, 0, std::max(n - 1, 0));
+    top_ = std::clamp(top_, 0, std::max(n - kListVisible, 0));  // voller Ausschnitt: sonst blieb nach dem Entfernen des letzten Eintrags ein leerer Platz
     const int hn = static_cast<int>(hidden_.size());
     hid_sel_ = std::clamp(hid_sel_, 0, std::max(hn - 1, 0));
-    hid_top_ = std::clamp(hid_top_, 0, std::max(hn - 1, 0));
+    hid_top_ = std::clamp(hid_top_, 0, std::max(hn - kHidVisible, 0));
 }
 
 // Loescht nach der Rueckfrage (chk_confirm_) und laedt die Liste neu; die Auswahl bleibt moeglichst an derselben Stelle.
@@ -1044,8 +1044,8 @@ void App::handle_impl(Button b) {
                 start_check();
             } else if (b == Button::Cross) {
                 if (start_sel_ == 0) {
-                    if (has_result_ && !result_.findings.empty()) {
-                        screen_ = Screen::Findings;  // der naechste Schritt: die Befunde ansehen (und dort reparieren)
+                    if (has_result_ && (!result_.findings.empty() || !hidden_.empty())) {
+                        screen_ = Screen::Findings;  // der naechste Schritt: die Befunde ansehen (und dort reparieren); auch wenn nur ausgeblendete da sind
                     } else {
                         start_small_ = 1;  // sonst (noch nichts geprueft oder alles in Ordnung): pruefen
                         start_check();
@@ -1071,6 +1071,7 @@ void App::handle_impl(Button b) {
             else if (b == Button::Cross) {
                 if (rep_sel_ >= 0 && rep_sel_ < n) {
                     sel_ = idx[static_cast<std::size_t>(rep_sel_)];
+                    top_ = std::clamp(sel_ - kListVisible + 1, 0, std::max(static_cast<int>(result_.findings.size()) - kListVisible, 0));
                     begin_fix(sel_, Screen::Repairs);
                 }
             } else if (b == Button::Circle) screen_ = Screen::Start;
@@ -1087,7 +1088,10 @@ void App::handle_impl(Button b) {
                 else if (maint_sel_ == 3) open_history();
                 else if (maint_sel_ == 4) open_report();
                 else if (maint_sel_ == 5) open_error_codes();
-                else screen_ = Screen::Settings;
+                else {
+                    backup_ = svc_.backup_usage();  // seit dem Start kann eine Reparatur eine Sicherung angelegt haben
+                    screen_ = Screen::Settings;
+                }
             } else if (b == Button::Circle) screen_ = Screen::Start;
             break;
         case Screen::Running:
@@ -1102,7 +1106,10 @@ void App::handle_impl(Button b) {
             else if (b == Button::Cross) {
                 if (result_.findings.empty()) {
                     if (!viewing_old_) start_check();
-                } else screen_ = Screen::Detail;
+                } else {
+                    detail_from_game_ = false;  // aus der Liste geoeffnet: Kreis fuehrt zur Liste zurueck, Options gilt
+                    screen_ = Screen::Detail;
+                }
             } else if (b == Button::Triangle) begin_fix(sel_, Screen::Findings);
             else if (b == Button::Left) {
                 if (!viewing_old_) open_compare_latest();
@@ -1129,7 +1136,10 @@ void App::handle_impl(Button b) {
             else if (b == Button::Square) open_error_for_finding();
             else if (b == Button::Options) {
                 if (!detail_from_game_) hide_current(true);  // aus dem Spiel-Detail nicht: dort steht ein Befund fuer genau ein Spiel
-            } else if (b == Button::Circle) screen_ = detail_from_game_ ? Screen::GameDetail : Screen::Findings;
+            } else if (b == Button::Circle) {
+                screen_ = detail_from_game_ ? Screen::GameDetail : Screen::Findings;
+                detail_from_game_ = false;
+            }
             break;
         case Screen::FixPreview:
             if (b == Button::Up || b == Button::L1) {  // viele Aenderungen: blaettern (Kreuz wendet immer ALLE an, die Vorschau muss sie zeigen koennen); L1/R1 springen eine Seite
@@ -1153,7 +1163,7 @@ void App::handle_impl(Button b) {
                 if (b == Button::Cross) {
                     // Ist die erneute Pruefung schon gelaufen, sind die Befunde frisch; sonst (noch nicht gezeichnet) wie bisher neu pruefen.
                     if (verify_ == Verify::Fixed || verify_ == Verify::Persists) screen_ = Screen::Findings;
-                    else start_check();
+                    else if (verify_ != Verify::Pending) start_check();  // steht die Nachpruefung noch aus, laeuft sie gleich von selbst
                 }
                 else if (b == Button::Circle) screen_ = Screen::Start;
             } else if (b == Button::Cross || b == Button::Circle) {
@@ -1614,7 +1624,12 @@ void App::step_selftest() {
             st_run_[i].reason = "cancelled";
         }
         st_save_failed_ = !svc_.selftest_end(st_run_, st_cancel_);
-        st_last_ = st_run_;
+        {  // wie der Dienst: Ergebnisse frueherer Laeufe bleiben stehen, soweit dieser Lauf den Test nicht enthielt
+            std::vector<medic::TestResult> merged = st_run_;
+            for (const auto& old : st_last_)
+                if (std::none_of(merged.begin(), merged.end(), [&](const medic::TestResult& x) { return x.id == old.id; })) merged.push_back(old);
+            st_last_ = std::move(merged);
+        }
         st_state_ = StState::Done;
         return;
     }
@@ -1737,10 +1752,13 @@ void App::draw_selftest(Canvas& c) const {
         draw_icon(c, status_icon(st), bx - 28, y + rh / 2, 30, status_color(st), status_color(st));
         y += step;
     }
+    // Die Meldung rechts braucht ihren Platz: die Zusammenfassung links endet davor (sonst liefen beide ineinander)
+    const std::string save_failed = st_save_failed_ ? S("selftest.save_failed") : std::string();
+    const int sum_room = W - 2 * M - 8 - (save_failed.empty() ? 0 : small().width(save_failed) + 24);
     if (!st_last_.empty())
-        small().draw(c, M + 4, y + 6, S.fmt("selftest.summary", {{"p", std::to_string(passed)}, {"w", std::to_string(warn)}, {"f", std::to_string(failed)}, {"s", std::to_string(skipped)}}), kDim);
-    else small().draw(c, M + 4, y + 6, S("selftest.none_yet"), kDim);
-    if (st_save_failed_) text_right(c, small(), W - M, y + 6, S("selftest.save_failed"), kWarn);
+        small().draw(c, M + 4, y + 6, elide(small(), S.fmt("selftest.summary", {{"p", std::to_string(passed)}, {"w", std::to_string(warn)}, {"f", std::to_string(failed)}, {"s", std::to_string(skipped)}}), sum_room), kDim);
+    else small().draw(c, M + 4, y + 6, elide(small(), S("selftest.none_yet"), sum_room), kDim);
+    if (st_save_failed_) text_right(c, small(), W - M, y + 6, save_failed, kWarn);
     draw_hints(c, {{PadGlyph::Cross, S("selftest.all")}, {PadGlyph::Square, S("selftest.quick")}, {PadGlyph::Triangle, S("selftest.thorough")}, {PadGlyph::Shoulders, S("selftest.user")}, {PadGlyph::Circle, S("common.back")}});
 }
 
@@ -1831,7 +1849,13 @@ void App::pad_sample(const medic::PadSample& s, std::uint32_t now_ms) {
     pt_battery_state_ = s.battery_state;
     if (screen_ != Screen::PadTest || pt_intro_) return;
     pt_.feed(s, now_ms);
-    if (pt_.stage() == medic::PadTest::Stage::Buttons && pt_.circle_exit_requested()) pt_.next();  // Kreis zweimal: Tasten-Schritt endet mit dem, was da ist
+    if (pt_.stage() == medic::PadTest::Stage::Buttons && pt_.circle_exit_requested()) {  // Kreis zweimal: Tasten-Schritt endet mit dem, was da ist
+        pt_.next();
+        // Derselbe Druck kommt gleich noch als Tastenereignis (der Dienst reicht erst den Messwert, dann die Taste weiter): er gehoert zu diesem
+        // Schritt und darf den Test nicht verlassen (Pruefung 1. Dez. 2026: "zweimal Kreis" warf den Nutzer auf die Startseite)
+        pt_circle_exit_pending_ = true;
+        pt_circle_exit_at_ = now_ms;
+    }
 }
 
 void App::leave_padtest(bool save) {
@@ -1874,6 +1898,10 @@ void App::handle_padtest(Button b) {
     if (st == St::Buttons) {  // jede Taste ist ein Pruefpunkt; erst wenn alle da sind, geht es mit Kreuz weiter (sonst: Kreis zweimal)
         if (pt_.stage_done() && b == Button::Cross) pt_.next();
         return;
+    }
+    if (b == Button::Circle && pt_circle_exit_pending_) {  // der Kreis, der den Tasten-Schritt eben beendet hat?
+        pt_circle_exit_pending_ = false;
+        if (pt_now_ == pt_circle_exit_at_) return;  // ja: seither kam kein neuer Messwert (der Dienst reicht Messwert und Taste im selben Durchlauf weiter)
     }
     if (b == Button::Cross) pt_.next();
     else if (b == Button::Triangle) pt_.skip();
@@ -2297,6 +2325,12 @@ void App::draw_start(Canvas& c) const {
             head = S("start.h_none");
             sub = S("start.check_sub");
             button = S("start.check");
+        } else if (result_.findings.empty() && !hidden_.empty()) {  // nichts Sichtbares, aber ausgeblendete Befunde: nie "Alles in Ordnung" in Gruen
+            icon = Icon::Info;
+            tint = kTintBlue;
+            head = S("start.h_hidden_only");
+            sub = S.fmt("start.last_hidden_only", {{"n", std::to_string(hidden_.size())}});
+            button = S("start.view");
         } else if (result_.findings.empty()) {
             const bool partial = result_.incomplete || untested > 0;  // nicht alles gelesen: nie "in Ordnung" in Gruen
             icon = partial ? Icon::Info : Icon::Ok;
@@ -2336,7 +2370,14 @@ void App::draw_start(Canvas& c) const {
             body().draw(c, tx, ty, l, subcol);
             ty += body().line_height() + 2;
         }
-        if (!sub2.empty()) small().draw(c, tx, ty + 4, elide(small(), sub2, tw), sub2col);
+        if (!sub2.empty()) {
+            const int room = std::clamp((hy + hh - 20 - (ty + 4)) / (small().line_height() + 2), 1, 3);
+            int sy = ty + 4;
+            for (const auto& l : wrap_text(small(), sub2, tw, room)) {
+                small().draw(c, tx, sy, l, sub2col);
+                sy += small().line_height() + 2;
+            }
+        }
 
         // Hauptknopf: der naechste Schritt, mit dem Tastensymbol, das ihn ausloest
         if (sel0) c.glow(bx + bw / 2, by + bh / 2, 260, rgb(60, 140, 255), 60);
@@ -2529,7 +2570,8 @@ void App::draw_findings(Canvas& c) const {
         if (viewing_old_) draw_hints(c, {{PadGlyph::Circle, S("common.back")}});
         else {
             std::vector<std::pair<PadGlyph, std::string>> eh = {{PadGlyph::Cross, S("common.retest")}, {PadGlyph::Square, S("common.report")}};
-            if (!hidden_.empty()) eh.emplace_back(PadGlyph::LeftRight, S("common.hidden_list"));
+            // Links oeffnet den Vergleich, Rechts die ausgeblendeten: gibt es beides, nennt der Hinweis beides (wie in der gefuellten Liste)
+            if (!hidden_.empty()) eh.emplace_back(PadGlyph::LeftRight, S(!result_.resolved.empty() ? "common.compare_hidden" : "common.hidden_list"));
             eh.emplace_back(PadGlyph::Circle, S("common.back"));
             draw_hints(c, eh);
         }
@@ -2728,7 +2770,7 @@ void App::draw_detail(Canvas& c) const {
         }
         if (f->once) line += "  ·  " + S("detail.once");
         if (medic::is_pending(*f)) line += "  ·  " + S.fmt("detail.pending", {{"k", std::to_string(f->seen_runs < 1 ? 1 : f->seen_runs)}, {"n", std::to_string(f->confirm_runs)}});
-        small().draw(c, M + 4, y + 44, line, urg == "high" ? kWarn : kDim);
+        small().draw(c, M + 4, y + 44, elide(small(), line, W - 2 * M - 8), urg == "high" ? kWarn : kDim);
         y += 82;
     }
 
@@ -2834,6 +2876,7 @@ void App::draw_detail(Canvas& c) const {
     if (result_.findings.size() > 1) hints.emplace_back(PadGlyph::Shoulders, S("common.browse"));
     if (!f->fix.empty() && !viewing_old_) hints.emplace_back(PadGlyph::Triangle, S(is_hint_fix(f->fix) ? "common.guide" : "common.repair"));
     if (link >= 0) hints.emplace_back(PadGlyph::Square, S("common.lookup"));
+    if (!viewing_old_ && !detail_from_game_ && (f->once || medic::can_hide(f->severity))) hints.emplace_back(PadGlyph::Options, S(f->once ? "common.done_event" : "common.hide"));
     hints.emplace_back(PadGlyph::Circle, S("common.back"));
     draw_hints(c, hints);
 }
@@ -2991,7 +3034,7 @@ void App::draw_fix_done(Canvas& c) const {
     std::vector<std::pair<PadGlyph, std::string>> hints;
     if (fix) {
         hints.emplace_back(PadGlyph::Cross, S(verify_ == Verify::Fixed || verify_ == Verify::Persists ? "common.to_list" : "common.retest"));
-        hints.emplace_back(PadGlyph::Circle, S("common.home"));
+        hints.emplace_back(PadGlyph::Circle, S(maint_origin_ ? "common.back" : "common.home"));  // aus "Mehr > Reparaturen" fuehrt Kreis dorthin zurueck
     } else {
         hints.emplace_back(PadGlyph::Cross, S("common.back"));
     }
@@ -3090,7 +3133,9 @@ void App::draw_checklist(Canvas& c) const {
         std::string delta;
         Color dcol = kDim;
         if (i + 1 < n) {
-            const int d = e.total - chk_[static_cast<std::size_t>(i + 1)].total;
+            // ohne Ereignis-Hinweise: die erscheinen nur einmal, ihr Wegfall ist kein "weniger" (der Vergleich nennt sie auch nicht als behoben)
+            const auto& prev = chk_[static_cast<std::size_t>(i + 1)];
+            const int d = (e.total - e.events) - (prev.total - prev.events);
             if (d > 0) { delta = S.fmt("checks.delta_more", {{"n", std::to_string(d)}}); dcol = kWarn; }
             else if (d < 0) { delta = S.fmt("checks.delta_less", {{"n", std::to_string(-d)}}); dcol = kOk; }
             else delta = S("checks.delta_same");
