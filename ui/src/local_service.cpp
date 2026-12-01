@@ -223,10 +223,12 @@ bool LocalService::load_check(const std::string& id, medic::StoredCheck& out) {
 }
 
 CheckResult LocalService::run_recheck() {
+    struct Reset {  // auch wenn die Pruefung mit einer Ausnahme endet: der naechste gewoehnliche Check-up uebernimmt nichts
+        bool& flag;
+        ~Reset() { flag = false; }
+    } reset{carry_events_};
     carry_events_ = true;
-    CheckResult r = run_check();
-    carry_events_ = false;
-    return r;
+    return run_check();
 }
 
 void LocalService::commit_events() {
