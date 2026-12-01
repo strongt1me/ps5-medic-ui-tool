@@ -21,6 +21,7 @@ public:
     bool read_file(const std::string& path, std::string& out) const override;
     bool read_range(const std::string& path, std::uint64_t offset, std::size_t len, std::string& out) const override;
     bool file_mode(const std::string& path, std::uint32_t& mode) const override;
+    std::int64_t mtime(const std::string& path) const override;
     // Fixture-Ordner am PC (modes.json): file_mode kennt dann nur die Pfade dieser Tabelle (virtueller Pfad -> Modus), nie die echten Modi des Checkouts.
     void set_mode_table(std::map<std::string, std::uint32_t> table) {
         table_ = std::move(table);

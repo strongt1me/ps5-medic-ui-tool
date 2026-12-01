@@ -21,6 +21,9 @@
 
 #include <nlohmann/json.hpp>
 
+#include <algorithm>
+#include <cstdio>
+#include <ctime>
 #include <filesystem>
 #include <fstream>
 #include <map>
@@ -448,6 +451,121 @@ void unreadable_procs_tests() {
     CHECK(run && run->is_array() && run->empty(), "Prozessliste lesbar und leer: Fakt proc.running ist eine leere Liste");
 }
 
+// Pruefung des ganzen Programms vor 0.6.2 (1. Dez. 2026): Sammler und Speicherung
+void audit_1201_tests() {
+    const RuleSet rules = load_rules_from_file(std::string(MEDIC_SOURCE_DIR) + "/knowledge/rules.json");
+    const auto has_rule = [&](const Facts& f, const char* id) {
+        const auto fnd = evaluate(rules, f);
+        return std::any_of(fnd.begin(), fnd.end(), [&](const Finding& x) { return x.rule_id == id; });
+    };
+    {  // ueberlange Zeilen bringen die regulaeren Ausdruecke nicht zum Absturz (vshlog nach Stromausfall, devtools.log, app.db)
+        Sandbox sb;
+        spit(sb.dir / "system.json", R"({"fw":"12.00","model":"CFI-TEST","now":1796083200})");
+        spit(sb.real("/system_data/priv/vshlog/vshlog.0.txt"), "Sun, 11 Oct 2026 08:19:27 +0000 Boot up (build#1, MAIN_SOC)\nSun, 11 Oct 2026 09:19:27 +0000 " + std::string(300000, 'x') +
+                                                                    "\nSun, 11 Oct 2026 10:19:27 +0000 Shutdown\nSun, 11 Oct 2026 11:19:27 +0000 Boot up (build#1, MAIN_SOC)\n");
+        spit(sb.real("/data/homebrew/PPSA00108-Spiel/readme.txt"), "x");
+        spit(sb.real("/data/devtools/devtools.log"), "attach PPSA00108 pid 11 failed: errno 1\nattach PPSA00108 pid " + std::string(200000, '7') + "\nattach PPSA00108 pid 22 failed: errno 1\n");
+        for (int i = 0; i < 25; ++i) {
+            char name[64];
+            std::snprintf(name, sizeof name, "20261130-10%02d00-PPSA00108-1.json", i);
+            spit(sb.real(std::string("/data/devtools/crashes/") + name), R"({"outcome":"crashed","title_id":"PPSA00108","signal_name":"SIGSEGV","where":"eboot.bin"})");
+        }
+        auto p = make_snapshot_platform(sb.dir.string());
+        const Facts f = collect_all(*p);
+        const json* boots = f.get("boot.boots_total");
+        CHECK(boots && boots->is_number_integer() && boots->get<int>() == 2, "Startverlauf: eine ueberlange Zeile wird uebergangen, kein Absturz");
+        const json* cr = f.get("devtools.crashes");
+        CHECK(cr && cr->is_array() && cr->size() == 20 && (*cr)[0]["file"] == "20261130-102400-PPSA00108-1.json" && (*cr)[19]["file"] == "20261130-100500-PPSA00108-1.json",
+              "DevTools: bei mehr als 20 Abstuerzen zaehlen die juengsten (neueste zuerst)");
+        const json* at = f.get("devtools.attach_failed");
+        CHECK(at && at->is_array() && at->size() == 1 && (*at)[0]["line"].get<std::string>().find("pid 22 ") != std::string::npos,
+              "DevTools: je Titel die juengste Zeile, ueberlange Zeile ohne Absturz");
+    }
+    {  // Kraken: Zeitpunkt im Beleg (ein zweiter Absturz am selben Tag ist ein neues Ereignis), juengste zuerst
+        Sandbox sb;
+        spit(sb.dir / "system.json", R"({"fw":"12.00","model":"CFI-TEST","now":1796083200})");
+        spit(sb.real("/data/krakenmount/crashes.json"),
+             R"({"PPSA00071":{"at":1795990000,"process":"eboot.bin","folder":"PPSA00071_1","status":"killed by signal 11"},"PPSA00072":{"at":1796000000,"process":"eboot.bin","folder":"x","status":"killed by signal 9"}})");
+        auto p = make_snapshot_platform(sb.dir.string());
+        const Facts f = collect_all(*p);
+        const json* c = f.get("kraken.crashes");
+        CHECK(c && c->is_array() && c->size() == 2 && (*c)[0]["desc"] == "PPSA00072: killed by signal 9 (2026-11-30T00:53:20Z)" && (*c)[1]["titleid"] == "PPSA00071",
+              "Kraken-Abstuerze: Zeitpunkt im Beleg, juengste zuerst");
+    }
+    {  // Download-Auftrag eines installierten Titels mit anderer Kennung als PPSA/CUSA zaehlt nicht; eine leere autokstuff-Datei ist ungueltig
+        Sandbox sb;
+        spit(sb.dir / "system.json", R"({"fw":"12.00","model":"CFI-TEST","now":1796083200})");
+        spit(sb.real("/user/app/PPSA00001/x"), "x");
+        spit(sb.real("/user/app/LAPY20001/x"), "x");
+        spit(sb.real("/user/bgft/task/00000011/d0.pdb"), "x /mnt/usb0/a.pkg LAPY20001 01.00");
+        spit(sb.real("/user/bgft/task/00000012/d0.pdb"), "x /mnt/usb0/b.pkg ABCD12345 01.00");
+        spit(sb.real("/data/autokstuff/PPSA00001"), "");
+        spit(sb.real("/data/autokstuff/PPSA00002"), "30");
+        auto p = make_snapshot_platform(sb.dir.string());
+        const Facts f = collect_all(*p);
+        const json* t = f.get("content.download_tasks");
+        CHECK(t && t->is_array() && t->size() == 1 && (*t)[0]["name"] == "00000012", "Download-Auftrag: ein installiertes Homebrew-Paket (andere Kennung) zaehlt nicht als offen");
+        const json* d = f.get("games.autokstuff_invalid");
+        CHECK(d && d->is_array() && d->size() == 1 && (*d)[0]["titleid"] == "PPSA00001", "autokstuff: eine leere Datei ist keine gueltige Wartezeit");
+    }
+    {  // kstuff-a53: ein Protokoll von einem frueheren Start der Konsole sagt nichts ueber jetzt
+        const std::string ready = "[0.0] start: 0 ms\n[0.9] A53/PPR total: 800 ms\n[1.0] A53/PPR and loader: 950 ms\n[2.0] total to kstuff ready: 2000 ms\n";
+        const std::string failed = "[0.0] start: 0 ms\n[0.9] A53/PPR total: 800 ms\n";
+        const long long later = static_cast<long long>(std::time(nullptr)) + 86400;  // Start der Konsole nach dem Schreiben der Datei
+        for (const bool stale : {false, true}) {
+            Sandbox a, b;
+            const std::string sys = std::string(R"({"fw":"12.00","model":"CFI-TEST","boot":)") + (stale ? std::to_string(later) : std::string("1000")) + "}";
+            spit(a.dir / "system.json", sys);
+            spit(a.dir / "procs.json", R"(["kstuff","shadowmountplus"])");
+            spit(a.real("/data/kstuff-startup.log"), ready);
+            auto pa = make_snapshot_platform(a.dir.string());
+            const Facts fa = collect_all(*pa);  // die Fakten muessen leben, solange der Zeiger gebraucht wird
+            const json* act = fa.get("kstuff.a53_active");
+            CHECK(stale ? act == nullptr : (act && act->is_boolean() && act->get<bool>()), std::string("kstuff-a53 aktiv: ") + (stale ? "altes Protokoll zaehlt nicht" : "Protokoll dieses Starts zaehlt"));
+            spit(b.dir / "system.json", sys);
+            spit(b.dir / "procs.json", R"(["shadowmountplus"])");
+            spit(b.real("/data/kstuff-startup.log"), failed);
+            auto pb = make_snapshot_platform(b.dir.string());
+            CHECK(has_rule(collect_all(*pb), "kstuff.a53_ppr_failed") == !stale, std::string("kstuff-a53 gescheitert: ") + (stale ? "altes Protokoll loest nichts aus" : "Protokoll dieses Starts loest aus"));
+        }
+    }
+    {  // fast volles /data: der Anteil 0,00006 % wurde als "5.5e-05" mit 5 verglichen und die Warnung blieb aus
+        Sandbox sb;
+        spit(sb.dir / "system.json", R"({"fw":"12.00","model":"CFI-TEST","storage":[{"mount":"/data","total":900000000000,"free":500000}]})");
+        auto p = make_snapshot_platform(sb.dir.string());
+        const Facts f = collect_all(*p);
+        CHECK(has_rule(f, "storage.low_space_data"), "Speicher: fast volles /data wird gemeldet (Kommazahl ohne Exponent)");
+        const auto fnd = evaluate(rules, f);
+        for (const auto& x : fnd)
+            if (x.rule_id == "storage.low_space_data")
+                for (const auto& e : x.evidence) CHECK(e.find("e-0") == std::string::npos && e.find("e+") == std::string::npos, "Beleg ohne Exponentenschreibweise: " + e);
+    }
+    {  // Uhr zurueckgestellt: neue Check-ups sortieren als die aeltesten; keiner davon darf den vorigen loeschen
+        Sandbox sb;
+        auto p = make_snapshot_platform(sb.dir.string(), true);
+        for (std::size_t i = 0; i < kChecksKeepAuto; ++i) {
+            StoredCheck c;
+            char ts[32];
+            std::snprintf(ts, sizeof ts, "20261201T10%04dZ", static_cast<int>(i));
+            c.ts = ts;
+            save_check(*p, c);
+        }
+        for (const char* ts : {"20260601T100000Z", "20260601T100100Z", "20260601T100200Z"}) {
+            StoredCheck c;
+            c.ts = ts;
+            save_check(*p, c);
+        }
+        const auto list = list_checks(p->fs());
+        int old = 0;
+        for (const auto& c : list) old += c.ts.compare(0, 8, "20260601") == 0 ? 1 : 0;
+        CHECK(old == 3 && list.size() == kChecksKeepAuto + 3, "Check-ups: bei zurueckgestellter Uhr bleibt jeder neue Check-up erhalten");
+        StoredCheck c;
+        c.ts = "20261202T100000Z";
+        save_check(*p, c);
+        CHECK(list_checks(p->fs()).size() == kChecksKeepAuto, "Check-ups: der naechste Check-up mit richtiger Uhr raeumt wieder auf");
+    }
+}
+
 }  // namespace
 
 void review4_tests() {
@@ -464,4 +582,5 @@ void review4_tests() {
     text_policy_tests2();
     core_message_tests();
     i18n_parity_tests();
+    audit_1201_tests();
 }

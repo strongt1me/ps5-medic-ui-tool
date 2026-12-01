@@ -206,6 +206,12 @@ struct SockCtx {
 int sock_read(void* c, unsigned char* buf, std::size_t len) {
     auto* s = static_cast<SockCtx*>(c);
     for (;;) {
+        // Die Frist gilt auch, solange Daten anliegen: poll() mit Wartezeit 0 meldet dann weiter "bereit", und ein Server, der ohne Pause sendet
+        // (lange Zertifikatskette, winzige Chunks), hielt den Abruf weit ueber die Frist hinaus fest (Pruefung 1. Dez. 2026).
+        if (Clock::now() >= s->deadline) {
+            s->timeout = true;
+            return -1;
+        }
         const int w = wait_fd(s->fd, POLLIN, s->deadline);
         if (w == 0) {
             s->timeout = true;
@@ -232,6 +238,10 @@ int sock_read(void* c, unsigned char* buf, std::size_t len) {
 int sock_write(void* c, const unsigned char* buf, std::size_t len) {
     auto* s = static_cast<SockCtx*>(c);
     for (;;) {
+        if (Clock::now() >= s->deadline) {
+            s->timeout = true;
+            return -1;
+        }
         const int w = wait_fd(s->fd, POLLOUT, s->deadline);
         if (w == 0) {
             s->timeout = true;
@@ -387,8 +397,14 @@ public:
         std::size_t head_end = std::string::npos;
         long content_length = -1;
         bool chunked = false;
+        int tail_tries = 0;  // Versuche, den Koerper am Schluss-Chunk als vollstaendig zu erkennen
         char buf[8192];
         for (;;) {
+            if (Clock::now() >= sock.deadline) {  // auch wenn BearSSL noch gepufferte Daten liefert
+                sock.timeout = true;
+                fail_io();
+                return r;
+            }
             int n;
             if (tls) {
                 n = br_sslio_read(&tls->ioc, buf, sizeof buf);
@@ -438,7 +454,9 @@ public:
             if (chunked) {
                 const std::size_t bs = head_end + 4;  // Beginn des Koerpers
                 const bool tail = raw.size() >= bs + 5 && raw.compare(raw.size() - 5, 5, "0\r\n\r\n") == 0 && (raw.size() == bs + 5 || raw.compare(raw.size() - 7, 2, "\r\n") == 0);
-                if (tail) {  // Schluss-Chunk gesehen: ist der Koerper vollstaendig, muss man nicht auf das Verbindungsende warten
+                // Hoechstens einige Male: jeder Versuch kopiert den ganzen Koerper, und ein Server, der "0\r\n\r\n" immer wieder als Daten schickt,
+                // erzwang sonst quadratischen Aufwand. Danach entscheidet das Verbindungsende (oder die Frist).
+                if (tail && ++tail_tries <= 16) {  // Schluss-Chunk gesehen: ist der Koerper vollstaendig, muss man nicht auf das Verbindungsende warten
                     std::string tmp;
                     bool tl = false;
                     if (dechunk(raw.substr(bs), max_body, tmp, tl)) break;

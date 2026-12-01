@@ -546,6 +546,12 @@ void export_tests() {
         CHECK(findings_summary(evaluate(rules(), f1)) == findings_summary(evaluate(rules(), f2)), "Export " + name + ": Befunde nach Round-Trip gleich");
         for (auto& finding : evaluate(rules(), f2))
             CHECK(finding.rule_id != kLiveOnlyRule, "Export " + name + ": aus dem Export entsteht kein Befund " + kLiveOnlyRule);
+        {
+            std::set<std::string> before;
+            for (auto& finding : evaluate(rules(), f1)) before.insert(finding.rule_id);
+            for (auto& finding : evaluate(rules(), f2))
+                CHECK(before.count(finding.rule_id) != 0, "Export " + name + ": kein Befund entsteht erst durch den Export (" + finding.rule_id + ")");
+        }
         std::error_code ec;
         fs::remove_all(out, ec);
     }
@@ -557,6 +563,29 @@ void export_tests() {
         auto before = tree(tmp.dir);
         CHECK(!export_snapshot(*p, f, tmp.dir.string(), "20261108T150001Z").ok, "Export: nicht-leeres Ziel abgelehnt");
         CHECK(tree(tmp.dir) == before, "Export: vorhandener Ordner unveraendert");
+    }
+    {  // Der Export schreibt nie ausserhalb seines Zielordners (Pruefung 1. Dez. 2026: Scanpfad "//data/homebrew" traf die echten Dateien)
+        std::string t;
+        const fs::path d = fs::temp_directory_path() / "medic-export-ziel";
+        CHECK(export_target_path(d.string(), "//data/homebrew/a", t) && fs::path(t) == d / "fs/data/homebrew/a" && export_target_path(d.string(), "/data//x/", t) &&
+                  fs::path(t) == d / "fs/data/x",
+              "Export: doppelte Schraegstriche bleiben im Zielordner");
+        CHECK(!export_target_path(d.string(), "/data/../../etc/passwd", t) && !export_target_path(d.string(), "data/x", t) && !export_target_path(d.string(), "", t),
+              "Export: '..' und Pfade ohne fuehrenden Schraegstrich werden abgelehnt");
+        TempCopy tmp("b9_neg");
+        std::ofstream(tmp.dir / "fs/data/shadowmount/config.ini") << "[scan]" << '\n' << "path=//data//homebrew/" << '\n';
+        const std::string before = slurp(tmp.dir / "fs/data/homebrew/GameA/sce_sys/param.json");
+        auto p = make_snapshot_platform(tmp.dir.string());
+        const Facts f = collect_all(*p);
+        const auto fnd = evaluate(rules(), f);
+        CHECK(std::none_of(fnd.begin(), fnd.end(), [](const Finding& x) { return x.rule_id == "smp.custom_scanpath_hides_defaults"; }),
+              "Scanpfad mit doppelten Schraegstrichen ist derselbe Ordner (kein Fehlalarm)");
+        const fs::path out = tmp.dir.parent_path() / (tmp.dir.filename().string() + "-out");
+        const ExportResult er = export_snapshot(*p, f, out.string(), "20261201T100000Z");
+        CHECK(er.ok && fs::exists(out / "fs/data/homebrew/GameA/sce_sys/param.json") && slurp(tmp.dir / "fs/data/homebrew/GameA/sce_sys/param.json") == before,
+              "Export mit solchem Scanpfad: Spiegel im Zielordner, Quelle unveraendert");
+        std::error_code ec;
+        fs::remove_all(out, ec);
     }
     // Spielinhalte werden nicht exportiert: nur sce_sys/param.json
     {

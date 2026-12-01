@@ -34,6 +34,12 @@ public:
         (void)mode;
         return false;
     }
+    // Aenderungszeit einer Datei in Unix-Sekunden; 0 = unbekannt. Nur fuer den Vergleich mit dem Start der Konsole (boot_epoch): stammt ein Protokoll
+    // ohne eigene Zeitangaben von diesem Start oder von einem frueheren?
+    virtual std::int64_t mtime(const std::string& path) const {
+        (void)path;
+        return 0;
+    }
 };
 
 // Schreibzugriff. Wird ausschliesslich von der FixEngine benutzt (Pfad-Whitelist, Backup, Journal).

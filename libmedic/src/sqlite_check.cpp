@@ -9,6 +9,7 @@
 #include "sqlite3/sqlite3.h"
 
 #include <cstdint>
+#include <algorithm>
 #include <cstring>
 #include <ctime>
 
@@ -206,7 +207,9 @@ SqliteRows sqlite_select_text(const std::string& image, const std::string& wal, 
             std::vector<std::string> row;
             for (int c = 0; c < columns; ++c) {
                 const unsigned char* t = sqlite3_column_text(st, c);
-                row.push_back(t ? reinterpret_cast<const char*>(t) : "");
+                // Laenge begrenzen: die Aufrufer erwarten Kennungen und Pfade; ein Megabyte-Text gehoert in keinen regulaeren Ausdruck
+                const int bytes = t ? std::min(sqlite3_column_bytes(st, c), 4096) : 0;
+                row.push_back(t ? std::string(reinterpret_cast<const char*>(t), static_cast<std::size_t>(bytes)) : std::string());
             }
             r.rows.push_back(std::move(row));
         }

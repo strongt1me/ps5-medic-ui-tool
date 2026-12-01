@@ -365,6 +365,7 @@ bool serve(int client, medic::Platform& platform, const std::shared_ptr<medic::I
             const ssize_t n = recv(client, buf, sizeof buf, MSG_DONTWAIT);
             if (n > 0) {
                 rx.insert(rx.end(), buf, buf + n);
+                if (rx.size() > (64u << 10)) break;  // erst auswerten: ein lokaler Sender, der schneller schreibt als gelesen wird, liesse den Puffer sonst ohne Grenze wachsen
                 continue;
             }
             if (n == 0) {

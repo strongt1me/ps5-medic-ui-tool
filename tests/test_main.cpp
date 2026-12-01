@@ -427,7 +427,14 @@ static void new_fact_tests() {
                 if (e["code"] == "WV-100002-0") wv = e["count"].get<long>();
             }
         CHECK(ce == 3 && wv == 6 && num(pos, "errors.total") == 9, "Fehlerverlauf: Paare gezaehlt (auch mit BOM am Dateianfang)");
-        CHECK(pr && (*pr)[0]["label"].get<std::string>().rfind("CE-100001-1 - PPSA77401 - 3x, 2026-11-07T", 0) == 0, "Fehlerverlauf: Beschriftung mit Code, Titel, Anzahl und letztem Zeitpunkt");
+        bool label_ok = false, newest_first = true;
+        if (pr)
+            for (std::size_t i = 0; i < pr->size(); ++i) {
+                if ((*pr)[i]["label"].get<std::string>().rfind("CE-100001-1 - PPSA77401 - 3x, 2026-11-07T", 0) == 0) label_ok = true;
+                if (i > 0 && (*pr)[i]["last_epoch"].get<std::int64_t>() > (*pr)[i - 1]["last_epoch"].get<std::int64_t>()) newest_first = false;
+            }
+        CHECK(label_ok, "Fehlerverlauf: Beschriftung mit Code, Titel, Anzahl und letztem Zeitpunkt");
+        CHECK(newest_first, "Fehlerverlauf: juengste Paare zuerst");
         CHECK(facts_of("a3_neg").get("errors.total") == nullptr, "Fehlerverlauf: ohne Ordner fehlt der Fakt (nicht geprueft), keine Summe 0");
     }
     {  // Datenbanken (SQLite): Kopf, Groesse, Journal
@@ -546,6 +553,9 @@ static void new_fact_tests() {
               "Messwerte: kein Array, kein Objekt, doppelte ID, ungueltige ID, [] im Pfad, fehlender Text oder Fakt -> Fehler");
         CHECK(!throws("", "\"confirm_runs\":2") && throws("", "\"confirm_runs\":0") && throws("", "\"confirm_runs\":11") && throws("", "\"confirm_runs\":\"2\""), "confirm_runs: 1 bis 10, sonst Fehler");
         CHECK(!throws("", "\"once\":true") && !throws("", "\"once\":false") && throws("", "\"once\":\"ja\"") && throws("", "\"once\":1"), "once: nur true oder false");
+        CHECK(throws("", "\"once\":true,\"fix\":\"smp_set_key\"") && throws("", "\"once\":true,\"confirm_runs\":2") && !throws("", "\"once\":false,\"confirm_runs\":2") &&
+                  !throws("", "\"once\":true,\"confirm_runs\":1"),
+              "once: nicht zusammen mit fix oder confirm_runs ueber 1");
         const auto rules = medic::load_rules_from_file(std::string(MEDIC_SOURCE_DIR) + "/knowledge/rules.json");
         CHECK(rules.metrics.size() == 5 && rules.metrics[0].id == "cpu_temp", "Messwerte: fuenf Messwerte aus der Regeldatei");
         const auto hot = medic::evaluate_metrics(rules, facts_of("sys_pos_temp"));

@@ -72,10 +72,29 @@ CheckResult LocalService::run_check() {
     r.model = p_.sys().model();
     r.rules_version = rules_.db_version;
     r.findings = medic::evaluate(rules_, facts_);
-    {  // Ereignis-Hinweise (once) nur einmal: was schon gezeigt wurde, faellt weg; ohne Schreibzugriff bleibt alles sichtbar (nichts wird gemerkt)
-        if (p_.fs_rw()) {
-            medic::SeenMap seen = medic::load_seen(p_.fs());
-            if (medic::apply_once(r.findings, seen)) medic::save_seen(p_, seen);
+    report_findings_ = r.findings;  // Bericht und Support-Paket zeigen immer alles, auch Ereignisse, die die Befundliste schon einmal gezeigt hat
+    pending_seen_set_ = false;
+    if (p_.fs_rw()) {  // Ereignis-Hinweise (once) nur einmal; ohne Schreibzugriff bleibt alles sichtbar (nichts wird gemerkt)
+        medic::SeenMap seen = medic::load_seen(p_.fs());
+        if (medic::apply_once(r.findings, seen)) {  // gemerkt wird erst, wenn die UI den Check-up zeigt (commit_events)
+            pending_seen_ = std::move(seen);
+            pending_seen_set_ = true;
+        }
+        if (carry_events_) {  // nach einer Reparatur: was eben noch in der Liste stand, bleibt stehen
+            for (const auto& old : last_findings_) {
+                if (!old.once) continue;
+                const auto it = std::find_if(r.findings.begin(), r.findings.end(), [&](const medic::Finding& f) { return f.rule_id == old.rule_id; });
+                if (it == r.findings.end()) {
+                    r.findings.push_back(old);
+                } else {  // in der Zwischenzeit kam etwas dazu: die neuen Eintraege vor die schon gezeigten
+                    for (const auto& e : old.evidence)
+                        if (it->evidence.size() < 20 && std::find(it->evidence.begin(), it->evidence.end(), e) == it->evidence.end()) it->evidence.push_back(e);
+                }
+            }
+            std::stable_sort(r.findings.begin(), r.findings.end(), [](const medic::Finding& a, const medic::Finding& b) {
+                if (a.severity != b.severity) return a.severity < b.severity;
+                return a.rule_id < b.rule_id;
+            });
         }
     }
     r.coverage = medic::evaluate_coverage(rules_, facts_);
@@ -147,6 +166,14 @@ CheckResult LocalService::run_check() {
     r.ts = now;
     last_run_ts_ = now;
     last_findings_ = r.findings;
+    // Verlaufsangaben (neu / seit wann) in die Liste fuer den Bericht uebernehmen; ein schon frueher gezeigtes Ereignis traegt dort keine
+    for (auto& f : report_findings_) {
+        const auto it = std::find_if(r.findings.begin(), r.findings.end(), [&](const medic::Finding& x) { return x.rule_id == f.rule_id; });
+        if (it == r.findings.end()) continue;
+        f.status = it->status;
+        f.first_seen = it->first_seen;
+        f.seen_runs = it->seen_runs;
+    }
     last_resolved_ = r.resolved;
     last_metrics_ = r.metrics;
     return r;
@@ -159,7 +186,7 @@ std::vector<medic::GameInfo> LocalService::games() {
     const auto ignored = medic::load_ignored(p_.fs());
     std::vector<medic::Finding> visible;
     for (const auto& f : last_findings_)
-        if (!medic::is_hidden(f.rule_id, f.severity, ignored)) visible.push_back(f);
+        if (f.once || !medic::is_hidden(f.rule_id, f.severity, ignored)) visible.push_back(f);  // wie App::refilter: Ereignis-Hinweise sind nie ausgeblendet
     return medic::collect_game_infos(facts_, visible);
 }
 
@@ -182,7 +209,31 @@ std::vector<medic::TxnInfo> LocalService::history() { return medic::history(p_);
 
 std::vector<medic::CheckSummary> LocalService::checks() { return medic::list_checks(p_.fs()); }
 
-bool LocalService::load_check(const std::string& id, medic::StoredCheck& out) { return medic::load_check(p_.fs(), id, out); }
+bool LocalService::load_check(const std::string& id, medic::StoredCheck& out) {
+    if (!medic::load_check(p_.fs(), id, out)) return false;
+    // Check-ups aus 0.6.1 und frueher kennen "once" nicht: nach den heutigen Regeln nachtragen, sonst zaehlte ein Ereignis im Vergleich als behoben
+    for (auto& f : out.findings)
+        if (!f.once)
+            for (const auto& rule : rules_.rules)
+                if (rule.id == f.rule_id) {
+                    f.once = rule.once;
+                    break;
+                }
+    return true;
+}
+
+CheckResult LocalService::run_recheck() {
+    carry_events_ = true;
+    CheckResult r = run_check();
+    carry_events_ = false;
+    return r;
+}
+
+void LocalService::commit_events() {
+    if (!pending_seen_set_) return;
+    pending_seen_set_ = false;
+    medic::save_seen(p_, pending_seen_);  // scheitert das Schreiben, erscheinen die Hinweise beim naechsten Check-up noch einmal
+}
 
 bool LocalService::delete_check(const std::string& id) { return medic::delete_check(p_, id); }
 
@@ -506,7 +557,7 @@ SupportResult LocalService::make_support() {
         r.error = "no_write";
         return r;
     }
-    medic::ReportInput in = medic::make_report_input(p_, facts_, rules_, last_findings_, ts);
+    medic::ReportInput in = medic::make_report_input(p_, facts_, rules_, report_findings_, ts);
     in.resolved = last_resolved_;
     in.prev_ts = prev_run_ts_;
     in.metrics = last_metrics_;
@@ -555,7 +606,7 @@ SupportResult LocalService::make_support() {
 ReportResult LocalService::make_report(medic::ReportLang lang) {
     ReportResult r;
     const std::string ts = clock_();
-    medic::ReportInput in = medic::make_report_input(p_, facts_, rules_, last_findings_, ts);
+    medic::ReportInput in = medic::make_report_input(p_, facts_, rules_, report_findings_, ts);
     in.resolved = last_resolved_;
     in.prev_ts = prev_run_ts_;
     in.metrics = last_metrics_;

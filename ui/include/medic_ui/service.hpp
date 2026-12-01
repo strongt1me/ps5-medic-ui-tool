@@ -14,6 +14,7 @@
 #include "medic/rule_update.hpp"
 #include "medic/history.hpp"
 #include "medic/ignore.hpp"
+#include "medic/once.hpp"
 #include "medic/rules.hpp"
 #include "medic/selftest.hpp"
 #include "medic/settings.hpp"
@@ -81,6 +82,11 @@ class IMedicService {
 public:
     virtual ~IMedicService() = default;
     virtual CheckResult run_check() = 0;
+    // Erneute Pruefung nach einer Reparatur: Ereignis-Hinweise (once), die der Check-up davor gezeigt hat und die nicht als erledigt markiert sind,
+    // bleiben stehen (sonst waeren sie nach der ersten Reparatur ungelesen weg).
+    virtual CheckResult run_recheck() { return run_check(); }
+    // Der Check-up ist angezeigt: erst jetzt gelten seine Ereignis-Hinweise als gesehen (once.hpp).
+    virtual void commit_events() {}
     // Fortschritt eines laufenden run_check (0 bis 1), zwischen den Pruefbereichen gerufen; leer = keiner.
     virtual void set_progress(std::function<void(double)> /*cb*/) {}
     virtual medic::FixPlan plan_fix(const medic::Finding& f) = 0;
@@ -203,6 +209,8 @@ class LocalService : public IMedicService {
 public:
     LocalService(medic::Platform& platform, medic::RuleSet rules, std::function<std::string()> clock = nullptr);
     CheckResult run_check() override;
+    CheckResult run_recheck() override;
+    void commit_events() override;
     void set_progress(std::function<void(double)> cb) override { progress_ = std::move(cb); }
     medic::FixPlan plan_fix(const medic::Finding& f) override;
     medic::ApplyResult apply_fix(const medic::FixPlan& plan) override;
@@ -258,6 +266,10 @@ private:
     std::string reported_error_;  // fuer den Bericht vermerkter Fehlercode
     medic::Facts facts_;
     std::vector<medic::Finding> last_findings_;
+    std::vector<medic::Finding> report_findings_;  // alle Befunde des letzten Check-ups, auch schon gezeigte Ereignisse: fuer Bericht und Support-Paket
+    medic::SeenMap pending_seen_;                  // Merkliste nach dem letzten Check-up, geschrieben erst mit commit_events()
+    bool pending_seen_set_ = false;
+    bool carry_events_ = false;                    // run_recheck(): gezeigte Ereignis-Hinweise uebernehmen
     std::vector<std::string> last_resolved_;
     std::string prev_run_ts_;  // Zeit der Pruefung vor der letzten (Verlauf); Grundlage fuer "behoben durch Reparatur"
     std::string last_run_ts_;  // Zeit der letzten Pruefung dieser Sitzung (fuer den Vergleich im Support-Paket)

@@ -307,7 +307,7 @@
    "confidence_reason": "L'assenza del file viene letta. Che Dump Forge la scriva sempre è scritto nella sua documentazione; che un gioco non si avvii senza di essa non è stato osservato."
   },
   "game.ng_save_risk": {
-   "text": "Nel gioco c'è una versione di ampr-emu-ng (0.3.5 o 0.4.0, release) per la quale gli utenti segnalano problemi di salvataggio, e la console ha già registrato CE-108255-1 o CE-107112-2 per questo gioco. Ciò è compatibile con un errore durante il salvataggio, il caricamento o l'uscita. Secondo le note di rilascio, ampr-emu-ng 0.4.1 lo risolve (issue 60, 63, 64). Metti ampr-emu-ng 0.4.1 o più recente in fakelib/libSceAmpr.sprx oppure avvia il gioco non impacchettato. Il nesso non è dimostrato. Anche le versioni da 0.4.1 a 0.5.0 avevano ancora errori di salvataggio (la 0.5.0 ha corretto i giochi con backport a FW 4.xx, la 0.5.1 errori in modalità pkg).",
+   "text": "Nel gioco c'è una versione di ampr-emu-ng da 0.3.5 a 0.5.0 (release); con queste versioni gli utenti segnalano problemi di salvataggio, e la console ha già registrato CE-108255-1 o CE-107112-2 per questo gioco. Ciò è compatibile con un errore durante il salvataggio, il caricamento o l'uscita. Le correzioni sono arrivate per gradi: 0.4.1 (issue 60, 63, 64), 0.5.0 (giochi con backport a FW 4.xx) e 0.5.1 (errori in modalità pkg). Metti ampr-emu-ng 0.5.1 o più recente in fakelib/libSceAmpr.sprx oppure avvia il gioco non impacchettato. Il nesso non è dimostrato.",
    "confidence_reason": "La versione viene letta dalla libreria. Che queste versioni causino problemi nel salvataggio si basa su rapporti nel progetto ampr-emu-ng (issue 60, 63, 64) e non è stato riprodotto su questa console."
   },
   "game.pack_incomplete": {

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "db_version": "2026.11.70",
+  "db_version": "2026.11.71",
   "metrics": [
     {
       "id": "cpu_temp",
@@ -1041,6 +1041,7 @@
     },
     {
       "id": "smp.image_sector_autotune",
+      "once": true,
       "severity": "info",
       "when": {
         "any": [
@@ -1944,6 +1945,7 @@
     },
     {
       "id": "smp.usb_game_closed_on_rest",
+      "once": true,
       "severity": "info",
       "when": {
         "all": [
@@ -2706,6 +2708,26 @@
               "fact": "proc.running",
               "contains": "backpork"
             }
+          },
+          {
+            "not": {
+              "fact": "kstuff.a53_active",
+              "eq": true
+            }
+          },
+          {
+            "not": {
+              "all": [
+                {
+                  "fact": "proc.running",
+                  "contains": "autokstuff"
+                },
+                {
+                  "fact": "autokstuff.backport_off",
+                  "eq": false
+                }
+              ]
+            }
           }
         ]
       },
@@ -2886,8 +2908,8 @@
         ]
       },
       "text": {
-        "de": "Im Spiel liegt eine ampr-emu-ng-Fassung (0.3.5 oder 0.4.0, Release), bei der Nutzer Probleme beim Speichern melden, und die Konsole hat für dieses Spiel schon CE-108255-1 oder CE-107112-2 verzeichnet. Das passt zu einem Fehler beim Speichern, Laden oder Beenden. Laut den Release-Notizen behebt ampr-emu-ng 0.4.1 das (Issues 60, 63, 64). Lege ampr-emu-ng 0.4.1 oder neuer als fakelib/libSceAmpr.sprx ab oder starte das Spiel entpackt. Der Zusammenhang ist nicht bewiesen. Auch 0.4.1 bis 0.5.0 hatten noch Speicherfehler (0.5.0 behob zurückportierte FW-4.xx-Spiele, 0.5.1 Fehler im pkg-Modus).",
-        "en": "The game contains an ampr-emu-ng build (0.3.5 or 0.4.0, release) for which users report problems when saving, and the console has already recorded CE-108255-1 or CE-107112-2 for this game. That fits an error when saving, loading or quitting. According to the release notes, ampr-emu-ng 0.4.1 fixes it (issues 60, 63, 64). Put ampr-emu-ng 0.4.1 or newer at fakelib/libSceAmpr.sprx or start the game unpacked. The connection is not proven. 0.4.1 to 0.5.0 still had save bugs as well (0.5.0 fixed games backported to FW 4.xx, 0.5.1 bugs in pkg mode)."
+        "de": "Im Spiel liegt eine ampr-emu-ng-Fassung von 0.3.5 bis 0.5.0 (Release); bei diesen Fassungen melden Nutzer Probleme beim Speichern, und die Konsole hat für dieses Spiel schon CE-108255-1 oder CE-107112-2 verzeichnet. Das passt zu einem Fehler beim Speichern, Laden oder Beenden. Behoben wurde das in Schritten: 0.4.1 (Issues 60, 63, 64), 0.5.0 (zurückportierte FW-4.xx-Spiele) und 0.5.1 (Fehler im pkg-Modus). Lege ampr-emu-ng 0.5.1 oder neuer als fakelib/libSceAmpr.sprx ab oder starte das Spiel entpackt. Der Zusammenhang ist nicht bewiesen.",
+        "en": "The game contains an ampr-emu-ng build from 0.3.5 to 0.5.0 (release); users report problems when saving with these builds, and the console has already recorded CE-108255-1 or CE-107112-2 for this game. That fits an error when saving, loading or quitting. It was fixed in steps: 0.4.1 (issues 60, 63, 64), 0.5.0 (games backported to FW 4.xx) and 0.5.1 (bugs in pkg mode). Put ampr-emu-ng 0.5.1 or newer at fakelib/libSceAmpr.sprx or start the game unpacked. The connection is not proven."
       },
       "evidence": "games.runtime[].path",
       "fix": null,
@@ -3548,7 +3570,7 @@
       },
       "evidence": "update.pup_files[].path",
       "fix": "block_update_file",
-      "source": "https://www.playstation.com/en-us/support/hardware/update-playstation-system-software-safe-mode/",
+      "source": "https://github.com/strongt1me/ps5-medic-ui-tool/blob/main/docs/RESEARCH_2026-11.md",
       "verified": "doc"
     },
     {
@@ -3610,6 +3632,7 @@
     },
     {
       "id": "kraken.kstuff_missing",
+      "once": true,
       "severity": "warning",
       "when": {
         "all": [
@@ -3638,6 +3661,7 @@
     },
     {
       "id": "kraken.launch_failed",
+      "once": true,
       "severity": "warning",
       "when": {
         "all": [
@@ -4490,6 +4514,7 @@
     },
     {
       "id": "devtools.attach_failed",
+      "once": true,
       "severity": "info",
       "when": {
         "all": [

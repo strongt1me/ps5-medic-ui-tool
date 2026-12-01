@@ -169,7 +169,11 @@ bool save_check(Platform& p, const StoredCheck& c, std::string* id) {
     }
     if (!rw->write_file(std::string(kChecksDir) + "/" + name + ".json", dump_safe(to_json(c), 1) + "\n")) return false;
     if (id) *id = name;
-    delete_checks_except_newest(p, kChecksKeepAuto, name);  // Verlauf begrenzen (Marc, 28. Nov. 2026); scheitert das, bleibt der Check-up trotzdem gespeichert
+    // Verlauf begrenzen (Marc, 28. Nov. 2026); scheitert das, bleibt der Check-up trotzdem gespeichert. Nur wenn der neue auch dem Namen nach der
+    // juengste ist: nach einer zurueckgestellten Uhr sortieren die neuen Dateien als die aeltesten, und jeder Check-up haette den vorigen
+    // geloescht (Pruefung 1. Dez. 2026). Solange die Uhr zurueck steht, wird nicht aufgeraeumt; danach raeumt der naechste normale Check-up auf.
+    const auto ids = all_check_ids(p.fs());
+    if (!ids.empty() && ids.front() == name) delete_checks_except_newest(p, kChecksKeepAuto, name);
     return true;
 }
 

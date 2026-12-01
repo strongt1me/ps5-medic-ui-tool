@@ -49,6 +49,16 @@ std::string extension_of(const std::string& name) {
     return pos == std::string::npos || pos == 0 ? std::string() : lower(name.substr(pos));
 }
 
+// Scanpfad aus der config.ini bereinigen: mehrere Schraegstriche hintereinander sind einer, der am Ende faellt weg ("/" bleibt).
+std::string clean_scanpath(const std::string& raw) {
+    std::string out;
+    out.reserve(raw.size());
+    for (const char c : raw)
+        if (c != '/' || out.empty() || out.back() != '/') out += c;
+    while (out.size() > 1 && out.back() == '/') out.pop_back();
+    return out;
+}
+
 bool starts_with_dir(const std::string& path, std::string dir) {
     while (dir.size() > 1 && dir.back() == '/') dir.pop_back();  // "/data/homebrew/" im Scanpfad ist derselbe Ordner wie "/data/homebrew"
     return path == dir || (path.size() > dir.size() && path.compare(0, dir.size(), dir) == 0 && path[dir.size()] == '/');
@@ -165,7 +175,7 @@ Config parse_ini(const std::string& text) {
         c.lines.push_back({line_no, section, key, val});
         // Eine v2-Datei kennt "scanpath=" nicht mehr (SM+ ignoriert die Zeile, Antwort aus dem Quelltext 1.7beta12).
         if ((key == "scanpath" && !v2) || (section == "scan" && key == "path")) {
-            if (!val.empty()) c.scanpaths.push_back(val);
+            if (!val.empty()) c.scanpaths.push_back(clean_scanpath(val));
             continue;
         }
         if (section.empty()) c.values[key] = val;
@@ -293,16 +303,22 @@ std::string title_id_from_name(const std::string& name) {
 std::string app_title_name(const json& param, const std::string& fallback);
 
 // Anzeigename aus der param.json eines Quellordners (leer, wenn nicht lesbar oder ohne Namen).
+// Kleine Textdatei mit Obergrenze lesen: read_file laedt erst alles (bis 256 MiB), eine riesige param.json im Scanpfad liess den ganzen Sammler scheitern
+bool read_capped(const IFileSystem& fs, const std::string& path, std::string& out, std::size_t max = 1u << 20) {
+    out.clear();
+    return fs.read_range(path, 0, max + 1, out) && out.size() <= max;
+}
+
 std::string title_name_from_param(const IFileSystem& fs, const std::string& game_dir) {
     std::string text;
-    if (!fs.read_file(join_path(game_dir, "sce_sys/param.json"), text)) return {};
+    if (!read_capped(fs, join_path(game_dir, "sce_sys/param.json"), text)) return {};
     auto j = json::parse(text, nullptr, false);
     return j.is_object() ? app_title_name(j, std::string()) : std::string();
 }
 
 std::string title_id_from_param(const IFileSystem& fs, const std::string& game_dir) {
     std::string text;
-    if (!fs.read_file(join_path(game_dir, "sce_sys/param.json"), text)) return {};
+    if (!read_capped(fs, join_path(game_dir, "sce_sys/param.json"), text)) return {};
     auto j = json::parse(text, nullptr, false);
     if (!j.is_object()) return {};
     for (const char* key : {"titleId", "title_id", "TITLE_ID"})
@@ -1476,6 +1492,7 @@ void collect_system_logs(const Platform& p, Facts& f) {
             std::vector<Ev> evs;
             for (auto line : split_lines(text)) {
                 while (!line.empty() && (line.back() == '\r' || line.back() == '\n')) line.pop_back();
+                cap_line(line);  // vor dem regulaeren Ausdruck: eine ueberlange Zeile (nach Stromausfall mit NUL aufgefuellt) brachte std::regex zum Absturz
                 std::int64_t t = 0;
                 std::string msg;
                 if (!parse_vsh_line(line, t, msg)) continue;
@@ -1547,7 +1564,10 @@ void collect_system_logs(const Platform& p, Facts& f) {
             ++total;
         }
         json arr = json::array();
-        for (const auto& [key, a] : pairs) {
+        // juengste zuerst: die Belege eines Befunds sind auf 20 begrenzt, ein neuer Fehler darf nicht hinten abgeschnitten werden (Einmal-Hinweise)
+        std::vector<std::pair<std::pair<std::string, std::string>, Agg>> ordered(pairs.begin(), pairs.end());
+        std::stable_sort(ordered.begin(), ordered.end(), [](const auto& x, const auto& y) { return x.second.last > y.second.last; });
+        for (const auto& [key, a] : ordered) {
             const std::string day = a.last > 0 ? iso_from_epoch(a.last).substr(0, 10) : std::string();
             // Im Beleg der Zeitpunkt des letzten Auftretens (nicht nur der Tag): ein neues Auftreten am selben Tag ist ein neues Ereignis (Einmal-Hinweise, once.hpp)
             const std::string when = a.last > 0 ? iso_from_epoch(a.last) : std::string();
@@ -2017,6 +2037,7 @@ void collect_app_registry(const Platform& p, Facts& f) {
     std::set<std::string> known;  // Ordnernamen und Titel-IDs der Eintraege
     static const std::regex under_app(R"(^(/user/app|/system_ex/app)/([^/]+)/)");
     for (const auto& r : rows.rows) {
+        if (r[0].size() > 64 || r[1].size() > 1024) continue;  // keine echte Zeile der App-Datenbank; ueberlange Texte gehoeren nicht in einen regulaeren Ausdruck
         if (entries.size() < kRegistryRows) entries.push_back({{"titleid", r[0]}, {"path", r[1]}});
         known.insert(r[0]);
         std::smatch m;

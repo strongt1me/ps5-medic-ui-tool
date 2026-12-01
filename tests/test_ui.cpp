@@ -38,6 +38,17 @@ struct FakeService : IMedicService {
     ApplyResult apply_result{true, "T1", ""};
     std::vector<TxnInfo> hist;
     std::vector<IgnoreEntry> ign;  // Ausblendungen im Speicher
+    int commits = 0, rechecks = 0;
+    std::vector<std::string> dismissed;
+    bool dismiss_event(const std::string& rule_id) override {
+        dismissed.push_back(rule_id);
+        return true;
+    }
+    void commit_events() override { ++commits; }
+    CheckResult run_recheck() override {
+        ++rechecks;
+        return run_check();
+    }
     UndoResult undo_result{true, ""};
     int checks = 0, plans = 0, applies = 0, undos = 0, reports = 0;
     int selftest_begins = 0, selftest_runs = 0, selftest_ends = 0;
@@ -3486,6 +3497,7 @@ void once_tests() {
         Finding a, b, c;
         a.rule_id = "x.event";
         a.once = true;
+        a.evidence_path = "x.events[].ts";
         a.evidence = {"t1", "t2"};
         b.rule_id = "x.state";
         b.evidence = {"s"};
@@ -3493,7 +3505,7 @@ void once_tests() {
         c.once = true;
         SeenMap seen;
         std::vector<Finding> v = {a, b, c};
-        CHECK(apply_once(v, seen) && v.size() == 3 && seen["x.event"].size() == 2, "Einmal-Hinweise: beim ersten Mal alles sichtbar, Belege gemerkt");
+        CHECK(apply_once(v, seen) && v.size() == 3 && seen["x.events[].ts"].size() == 2 && seen["x.noev"].size() == 1, "Einmal-Hinweise: beim ersten Mal alles sichtbar, Belege gemerkt");
         v = {a, b, c};
         CHECK(!apply_once(v, seen) && v.size() == 1 && v[0].rule_id == "x.state", "Einmal-Hinweise: beim zweiten Mal nur der Zustand, keine Ereignisse");
         a.evidence = {"t3", "t1", "t2"};
@@ -3501,21 +3513,46 @@ void once_tests() {
         CHECK(apply_once(v, seen) && v.size() == 2 && v[0].evidence == std::vector<std::string>{"t3"}, "Einmal-Hinweise: ein neues Ereignis erscheint, nur mit dem neuen Beleg");
         v = {a};
         CHECK(!apply_once(v, seen) && v.empty(), "Einmal-Hinweise: und auch das nur einmal");
+        {  // zwei Regeln mit demselben Beleg teilen sich die Liste (sys.unclean_boot und sys.unclean_boot_history)
+            Finding h = a;
+            h.rule_id = "x.event_history";
+            v = {h};
+            CHECK(!apply_once(v, seen) && v.empty(), "Einmal-Hinweise: eine zweite Regel mit demselben Beleg zeigt das Ereignis nicht noch einmal");
+            SeenMap s2;
+            v = {a, h};
+            CHECK(apply_once(v, s2) && v.size() == 1 && v[0].rule_id == "x.event", "Einmal-Hinweise: im selben Check-up nimmt die erste Regel das Ereignis");
+            SeenMap old = {{"x.event", {"t1", "t2", "t3"}}};  // Liste einer Testfassung, die je Regel-ID merkte
+            v = {a};
+            CHECK(!apply_once(v, old) && v.empty(), "Einmal-Hinweise: eine Liste je Regel-ID gilt weiter");
+        }
         CHECK(once_key("CE-1 - NPXS40087 - 43x, 2026-11-30T13:05:29Z") == "CE-1 - NPXS40087, 2026-11-30T13:05:29Z" && once_key("a - 12x") == "a" &&
                   once_key("a - 12 x, b") == "a - 12 x, b" && once_key("2026-11-30T13:05:29Z") == "2026-11-30T13:05:29Z",
               "Einmal-Hinweise: Schluessel ohne Zaehler");
+        CHECK(once_count("CE-1 - NPXS40087 - 43x, 2026-11-30T13:05:29Z") == 43 && once_count("a - 12x") == 12 && once_count("a - 12 x, b") == -1 && once_count("t1") == -1,
+              "Einmal-Hinweise: Zaehler eines Eintrags");
         Finding e1;
         e1.rule_id = "x.err";
         e1.once = true;
+        e1.evidence_path = "x.pairs[].label";
         e1.evidence = {"CE-1 - NPXS40087 - 43x, 2026-11-30T13:05:29Z"};
         v = {e1};
         apply_once(v, seen);
         e1.evidence = {"CE-1 - NPXS40087 - 42x, 2026-11-30T13:05:29Z"};
         v = {e1};
         CHECK(!apply_once(v, seen) && v.empty(), "Einmal-Hinweise: sinkt nur der Zaehler (alter Eintrag verworfen), ist nichts neu (.52, 30. Nov. 2026)");
-        e1.evidence = {"CE-1 - NPXS40087 - 43x, 2026-11-30T18:00:00Z"};
+        e1.evidence = {"CE-1 - NPXS40087 - 43x, 2026-11-30T13:05:29Z"};
+        v = {e1};
+        CHECK(!apply_once(v, seen) && v.empty(), "Einmal-Hinweise: derselbe Zaehler wie schon gezeigt ist nichts Neues");
+        e1.evidence = {"CE-1 - NPXS40087 - 45x, 2026-11-30T13:05:29Z"};
+        v = {e1};
+        CHECK(apply_once(v, seen) && v.size() == 1, "Einmal-Hinweise: steigt der Zaehler bei gleichem Zeitpunkt (Uhr zurueckgestellt), ist das neu");
+        e1.evidence = {"CE-1 - NPXS40087 - 45x, 2026-11-30T18:00:00Z"};
         v = {e1};
         CHECK(apply_once(v, seen) && v.size() == 1, "Einmal-Hinweise: ein neues Auftreten am selben Tag ist neu");
+        SeenMap legacy = {{"x.pairs[].label", {"CE-1 - NPXS40087, 2026-11-30T13:05:29Z"}}};  // ohne Zaehler gemerkt (Testfassung): der Zaehler macht nichts neu
+        e1.evidence = {"CE-1 - NPXS40087 - 42x, 2026-11-30T13:05:29Z"};
+        v = {e1};
+        CHECK(!apply_once(v, legacy) && v.empty(), "Einmal-Hinweise: ohne Zaehler gemerkt bleibt gemerkt");
         SeenMap big;
         for (int i = 0; i < 400; ++i) {
             Finding e = a;
@@ -3523,7 +3560,7 @@ void once_tests() {
             std::vector<Finding> one = {e};
             apply_once(one, big);
         }
-        CHECK(big["x.event"].size() == kSeenPerRule && big["x.event"].back() == "e399", "Einmal-Hinweise: je Regel nur die juengsten Eintraege");
+        CHECK(big["x.events[].ts"].size() == kSeenPerRule && big["x.events[].ts"].back() == "e399", "Einmal-Hinweise: je Gruppe nur die juengsten Eintraege");
     }
     const RuleSet rules = load_rules_from_file(std::string(MEDIC_SOURCE_DIR) + "/knowledge/rules.json");
     {
@@ -3531,47 +3568,108 @@ void once_tests() {
         for (const auto& r : rules.rules) n += r.once ? 1 : 0;
         const auto is_once = [&](const char* id) {
             for (const auto& r : rules.rules)
-                if (r.id == id) return r.once && r.fix.empty();
+                if (r.id == id) return r.once && r.fix.empty() && r.confirm_runs == 1;
             return false;
         };
-        CHECK(n == 7 && is_once("sys.unclean_boot") && is_once("errors.recurring_system_app") && is_once("kraken.game_crashed"), "Einmal-Hinweise: sieben Ereignis-Regeln, ohne Reparatur");
+        CHECK(n >= 7 && is_once("sys.unclean_boot") && is_once("sys.unclean_boot_history") && is_once("errors.recurring_system_app") && is_once("kraken.game_crashed"),
+              "Einmal-Hinweise: die Ereignis-Regeln, ohne Reparatur");
     }
-    TempCopy t("e2_pos");
-    auto platform = make_snapshot_platform(t.dir.string(), /*writable=*/true);
-    int tick = 0;
-    LocalService svc(*platform, rules, [&] { return std::string("20261130T1") + std::to_string(10 + tick++) + "00Z"; });
     const auto has = [](const CheckResult& r, const char* id) {
         return std::any_of(r.findings.begin(), r.findings.end(), [&](const Finding& f) { return f.rule_id == id; });
     };
-    const auto r1 = svc.run_check();
-    const auto u1 = std::find_if(r1.findings.begin(), r1.findings.end(), [](const Finding& f) { return f.rule_id == "sys.unclean_boot"; });
-    CHECK(u1 != r1.findings.end() && u1->once && u1->evidence.size() == 3 && u1->evidence[0] > u1->evidence[2] && fs::exists(t.dir / "fs/data/ps5medic/seen.json"),
-          "Einmal-Hinweise: erster Check-up zeigt die Neustarts (neueste zuerst) und merkt sie");
-    const auto r2 = svc.run_check();
-    CHECK(!has(r2, "sys.unclean_boot"), "Einmal-Hinweise: zweiter Check-up zeigt sie nicht mehr");
-    CHECK(std::find(r2.resolved.begin(), r2.resolved.end(), "sys.unclean_boot") == r2.resolved.end(), "Einmal-Hinweise: ein schon gezeigtes Ereignis gilt nicht als behoben");
+    const auto unclean = [](const CheckResult& r) {
+        return std::find_if(r.findings.begin(), r.findings.end(), [](const Finding& f) { return f.rule_id == "sys.unclean_boot"; });
+    };
     {
-        const auto list = svc.checks();
-        StoredCheck newer, older;
-        CHECK(list.size() == 2 && svc.load_check(list[0].id, newer) && svc.load_check(list[1].id, older) && older.findings.size() == r1.findings.size(),
-              "Einmal-Hinweise: der erste Check-up bleibt gespeichert, wie er gezeigt wurde");
-        const auto it = std::find_if(older.findings.begin(), older.findings.end(), [](const Finding& f) { return f.rule_id == "sys.unclean_boot"; });
-        CHECK(it != older.findings.end() && it->once, "Einmal-Hinweise: once steht im gespeicherten Check-up");
-        const CheckDiff d = compare_checks(newer, older);
-        CHECK(std::none_of(d.resolved.begin(), d.resolved.end(), [](const Finding& f) { return f.rule_id == "sys.unclean_boot"; }), "Einmal-Hinweise: im Vergleich nicht behoben");
+        TempCopy t("e2_pos");
+        auto platform = make_snapshot_platform(t.dir.string(), /*writable=*/true);
+        int tick = 0;
+        LocalService svc(*platform, rules, [&] { return std::string("20261130T1") + std::to_string(10 + tick++) + "00Z"; });
+        const auto r1 = svc.run_check();
+        const auto u1 = unclean(r1);
+        CHECK(u1 != r1.findings.end() && u1->once && u1->evidence.size() == 3 && u1->evidence[0] > u1->evidence[2] && !fs::exists(t.dir / "fs/data/ps5medic/seen.json"),
+              "Einmal-Hinweise: erster Check-up zeigt die Neustarts (neueste zuerst); gemerkt wird erst mit der Anzeige");
+        CHECK(has(svc.run_check(), "sys.unclean_boot"), "Einmal-Hinweise: wurde der Check-up nie angezeigt, erscheinen sie beim naechsten wieder");
+        svc.commit_events();
+        CHECK(fs::exists(t.dir / "fs/data/ps5medic/seen.json"), "Einmal-Hinweise: nach der Anzeige gemerkt");
+        const auto r2 = svc.run_check();
+        svc.commit_events();
+        CHECK(!has(r2, "sys.unclean_boot"), "Einmal-Hinweise: der naechste Check-up zeigt sie nicht mehr");
+        CHECK(std::find(r2.resolved.begin(), r2.resolved.end(), "sys.unclean_boot") == r2.resolved.end(), "Einmal-Hinweise: ein schon gezeigtes Ereignis gilt nicht als behoben");
+        {  // Bericht und Support-Paket zeigen weiter alles
+            const ReportResult rep = svc.make_report(ReportLang::De);
+            const std::string content = rep.saved && fs::exists(t.dir / "fs" / rep.path.substr(1)) ? slurp(t.dir / "fs" / rep.path.substr(1)) : std::string();
+            CHECK(content.find("sys.unclean_boot") != std::string::npos && content.find("2026-11-09") != std::string::npos,
+                  "Einmal-Hinweise: der Bericht nennt die Neustarts auch dann, wenn die Befundliste sie schon gezeigt hat");
+        }
+        {
+            const auto list = svc.checks();
+            StoredCheck newer, older;
+            CHECK(list.size() == 3 && svc.load_check(list[0].id, newer) && svc.load_check(list[2].id, older) && older.findings.size() == r1.findings.size(),
+                  "Einmal-Hinweise: der erste Check-up bleibt gespeichert, wie er gezeigt wurde");
+            const auto it = std::find_if(older.findings.begin(), older.findings.end(), [](const Finding& f) { return f.rule_id == "sys.unclean_boot"; });
+            CHECK(it != older.findings.end() && it->once, "Einmal-Hinweise: once steht im gespeicherten Check-up");
+            const CheckDiff d = compare_checks(newer, older);
+            CHECK(std::none_of(d.resolved.begin(), d.resolved.end(), [](const Finding& f) { return f.rule_id == "sys.unclean_boot"; }), "Einmal-Hinweise: im Vergleich nicht behoben");
+            // ein Check-up aus 0.6.1 kennt once nicht: der Dienst traegt es beim Laden nach
+            const fs::path file = t.dir / "fs/data/ps5medic/checks" / (list[2].id + ".json");
+            std::string text = slurp(file);
+            const std::string flag = "\"once\": true";
+            CHECK(text.find(flag) != std::string::npos, "Einmal-Hinweise: Schreibweise des Feldes in der Datei");
+            for (std::size_t at = text.find(flag); at != std::string::npos; at = text.find(flag)) text.replace(at, flag.size(), "\"x\": 1");
+            std::ofstream(file, std::ios::binary | std::ios::trunc) << text;
+            StoredCheck old2;
+            CHECK(svc.load_check(list[2].id, old2), "Einmal-Hinweise: alter Check-up laedt");
+            const CheckDiff d2 = compare_checks(newer, old2);
+            CHECK(std::none_of(d2.resolved.begin(), d2.resolved.end(), [](const Finding& f) { return f.rule_id == "sys.unclean_boot"; }),
+                  "Einmal-Hinweise: auch gegen einen Check-up aus 0.6.1 nicht behoben");
+        }
+        std::ofstream(t.dir / "fs/system_data/priv/vshlog/vshlog.0.txt", std::ios::app) << "Wed, 11 Nov 2026 06:19:27 +0000 Boot up (build#1, MAIN_SOC)\n"
+                                                                                           "Wed, 11 Nov 2026 08:19:27 +0000 Boot up (build#1, MAIN_SOC)\n";
+        const auto r3 = svc.run_check();
+        svc.commit_events();
+        const auto u3 = unclean(r3);
+        CHECK(u3 != r3.findings.end() && u3->evidence.size() == 1 && u3->evidence[0].rfind("2026-11-11", 0) == 0, "Einmal-Hinweise: ein neuer Neustart erscheint, nur er");
+        {  // Nachpruefung nach einer Reparatur: der eben gezeigte Hinweis bleibt stehen, bis ein neuer Check-up laeuft
+            const auto rr = svc.run_recheck();
+            svc.commit_events();
+            const auto ur = unclean(rr);
+            CHECK(ur != rr.findings.end() && ur->evidence == u3->evidence, "Einmal-Hinweise: nach einer Reparatur steht der Hinweis noch da");
+        }
+        CHECK(svc.dismiss_event("sys.unclean_boot") && !svc.dismiss_event("sys.unclean_boot"), "Einmal-Hinweise: Erledigt nimmt ihn aus dem Check-up");
+        CHECK(!has(svc.run_recheck(), "sys.unclean_boot"), "Einmal-Hinweise: erledigt bleibt auch bei der Nachpruefung weg");
+        CHECK(!has(svc.run_check(), "sys.unclean_boot"), "Einmal-Hinweise: danach wieder nichts");
+        svc.commit_events();
+        // Wochen spaeter ohne neues Ereignis: die Neustarts liegen ausserhalb der 14 Tage, sys.unclean_boot_history trifft zu, zeigt sie aber nicht noch einmal
+        std::ofstream(t.dir / "fs/system_data/priv/vshlog/vshlog.0.txt", std::ios::app) << "Wed, 11 Nov 2026 09:00:00 +0000 Shutdown\n"
+                                                                                           "Tue, 08 Dec 2026 08:00:00 +0000 Boot up (build#1, MAIN_SOC)\n"
+                                                                                           "Tue, 08 Dec 2026 09:00:00 +0000 Shutdown\n";
+        const auto r4 = svc.run_check();
+        CHECK(!has(r4, "sys.unclean_boot") && !has(r4, "sys.unclean_boot_history"), "Einmal-Hinweise: dieselben Neustarts kommen nicht als zweiter Hinweis wieder");
     }
-    std::ofstream(t.dir / "fs/system_data/priv/vshlog/vshlog.0.txt", std::ios::app) << "Wed, 11 Nov 2026 06:19:27 +0000 Boot up (build#1, MAIN_SOC)\n"
-                                                                                       "Wed, 11 Nov 2026 08:19:27 +0000 Boot up (build#1, MAIN_SOC)\n";
-    const auto r3 = svc.run_check();
-    const auto u3 = std::find_if(r3.findings.begin(), r3.findings.end(), [](const Finding& f) { return f.rule_id == "sys.unclean_boot"; });
-    CHECK(u3 != r3.findings.end() && u3->evidence.size() == 1 && u3->evidence[0].rfind("2026-11-11", 0) == 0, "Einmal-Hinweise: ein neuer Neustart erscheint, nur er");
-    CHECK(svc.dismiss_event("sys.unclean_boot") && !svc.dismiss_event("sys.unclean_boot"), "Einmal-Hinweise: Erledigt nimmt ihn aus dem Check-up");
-    CHECK(!has(svc.run_check(), "sys.unclean_boot"), "Einmal-Hinweise: danach wieder nichts");
     {  // ohne Schreibzugriff wird nichts gemerkt und nichts weggelassen (PC, Bericht aus einem Snapshot)
         TempCopy t2("e2_pos");
         auto ro = make_snapshot_platform(t2.dir.string(), /*writable=*/false);
         LocalService s2(*ro, rules, [] { return std::string("20261130T120000Z"); });
-        CHECK(has(s2.run_check(), "sys.unclean_boot") && has(s2.run_check(), "sys.unclean_boot"), "Einmal-Hinweise: ohne Schreibzugriff immer sichtbar");
+        const bool first = has(s2.run_check(), "sys.unclean_boot");
+        s2.commit_events();
+        CHECK(first && has(s2.run_check(), "sys.unclean_boot"), "Einmal-Hinweise: ohne Schreibzugriff immer sichtbar");
+    }
+    {  // Oberflaeche: nie ausgeblendet (auch wenn die Regel in 0.6.1 ausgeblendet wurde), Options heisst Erledigt
+        FakeService es;
+        Finding ev = mk_finding("e.event", Severity::Warning, false);
+        ev.once = true;
+        es.result.findings = {mk_finding("e.warn", Severity::Warning, false), ev};
+        es.ign = ::medic::set_hidden({}, "e.event", Severity::Warning, "20261116T120000Z", true);
+        App a(es);
+        Canvas c(App::kWidth, App::kHeight);
+        run_check_via_ui(a, c);
+        CHECK(a.finding_count() == 2 && es.commits == 1, "Einmal-Hinweise: eine frueher ausgeblendete Ereignis-Regel ist sichtbar; die Anzeige meldet 'gesehen'");
+        press(a, {Button::Down, Button::Options});
+        CHECK(a.finding_count() == 1 && es.dismissed == std::vector<std::string>{"e.event"} && es.ign.size() == 1 && es.ign[0].active,
+              "Einmal-Hinweise: Options nimmt den Hinweis aus der Liste und blendet nichts aus");
+        press(a, {Button::Options});
+        CHECK(a.finding_count() == 0 && es.ign.size() == 2, "Einmal-Hinweise: ein gewoehnlicher Befund wird weiter ausgeblendet");
     }
 }
 
