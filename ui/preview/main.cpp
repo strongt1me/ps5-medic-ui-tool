@@ -81,7 +81,20 @@ int main(int argc, char** argv) {
             if (!write_png((out / (name + ".png")).string(), canvas, scale)) throw std::runtime_error("PNG nicht schreibbar: " + name);
             ++shots;
         };
+        // Die Bilder tragen den Namen des Bildschirms, den sie zeigen sollen: stimmt der Bildschirm nicht, bricht die Vorschau ab, statt ein falsches Bild
+        // unter richtigem Namen abzulegen. (Seit der Controller-Kachel zaehlten feste Schritte eine Kachel zu wenig: die Bilder fuer Einstellungen,
+        // Fehlercodes, Selbsttest, Reparaturen und "Mehr" zeigten den Controller-Test, auch in der README; bemerkt am 1. Dez. 2026.)
+        const auto expect = [](const App& a, App::Screen want, const char* what) {
+            if (a.screen() != want) throw std::runtime_error(std::string("erwarteter Bildschirm nicht erreicht: ") + what);
+        };
+        // "Mehr" ist die letzte Kachel der Startseite: Runter haelt dort an, die Zahl der Kacheln davor darf sich also aendern
+        const auto open_more = [&expect](App& a) {
+            for (int i = 0; i < App::kStartTiles; ++i) a.handle(Button::Down);
+            a.handle(Button::Cross);
+            expect(a, App::Screen::Maintenance, "Mehr");
+        };
 
+        expect(app, App::Screen::Start, "Start");
         shot("01_start");
         app.handle(Button::Cross);  // Check-up starten
         shot("02_running");
@@ -91,13 +104,16 @@ int main(int argc, char** argv) {
         });
         app.update();
         app.set_redraw_hook(nullptr);
+        expect(app, App::Screen::Findings, "Befunde");
         shot("03_findings");
         app.handle(Button::Square);  // Bericht (die Vorschau-Plattform ist nur lesend: nichts wird gespeichert, den QR-Code gibt es trotzdem)
+        expect(app, App::Screen::Report, "Bericht");
         shot("03b_report");
         app.handle(Button::Circle);
         const int n = static_cast<int>(app.finding_count());
         for (int i = 0; i < std::min(n, 3); ++i) {
             app.handle(Button::Cross);
+            expect(app, App::Screen::Detail, "Befund-Detail");
             shot("04_detail_" + std::to_string(i));
             app.handle(Button::Triangle);
             if (app.screen() == App::Screen::FixPreview) {
@@ -108,38 +124,45 @@ int main(int argc, char** argv) {
             app.handle(Button::Down);
         }
         app.handle(Button::Circle);  // Start: das Statusfeld zeigt jetzt das Ergebnis
+        expect(app, App::Screen::Start, "Start mit Ergebnis");
         shot("01b_start_result");
         app.handle(Button::Down);
         app.handle(Button::Down);
         app.handle(Button::Cross);  // Check-up-Verlauf (Kachel 2)
+        expect(app, App::Screen::CheckList, "Verlauf");
         shot("06a_checklist");
         app.handle(Button::Cross);  // den neuesten gespeicherten Check-up ansehen (die Liste ist zugeklappt, die erste Zeile ist ausgewaehlt)
         shot("06c_stored_check");
         app.handle(Button::Circle);
         app.handle(Button::Triangle);  // mit dem davor vergleichen
+        expect(app, App::Screen::CheckCompare, "Vergleich");
         shot("06d_compare");
         app.handle(Button::Circle);
         app.handle(Button::Square);  // Reparaturen
         shot("06_history");
         app.handle(Button::Circle);  // zurueck zur Liste
         app.handle(Button::Circle);
-        app.handle(Button::Down);
-        app.handle(Button::Cross);  // Mehr (Kachel 3)
-        for (int i = 0; i < 6; ++i) app.handle(Button::Down);
-        app.handle(Button::Cross);  // Einstellungen (siebter Eintrag)
+        expect(app, App::Screen::Start, "Start nach dem Verlauf");
+        open_more(app);
+        for (int i = 0; i < App::kMaintItems - 1; ++i) app.handle(Button::Down);
+        app.handle(Button::Cross);  // Einstellungen (letzter Eintrag)
+        expect(app, App::Screen::Settings, "Einstellungen");
         shot("07_settings");
         for (int i = 0; i < 7; ++i) app.handle(Button::Down);  // Zeile "Regel-Quelle": die Hilfe zeigt die Adresse
         shot("07b_settings_source");
         app.handle(Button::Circle);  // Mehr (Kreuz in den Einstellungen wuerde etwas umstellen)
         for (int i = 0; i < 4; ++i) app.handle(Button::Up);  // von "Einstellungen" (7.) zu "Regeln aktualisieren" (3.)
         app.handle(Button::Cross);  // Regel-Update (zeigt das Angebot, installiert nichts)
+        expect(app, App::Screen::RulesUpdate, "Regel-Update");
         shot("08_rules_update");
         app.handle(Button::Circle);  // Mehr
         app.handle(Button::Circle);  // Start
-        app.handle(Button::Cross);   // Mehr (die Auswahl steht noch auf Kachel 3)
+        app.handle(Button::Cross);   // Mehr (die Auswahl steht noch auf dieser Kachel)
+        expect(app, App::Screen::Maintenance, "Mehr, zweites Mal");
         for (int i = 0; i < 5; ++i) app.handle(Button::Down);
         shot("09_more_error_codes");
         app.handle(Button::Cross);  // Fehlercodes (nur Text zum Lesen)
+        expect(app, App::Screen::ErrorCodes, "Fehlercodes");
         shot("10_error_codes");
         app.handle(Button::Down);
         app.handle(Button::Cross);
@@ -173,10 +196,10 @@ int main(int argc, char** argv) {
                 if (!write_png((out / name).string(), canvas, scale)) throw std::runtime_error(std::string("PNG nicht schreibbar: ") + name);
                 ++shots;
             };
-            for (int i = 0; i < 3; ++i) st.handle(Button::Down);
-            st.handle(Button::Cross);  // Mehr
+            open_more(st);
             st.handle(Button::Down);
             st.handle(Button::Cross);  // Selbsttest (zweiter Eintrag)
+            expect(st, App::Screen::SelfTest, "Selbsttest");
             png("17_selftest_list.png");
             st.handle(Button::Cross);
             png("18_selftest_confirm.png");
@@ -204,8 +227,10 @@ int main(int argc, char** argv) {
             ga.handle(Button::Cross);  // ohne Check-up: erst pruefen
             ga.render(canvas);
             ga.update();
+            expect(ga, App::Screen::GameList, "Spiele");
             png("21_game_list.png");
             ga.handle(Button::Cross);
+            expect(ga, App::Screen::GameDetail, "Spiel-Detail");
             png("22_game_detail.png");
             ga.handle(Button::R1);
             png("22b_game_detail_next.png");
@@ -224,13 +249,14 @@ int main(int argc, char** argv) {
                 if (!write_png((out / name).string(), canvas, scale)) throw std::runtime_error(std::string("PNG nicht schreibbar: ") + name);
                 ++shots;
             };
-            for (int i = 0; i < 3; ++i) ra.handle(Button::Down);
-            ra.handle(Button::Cross);  // Mehr
+            open_more(ra);
             ra.handle(Button::Cross);  // Reparaturen (erster Eintrag): ohne Check-up erst pruefen, dann die Liste
             ra.render(canvas);
             ra.update();
+            expect(ra, App::Screen::Repairs, "Reparaturen");
             png("24_repairs.png");
             ra.handle(Button::Circle);  // zurueck zu Mehr
+            expect(ra, App::Screen::Maintenance, "Mehr nach den Reparaturen");
             png("25_maintenance.png");
         }
         {  // Startbild
@@ -264,6 +290,7 @@ int main(int argc, char** argv) {
             };
             for (int i = 0; i < 3; ++i) pa.handle(Button::Down);
             pa.handle(Button::Cross);  // Kachel Controller-Test auf der Startseite
+            expect(pa, App::Screen::PadTest, "Controller-Test");
             png("40_padtest_intro.png");
             pa.handle(Button::Cross);
             feed(neutral());
@@ -376,9 +403,11 @@ int main(int argc, char** argv) {
                 wa.handle(Button::Down);
                 wa.handle(Button::Down);
                 wa.handle(Button::Cross);  // Verlauf (Kachel 2)
+                expect(wa, App::Screen::CheckList, "Verlauf mit gespeicherten Check-ups");
                 png("30_check_list.png");
                 wa.handle(Button::Down);  // Zeile "Fruehere Check-ups" -> aufklappen
                 wa.handle(Button::Cross);
+                expect(wa, App::Screen::CheckList, "Verlauf, aufgeklappt");
                 png("30b_check_list_open.png");
                 wa.handle(Button::Square);
                 png("31_repairs.png");
