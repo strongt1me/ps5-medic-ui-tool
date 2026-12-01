@@ -42,7 +42,9 @@ constexpr int W = App::kWidth, H = App::kHeight, M = 96;
 // Zeilen der Einstellungen (Reihenfolge von oben nach unten)
 enum SettingsRow { kSetLang, kSetSize, kSetContrast, kSetZone, kSetAutostart, kSetRuleDl, kSetNetTest, kSetSource, kSetHidden, kSetBackups, kSetRows };
 
-constexpr int kRepVisible = 5, kListVisible = 6, kHidVisible = 5, kHistVisible = 6, kErrVisible = 8, kChkRows = 7, kChkBigH = 124, kChkToggleH = 64, kChkRowH = 76, kCmpVisible = 13, kGameVisible = 8, kGdVisible = 5;
+constexpr int kRepVisible = 5, kListVisible = 6, kHidVisible = 5, kHistVisible = 6, kErrVisible = 8, kChkRows = 7, kChkBigH = 124, kChkToggleH = 64, kChkRowH = 76, kCmpVisible = 13, kGameVisible = 8;
+// Spiel-Detail: Gruende je Seite; in grosser Schrift sind die Karten hoeher, dann passen nur vier ueber die Hinweisleiste
+inline int gd_visible() { return Font::large() ? 4 : 5; }
 
 const Color kBg = rgb(14, 18, 24), kPanel = rgb(23, 29, 38), kPanelHi = rgb(33, 42, 56);
 Color kLine = rgb(42, 52, 66);                          // Linien, unbenutzte Schaltflaechen (Einstellung Kontrast: heller)
@@ -1218,8 +1220,8 @@ void App::handle_impl(Button b) {
             break;
         case Screen::GameDetail: {
             const int n = game_sel_ >= 0 && game_sel_ < static_cast<int>(games_.size()) ? static_cast<int>(games_[static_cast<std::size_t>(game_sel_)].findings.size()) : 0;
-            if (b == Button::Up) move_selection(gd_sel_, gd_top_, n, kGdVisible, -1);
-            else if (b == Button::Down) move_selection(gd_sel_, gd_top_, n, kGdVisible, 1);
+            if (b == Button::Up) move_selection(gd_sel_, gd_top_, n, gd_visible(), -1);
+            else if (b == Button::Down) move_selection(gd_sel_, gd_top_, n, gd_visible(), 1);
             else if (b == Button::L1 || b == Button::R1 || b == Button::Left || b == Button::Right) {  // vorheriges bzw. naechstes Spiel
                 move_selection(game_sel_, game_top_, static_cast<int>(games_.size()), kGameVisible, (b == Button::L1 || b == Button::Left) ? -1 : 1);
                 gd_sel_ = gd_top_ = 0;
@@ -2524,7 +2526,13 @@ void App::draw_running(Canvas& c) const {
     draw_icon(c, Icon::Stethoscope, M + 123, 411, 108, kText, kAccent);
     std::string dots(static_cast<std::size_t>(tick_ % 4), '.');
     title().draw(c, M + 240, 350, S("running.title") + dots, kText);
-    body().draw(c, M + 240, 430, S("running.sub"), kDim, W - 2 * M - 300);
+    {  // zwei Zeilen: in grosser Schrift brach der Satz sonst mitten im Wort ab
+        int ry = 430;
+        for (const auto& l : wrap_text(body(), S("running.sub"), W - 2 * M - 300, 2)) {
+            body().draw(c, M + 240, ry, l, kDim);
+            ry += body().line_height() + 2;
+        }
+    }
     // Herzschlaglinie als Fortschrittsanzeige: der helle Teil waechst von links nach rechts mit dem Check-up, vorn sitzt ein heller Punkt
     const int bw = W - 2 * M - 120;
     const auto pts = ecg_points(static_cast<float>(M + 60), static_cast<float>(bw), 560.0f, 46.0f, 420.0f, 0.0f);
@@ -2794,7 +2802,8 @@ void App::draw_detail(Canvas& c) const {
         {
             const auto in_body = wrap_text(body(), text, cw - 72), in_small = wrap_text(small(), text, cw - 72);
             const int a = avail_for(kMaxEvidence);
-            const bool fits = in_body.size() <= 6 || static_cast<int>(in_body.size()) * (body().line_height() + 4) <= a ||
+            // "Bis sechs Zeilen passt immer" gilt nur in der normalen Schrift: in grosser lief sonst "Reparatur verfuegbar" in die Hinweisleiste
+            const bool fits = (!Font::large() && in_body.size() <= 6) || static_cast<int>(in_body.size()) * (body().line_height() + 4) <= a ||
                               static_cast<int>(in_small.size()) * (small().line_height() + 6) <= a;
             if (!fits) kMaxEvidence = 2;
             if (!fits && avail_for(kMaxEvidence) < a + small().line_height() + 6) kMaxEvidence = 1;  // 2 Eintraege plus "... und n weitere" sparen bei 3 Eintraegen nichts
@@ -3083,11 +3092,15 @@ void App::draw_checklist(Canvas& c) const {
     const int n = static_cast<int>(chk_.size());
     if (n == 0) {
         glass_panel(c, M, 260, W - 2 * M, 180, 20);
-        body().draw(c, M + 40, 320, S("checks.empty"), kDim, W - 2 * M - 80);
+        int ey = 320;
+        for (const auto& l : wrap_text(body(), S("checks.empty"), W - 2 * M - 80, 2)) {
+            body().draw(c, M + 40, ey, l, kDim);
+            ey += body().line_height() + 2;
+        }
         draw_hints(c, {{PadGlyph::Square, S("checks.repairs")}, {PadGlyph::Circle, S("common.back")}});
         return;
     }
-    small().draw(c, M + 4, 196, S("checks.sub"), kDim);
+    small().draw(c, M + 4, 196, elide(small(), S("checks.sub"), W - 2 * M - 8), kDim);
     const int rows = chk_row_count(n, chk_expanded_);
     const int cw = W - 2 * M, gap = 8, y0 = 236, ybottom = 944;
     // Marke mit Symbol und Zahl (z. B. Warnsymbol 2), rechtsbuendig bei `right`; liefert die Breite
@@ -3410,7 +3423,7 @@ void App::draw_gamedetail(Canvas& c) const {
         // Kartenhoehe: Titel + zwei Zeilen Erklaerung; in grosser Schrift waechst die Karte mit
         const int ch = std::max(124, 12 + body().line_height() + 6 + 2 * (small().line_height() + 2) + 12), gap = 8;
         int cy = py + 36;
-        const int last = std::min(n, gd_top_ + kGdVisible);
+        const int last = std::min(n, gd_top_ + gd_visible());
         for (int i = gd_top_; i < last; ++i, cy += ch + gap) {
             const std::size_t fi = g.findings[static_cast<std::size_t>(i)];
             if (fi >= result_.findings.size()) continue;
@@ -3424,10 +3437,10 @@ void App::draw_gamedetail(Canvas& c) const {
             const auto lines = wrap_text(small(), finding_desc(f), tw, 2);
             for (std::size_t k = 0; k < lines.size(); ++k) small().draw(c, tx, cy + 12 + body().line_height() + 6 + static_cast<int>(k) * (small().line_height() + 2), lines[k], kDim);
         }
-        if (n > kGdVisible) {
-            const int track_h = kGdVisible * (ch + gap) - gap;
-            const int thumb_h = std::max(40, track_h * kGdVisible / n);
-            const int thumb_y = py + 36 + (track_h - thumb_h) * gd_top_ / std::max(n - kGdVisible, 1);
+        if (n > gd_visible()) {
+            const int track_h = gd_visible() * (ch + gap) - gap;
+            const int thumb_h = std::max(40, track_h * gd_visible() / n);
+            const int thumb_y = py + 36 + (track_h - thumb_h) * gd_top_ / std::max(n - gd_visible(), 1);
             c.fill_round_rect(W - 64, py + 36, 8, track_h, 4, kPanel);
             c.fill_round_rect(W - 64, thumb_y, 8, thumb_h, 4, kDim);
         }
@@ -3447,7 +3460,7 @@ void App::draw_gamedetail(Canvas& c) const {
 void App::draw_hidden(Canvas& c) const {
     const auto& S = Strings::get(lang_);
     title_icon(c, Icon::Info, kTintBlue, S("hidden.title"));
-    small().draw(c, M + 4, 192, S("hidden.sub"), kDim);
+    small().draw(c, M + 4, 192, elide(small(), S("hidden.sub"), W - 2 * M - 8), kDim);
     const int n = static_cast<int>(hidden_.size());
     const int cw = W - 2 * M, ch = 120, gap = 12;
     int y = 232;
