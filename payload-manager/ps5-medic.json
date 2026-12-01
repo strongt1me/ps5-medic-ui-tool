@@ -6,11 +6,11 @@
       "name": "PS5 Medic",
       "filename": "ps5medicui.elf",
       "url": "https://raw.githubusercontent.com/strongt1me/ps5-medic-ui-tool/main/payload-manager/ps5medicui.elf",
-      "version": "0.6.1",
-      "last_update": "2026-11-29",
+      "version": "0.6.2",
+      "last_update": "2026-12-01",
       "category": "Utilities",
       "description": "Full-screen app: checks the live state of the homebrew setup (firmware, HEN, kstuff, ShadowMount+, payloads, files, configs), explains errors in plain language and repairs safely with backup and undo. Note: for the DualSense controller start it via websrv (big app loader); as a plain payload it can only be used without a controller.",
-      "checksum": "073e5aff1469dbbfef3a97e17fbda1574abb2f7e061485e4c278b5aab1901976",
+      "checksum": "61ee81aab847c033c0c528e3c7a02583a40133e7726d7a4ee5329e6d58a1a641",
       "author": "strongt1me"
     },
     {
@@ -18,11 +18,11 @@
       "name": "PS5 Medic Diagnose",
       "filename": "ps5medic.elf",
       "url": "https://raw.githubusercontent.com/strongt1me/ps5-medic-ui-tool/main/payload-manager/ps5medic.elf",
-      "version": "0.6.1",
-      "last_update": "2026-11-29",
+      "version": "0.6.2",
+      "last_update": "2026-12-01",
       "category": "Utilities",
       "description": "Small diagnostic payload without a user interface: writes the report to /data/ps5medic/last_check.txt and stores a snapshot in /data/ps5medic/snapshots/.",
-      "checksum": "8f127f79ba17476ba423301605d64ab746e570066b81bb01a0b86578401df75a",
+      "checksum": "9c8a1465472c63e30b00789b9b0e2c48352d90d6c4708e063272dddc7b6f8667",
       "author": "strongt1me"
     }
   ]
