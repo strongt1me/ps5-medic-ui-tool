@@ -9,7 +9,9 @@
 #include "medic/report.hpp"
 #include "medic/selftest.hpp"
 #include "medic/text_policy.hpp"
+#include "medic_ui/service.hpp"
 
+#include <algorithm>
 #include <chrono>
 #include <thread>
 #include <filesystem>
@@ -472,6 +474,25 @@ void selftest_tests() {
         int n = 0;
         stop.cancelled = [&] { return ++n > 2; };
         CHECK(run("hw.mem.userland_pattern", none, sp, stop).status == TestStatus::Cancelled, "Speichertest: Abbruch = cancelled");
+    }
+    {  // Ein Lauf behaelt die Ergebnisse frueherer Laeufe, soweit er den Test nicht enthaelt (Pruefung 1. Dez. 2026: jeder Lauf loeschte den Controller-Test)
+        Sandbox w;
+        auto rw = make_snapshot_platform(w.dir.string(), true);
+        medic::ui::LocalService svc(*rw, RuleSet{}, [] { return std::string("20261201T120000Z"); });
+        TestResult pad;
+        pad.id = "hw.display.pattern";
+        pad.status = TestStatus::Passed;
+        pad.started = "20261201T110000Z";
+        svc.selftest_record(pad);
+        TestResult quick;
+        quick.id = "sw.db.headers";
+        quick.status = TestStatus::Passed;
+        CHECK(svc.selftest_end({quick}, false), "Selbsttest-Ende: gespeichert");
+        const auto last = svc.selftest_last();
+        const auto has = [&](const char* id) { return std::any_of(last.begin(), last.end(), [&](const TestResult& r) { return r.id == id; }); };
+        CHECK(last.size() == 2 && has("hw.display.pattern") && has("sw.db.headers"), "Selbsttest-Ende: das Ergebnis des Nutzer-Tests bleibt neben dem neuen Lauf stehen");
+        quick.status = TestStatus::Warn;
+        CHECK(svc.selftest_end({quick}, false) && svc.selftest_last().size() == 2, "Selbsttest-Ende: derselbe Test wird ersetzt, nicht verdoppelt");
     }
     {  // Nutzer-Test eintragen
         Sandbox w;

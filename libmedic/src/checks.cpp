@@ -203,6 +203,7 @@ std::vector<CheckSummary> list_checks(const IFileSystem& fs) {
         s.rules_version = c.rules_version;
         s.total = static_cast<int>(c.findings.size());
         for (const auto& f : c.findings) {
+            if (f.once) ++s.events;
             if (f.severity == Severity::Critical) ++s.critical;
             else if (f.severity == Severity::Warning) ++s.warning;
             else ++s.info;
