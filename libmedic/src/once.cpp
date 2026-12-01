@@ -6,11 +6,55 @@
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
-#include <set>
 
 namespace medic {
 
 using json = nlohmann::json;
+
+namespace {
+
+// Stelle eines Zaehlers " - <Ziffern>x" (gefolgt von "," oder dem Ende) ab `from`: Anfang und Ende in [b, e), sonst false. Ohne std::regex (auf der Konsole teuer).
+bool find_count(const std::string& item, std::size_t from, std::size_t& b, std::size_t& e) {
+    for (std::size_t i = from; i + 3 < item.size(); ++i) {
+        if (item.compare(i, 3, " - ") != 0) continue;
+        std::size_t j = i + 3;
+        while (j < item.size() && item[j] >= '0' && item[j] <= '9') ++j;
+        if (j > i + 3 && j < item.size() && item[j] == 'x' && (j + 1 == item.size() || item[j + 1] == ',')) {
+            b = i;
+            e = j + 1;
+            return true;
+        }
+    }
+    return false;
+}
+
+void trim_list(std::vector<std::string>& v) {
+    if (v.size() > kSeenPerRule) v.erase(v.begin(), v.end() - static_cast<std::ptrdiff_t>(kSeenPerRule));
+}
+
+}  // namespace
+
+std::string once_group(const Finding& f) { return f.evidence_path.empty() ? f.rule_id : f.evidence_path; }
+
+std::string once_key(const std::string& item) {
+    std::string out;
+    out.reserve(item.size());
+    std::size_t pos = 0, b = 0, e = 0;
+    while (find_count(item, pos, b, e)) {
+        out.append(item, pos, b - pos);
+        pos = e;
+    }
+    out.append(item, pos, std::string::npos);
+    return out;
+}
+
+long once_count(const std::string& item) {
+    std::size_t b = 0, e = 0;
+    if (!find_count(item, 0, b, e)) return -1;
+    long v = 0;
+    for (std::size_t i = b + 3; i + 1 < e && v < 100000000; ++i) v = v * 10 + (item[i] - '0');
+    return v;
+}
 
 SeenMap load_seen(const IFileSystem& fs) {
     SeenMap out;
@@ -23,7 +67,7 @@ SeenMap load_seen(const IFileSystem& fs) {
         auto& v = out[it.key()];
         for (const auto& e : it.value())
             if (e.is_string()) v.push_back(e.get<std::string>());
-        if (v.size() > kSeenPerRule) v.erase(v.begin(), v.end() - static_cast<std::ptrdiff_t>(kSeenPerRule));
+        trim_list(v);
     }
     return out;
 }
@@ -32,26 +76,9 @@ bool save_seen(Platform& p, const SeenMap& seen) {
     IFileSystemRW* rw = p.fs_rw();
     if (!rw) return false;
     json rules = json::object();
-    for (const auto& [id, items] : seen) rules[id] = items;
+    for (const auto& [id, items] : seen)
+        if (!items.empty()) rules[id] = items;
     return rw->write_file(kSeenPath, dump_safe(json{{"version", 1}, {"rules", rules}}, 1) + "\n");
-}
-
-std::string once_key(const std::string& item) {
-    // " - <Zahl>x," bzw. " - <Zahl>x" am Ende entfernen (ohne std::regex: auf der Konsole teuer)
-    std::string out;
-    out.reserve(item.size());
-    for (std::size_t i = 0; i < item.size();) {
-        if (item.compare(i, 3, " - ") == 0) {
-            std::size_t j = i + 3;
-            while (j < item.size() && item[j] >= '0' && item[j] <= '9') ++j;
-            if (j > i + 3 && j < item.size() && item[j] == 'x' && (j + 1 == item.size() || item[j + 1] == ',')) {
-                i = j + 1;
-                continue;
-            }
-        }
-        out += item[i++];
-    }
-    return out;
 }
 
 bool apply_once(std::vector<Finding>& findings, SeenMap& seen) {
@@ -63,20 +90,33 @@ bool apply_once(std::vector<Finding>& findings, SeenMap& seen) {
             out.push_back(std::move(f));
             continue;
         }
-        auto& known = seen[f.rule_id];
-        const std::set<std::string> have(known.begin(), known.end());
-        // Ohne Beleg steht die Regel selbst fuer das Ereignis (leerer Eintrag): einmal gezeigt, dann nicht mehr
-        const std::vector<std::string> items = f.evidence.empty() ? std::vector<std::string>{std::string()} : f.evidence;
-        std::vector<std::string> fresh, keys;
+        const std::string group = once_group(f);
+        // Bekannte Schluessel mit dem hoechsten gemerkten Zaehler; -1: (auch) ohne Zaehler gemerkt, dann macht ein Zaehler nichts mehr neu
+        std::map<std::string, long> known;
+        const auto note = [&](const std::string& item) {
+            const long c = once_count(item);
+            const auto [it, fresh] = known.emplace(once_key(item), c);
+            if (!fresh) it->second = (it->second < 0 || c < 0) ? -1 : std::max(it->second, c);
+        };
+        if (const auto it = seen.find(group); it != seen.end())
+            for (const auto& e : it->second) note(e);
+        if (group != f.rule_id)  // Listen aus Testfassungen vor 0.6.2, die je Regel-ID merkten
+            if (const auto it = seen.find(f.rule_id); it != seen.end())
+                for (const auto& e : it->second) note(e);
+        // Ohne Beleg steht die Regel selbst fuer das Ereignis: einmal gezeigt, dann nicht mehr
+        const std::vector<std::string> items = f.evidence.empty() ? std::vector<std::string>{"#" + f.rule_id} : f.evidence;
+        std::vector<std::string> fresh;
         for (const auto& e : items) {
-            std::string k = once_key(e);
-            if (have.count(k) || std::find(keys.begin(), keys.end(), k) != keys.end()) continue;
+            const long c = once_count(e);
+            const auto it = known.find(once_key(e));
+            if (it != known.end() && !(c >= 0 && it->second >= 0 && c > it->second)) continue;  // schon gezeigt und der Zaehler nicht gestiegen
             fresh.push_back(e);
-            keys.push_back(std::move(k));
+            note(e);
         }
         if (fresh.empty()) continue;
-        known.insert(known.end(), keys.begin(), keys.end());
-        if (known.size() > kSeenPerRule) known.erase(known.begin(), known.end() - static_cast<std::ptrdiff_t>(kSeenPerRule));
+        auto& list = seen[group];
+        list.insert(list.end(), fresh.begin(), fresh.end());
+        trim_list(list);
         changed = true;
         if (!f.evidence.empty()) f.evidence = std::move(fresh);
         out.push_back(std::move(f));

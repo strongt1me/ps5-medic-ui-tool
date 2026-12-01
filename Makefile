@@ -298,8 +298,15 @@ serve-rules:
 	@echo "Regeln unter http://<ip-dieses-rechners>:$(RULES_PORT)/ anbieten (Strg+C beendet). Diese Adresse als update_url auf der Konsole eintragen."
 	cd $(RULES_OUT) && python3 -m http.server $(RULES_PORT) --bind $(RULES_BIND)
 
-# update_url in config.ini der Konsole setzen (ersetzt die Datei; sie enthaelt sonst nichts).
+# update_url in config.ini der Konsole setzen. Die Datei haelt auch die Einstellungen der App (Sprache, Textgroesse, Regel-Download, Netztest ...):
+# erst holen, nur die Zeile update_url ersetzen oder anhaengen, dann zurueckschreiben. Laesst sie sich nicht lesen (ausser: es gibt sie noch nicht),
+# wird nichts geschrieben.
 UPDATE_URL ?=
 set-update-url:
 	@test -n "$(PS5_HOST)" -a -n "$(UPDATE_URL)" || { echo "PS5_HOST=<ip> und UPDATE_URL=http://<ip>:$(RULES_PORT)/ setzen"; exit 1; }
-	printf 'update_url=%s\n' '$(UPDATE_URL)' | curl --fail --ftp-create-dirs -T - ftp://$(PS5_HOST):$(PS5_FTP_PORT)/data/ps5medic/config.ini
+	@tmp=$$(mktemp); \
+	curl -s --max-time 15 -o $$tmp ftp://$(PS5_HOST):$(PS5_FTP_PORT)/data/ps5medic/config.ini; rc=$$?; \
+	if [ $$rc -ne 0 ] && [ $$rc -ne 78 ] && [ $$rc -ne 19 ]; then echo "config.ini der Konsole nicht lesbar (curl $$rc): nichts geaendert"; rm -f $$tmp; exit 1; fi; \
+	if [ $$rc -ne 0 ]; then : > $$tmp; fi; \
+	{ grep -v '^[[:space:]]*update_url[[:space:]]*=' $$tmp || true; printf 'update_url=%s\n' '$(UPDATE_URL)'; } > $$tmp.new; \
+	curl --fail --ftp-create-dirs -T $$tmp.new ftp://$(PS5_HOST):$(PS5_FTP_PORT)/data/ps5medic/config.ini; rc=$$?; rm -f $$tmp $$tmp.new; exit $$rc

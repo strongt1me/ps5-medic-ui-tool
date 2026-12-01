@@ -3,7 +3,7 @@
 
 **Deutsch** · [English](en/RULE_TABLE.md)
 
-Erzeugt von `tools/gen_rule_table.py` aus `knowledge/rules.json` (db_version 2026.11.70, 158 Regeln). Nicht von Hand aendern.
+Erzeugt von `tools/gen_rule_table.py` aus `knowledge/rules.json` (db_version 2026.12.71, 158 Regeln). Nicht von Hand aendern.
 
 | Regel | Stufe | Firmware | Reparatur | Nachweis | Aussage |
 |---|---|---|---|---|---|
@@ -51,7 +51,7 @@ Erzeugt von `tools/gen_rule_table.py` aus `knowledge/rules.json` (db_version 202
 | `game.lz4_unverified` | info | alle | - | todo | LZ4 Game Compressor hat diese Ausgabe nicht geprüft (UNVERIFIED.txt). |
 | `game.needs_backport` | warning | alle | - | todo | Für diese Spiele verlangt die param.json eine höhere Firmware-Version als die der Konsole, und in den Scanpfaden fehlt der Ordner backpor... |
 | `game.ng_index_too_big` | info | alle | - | doc | Ein sehr großes Spiel (ab etwa 200 000 Dateien laut ampr_emu.index) nutzt ampr-emu-ng 0.3.5 oder 0.4.0. |
-| `game.ng_save_risk` | info | alle | - | community | Im Spiel liegt eine ampr-emu-ng-Fassung (0.3.5 oder 0.4.0, Release), bei der Nutzer Probleme beim Speichern melden, und die Konsole hat f... |
+| `game.ng_save_risk` | info | alle | - | community | Im Spiel liegt eine ampr-emu-ng-Fassung von 0.3.5 bis 0.5.0 (Release); bei diesen Fassungen melden Nutzer Probleme beim Speichern, und di... |
 | `game.no_exec_permission` | warning | alle | `chmod_exec` | community | Programmdateien eines Spiels (eboot.bin, Module) haben kein Ausführungsrecht, zum Beispiel 0666 statt 0777. |
 | `game.p5z_container` | info | alle | - | todo | In einem Scanpfad liegen .p5z-Dateien. |
 | `game.p5z_truncated` | warning | alle | - | todo | Eine .p5z-Datei ist unvollständig: Der Kopf ist da, das Ende (der Fuß, den MaxPack zuletzt schreibt) fehlt. |

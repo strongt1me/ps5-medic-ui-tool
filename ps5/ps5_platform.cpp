@@ -69,7 +69,15 @@ public:
             // Payloads ueber elfldr heissen alle "payload.elf"; manche setzen einen Thread-Namen (autokstuff: "autokstuff.elf", Runde 3, 28. Nov. 2026).
             // Dann zaehlt der Thread-Name, sonst bleibt es beim Prozessnamen.
             std::string name(ki->ki_comm, strnlen(ki->ki_comm, sizeof ki->ki_comm));
-            const std::string td(ki->ki_tdname, strnlen(ki->ki_tdname, sizeof ki->ki_tdname));
+            std::string td(ki->ki_tdname, strnlen(ki->ki_tdname, sizeof ki->ki_tdname));
+            // Der Thread-Name fasst 16 Zeichen: "ps5-fan-control.elf" kommt als "ps5-fan-control." an. Ein angeschnittenes ".elf" am Ende faellt weg,
+            // sonst erkennt normalize_proc_name den Namen nicht.
+            if (td.size() >= 16)
+                for (const char* cut : {".el", ".e", "."})
+                    if (td.size() > std::strlen(cut) && td.compare(td.size() - std::strlen(cut), std::strlen(cut), cut) == 0) {
+                        td.resize(td.size() - std::strlen(cut));
+                        break;
+                    }
             if ((name == "payload.elf" || name == "payload") && !td.empty() && td != name) name = td;
             procs.push_back({name, static_cast<std::int64_t>(ki->ki_start.tv_sec)});
             off += static_cast<size_t>(ki->ki_structsize);
@@ -261,6 +269,7 @@ public:
     }
     bool read_local_stream(int port, std::size_t max_bytes, int timeout_ms, std::string& out) const override {
         out.clear();
+        if (port != 3232) return false;  // nur der Kernel-Log-Dienst (D10); wie in der Snapshot-Plattform
         const int s = socket(AF_INET, SOCK_STREAM, 0);
         if (s < 0) return false;
         fcntl(s, F_SETFL, fcntl(s, F_GETFL, 0) | O_NONBLOCK);

@@ -167,6 +167,13 @@ bool PosixFs::read_file(const std::string& path, std::string& out) const {
     return map_virtual_path(base_, path, p) && slurp(p, out);
 }
 
+std::int64_t PosixFs::mtime(const std::string& path) const {
+    fs::path p;
+    struct stat st;
+    if (!map_virtual_path(base_, path, p) || ::stat(p.c_str(), &st) != 0) return 0;
+    return static_cast<std::int64_t>(st.st_mtime);
+}
+
 bool PosixFs::read_range(const std::string& path, std::uint64_t offset, std::size_t len, std::string& out) const {
     fs::path p;
     std::error_code ec;

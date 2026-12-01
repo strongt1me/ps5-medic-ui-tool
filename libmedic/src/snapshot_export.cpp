@@ -4,6 +4,7 @@
 
 #include "medic/exfat.hpp"
 #include "medic/pfs.hpp"
+#include "medic/posix_fs.hpp"
 #include "medic/report.hpp"
 #include "medic/sqlite_check.hpp"
 
@@ -285,8 +286,22 @@ class Exporter {
 public:
     Exporter(const Platform& p, fs::path dest) : p_(p), fs_(p.fs()), dest_(std::move(dest)) {}
 
+    // Ziel im Export-Ordner. Nie ueber vpath.substr(1): ein Pfad wie "//data/homebrew" (Scanpfad mit doppeltem Schraegstrich) bliebe absolut, und
+    // fs::path::operator/ ersetzt dann die linke Seite: der Export schriebe auf die echten Dateien (Pruefung 1. Dez. 2026). map_virtual_path haengt
+    // nur einzelne Namen an, ueberspringt leere Abschnitte und lehnt ".." ab.
+    bool target_of(const std::string& vpath, fs::path& target) {
+        std::string t;
+        if (!export_target_path(dest_.string(), vpath, t)) {
+            ++write_failures;
+            return false;
+        }
+        target = t;
+        return true;
+    }
+
     bool write(const std::string& vpath, const std::string& content) {
-        fs::path target = dest_ / "fs" / vpath.substr(1);
+        fs::path target;
+        if (!target_of(vpath, target)) return false;
         std::error_code ec;
         fs::create_directories(target.parent_path(), ec);
         std::ofstream out(target, std::ios::binary | std::ios::trunc);
@@ -302,8 +317,10 @@ public:
         return true;
     }
     void mkdir(const std::string& vpath) {
+        fs::path target;
+        if (!target_of(vpath, target)) return;
         std::error_code ec;
-        fs::create_directories(dest_ / "fs" / vpath.substr(1), ec);
+        fs::create_directories(target, ec);
         ++entries;
     }
 
@@ -383,6 +400,11 @@ public:
                         continue;
                     }
                 write(path, std::string(static_cast<std::size_t>(std::min<std::uint64_t>(e.size, 512)), '\0'));  // nur die Groessenklasse (leer oder nicht) bleibt erhalten
+            } else if (lower_str(e.name) == "autokstuff" && e.size <= 64) {
+                // Wartezeit von autokstuff (eine Zahl): als leere Datei gaelte sie nach dem Export als ungueltig
+                std::string delay;
+                fs_.read_range(path, 0, 64, delay);
+                write(path, delay);
             } else {
                 write(path, std::string());
             }
@@ -411,6 +433,13 @@ std::vector<std::string> strings_of(const Facts& f, const char* path) {
 }
 
 }  // namespace
+
+bool export_target_path(const std::string& dest_dir, const std::string& vpath, std::string& out) {
+    fs::path target;
+    if (!map_virtual_path(fs::path(dest_dir) / "fs", vpath, target)) return false;
+    out = target.string();
+    return true;
+}
 
 ExportResult export_snapshot(const Platform& p, const Facts& facts, const std::string& dest_dir, const std::string& timestamp) {
     ExportResult r;
@@ -654,7 +683,13 @@ ExportResult export_snapshot(const Platform& p, const Facts& facts, const std::s
             if (e.is_object() && e.contains("file") && e["file"].is_string()) ex.write("/user/license/" + e["file"].get<std::string>(), "");
     if (const auto* t = facts.get("content.download_tasks"); t && t->is_array())
         for (const auto& e : *t)
-            if (e.is_object() && e.contains("name") && e["name"].is_string()) ex.write("/user/bgft/task/" + e["name"].get<std::string>() + "/medic_export", "");
+            if (e.is_object() && e.contains("name") && e["name"].is_string()) {
+                const std::string dir = "/user/bgft/task/" + e["name"].get<std::string>();
+                ex.write(dir + "/medic_export", "");
+                if (e.contains("titleid") && e["titleid"].is_string() && !e["titleid"].get<std::string>().empty()) ex.write(dir + "/d0.pdb", e["titleid"].get<std::string>());
+            }
+    // autokstuff: ohne die Marke backport.off entstuende aus dem Export der Befund stack.autokstuff_fakelib_conflict, den die Konsole nicht hat
+    if (const auto* off = facts.get("autokstuff.backport_off"); off && off->is_boolean() && off->get<bool>()) ex.write("/data/autokstuff/backport.off", "");
 
     // Link-Dateien von ShadowMount+ (Pfad des Images bzw. Ordners je Titel): damit entsteht der Duplikat-Befund (Ordner und Image
     // desselben Titels) auch am PC aus dem Export.
@@ -770,7 +805,7 @@ ExportResult export_snapshot(const Platform& p, const Facts& facts, const std::s
                 static const std::regex under_app(R"(^(/user/app|/system_ex/app)/([^/]+)/)");
                 std::smatch m;
                 const std::string path = e["path"].get<std::string>();
-                if (std::regex_search(path, m, under_app) && p.fs().is_dir(m[1].str() + "/" + m[2].str())) ex.mkdir(m[1].str() + "/" + m[2].str());
+                if (path.size() <= 1024 && std::regex_search(path, m, under_app) && p.fs().is_dir(m[1].str() + "/" + m[2].str())) ex.mkdir(m[1].str() + "/" + m[2].str());
             }
         if (const auto* un = facts.get("appdb.unregistered"); un && un->is_array())
             for (const auto& e : *un)

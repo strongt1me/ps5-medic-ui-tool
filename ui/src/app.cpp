@@ -719,7 +719,9 @@ void App::adopt_findings() {
 void App::refilter() {
     result_.findings.clear();
     hidden_.clear();
-    for (const auto& f : all_findings_) (medic::is_hidden(f.rule_id, f.severity, ignore_) ? hidden_ : result_.findings).push_back(f);
+    // Ereignis-Hinweise (once) sind nie ausgeblendet: wer die Regel in einer frueheren Fassung ausgeblendet hat, weil sie bei jedem Check-up wiederkam,
+    // saehe sonst kein neues Ereignis mehr (der Dienst zaehlt in games() genauso)
+    for (const auto& f : all_findings_) (!f.once && medic::is_hidden(f.rule_id, f.severity, ignore_) ? hidden_ : result_.findings).push_back(f);
     const int n = static_cast<int>(result_.findings.size());
     sel_ = std::clamp(sel_, 0, std::max(n - 1, 0));
     top_ = std::clamp(top_, 0, std::max(n - 1, 0));
@@ -1472,6 +1474,7 @@ void App::update() {
     if (pending_check_ && running_rendered_) {  // erst ausfuehren, wenn "Pruefe..." sichtbar war
         pending_check_ = false;
         result_ = run_check_with_progress();
+        svc_.commit_events();  // der Check-up wird jetzt angezeigt: seine Ereignis-Hinweise gelten als gesehen
         has_result_ = true;
         ++check_runs_;
         reset_notice_ = false;
@@ -1494,7 +1497,8 @@ void App::update() {
     }
     if (screen_ == Screen::SelfTest && st_state_ == StState::Running && st_rendered_) step_selftest();
     if (verify_ == Verify::Pending && verify_rendered_ && screen_ == Screen::FixDone) {  // Re-Detect nach der Reparatur
-        result_ = svc_.run_check();
+        result_ = svc_.run_recheck();  // Ereignis-Hinweise des Check-ups davor bleiben stehen
+        svc_.commit_events();
         has_result_ = true;
         ++check_runs_;
         const bool still = std::any_of(result_.findings.begin(), result_.findings.end(), [&](const medic::Finding& f) { return f.rule_id == verify_rule_; });  // vor dem Ausblenden: auch eine ausgeblendete Regel zaehlt

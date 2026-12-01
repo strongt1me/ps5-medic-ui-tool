@@ -5,6 +5,8 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cmath>
+#include <cstdio>
 #include <cstdlib>
 #include <fstream>
 #include <map>
@@ -210,6 +212,9 @@ Rule parse_rule(const json& j, std::size_t index) {
     if (j.contains("once")) {
         if (!j["once"].is_boolean()) fail(where, "'once' muss true oder false sein");
         r.once = j["once"].get<bool>();
+        // Ein Ereignis-Hinweis verschwindet nach einem Check-up: eine Reparatur daran waere nach einem Mal weg, und "vorlaeufig" wuerde nie bestaetigt
+        if (r.once && !r.fix.empty()) fail(where, "'once' geht nicht zusammen mit 'fix'");
+        if (r.once && r.confirm_runs > 1) fail(where, "'once' geht nicht zusammen mit 'confirm_runs' ueber 1");
     }
     return r;
 }
@@ -220,8 +225,19 @@ std::string to_s(const json& v) {
     if (v.is_string()) return v.get<std::string>();
     if (v.is_boolean()) return v.get<bool>() ? "true" : "false";
     if (v.is_number_float()) {
+        // Ohne Exponent: "5.5e-05" verglichen lt/gt (compare_versions) an der ersten Ziffer, storage.low_space_data blieb bei fast vollem /data
+        // still; im Beleg stand "2e+09" (Pruefung 1. Dez. 2026). Sechs Nachkommastellen, Nullen am Ende weg.
+        const double d = v.get<double>();
+        if (std::isfinite(d) && std::fabs(d) < 1e15) {
+            char buf[64];
+            std::snprintf(buf, sizeof buf, "%.6f", d);
+            std::string s = buf;
+            s.erase(s.find_last_not_of('0') + 1);
+            if (!s.empty() && s.back() == '.') s.pop_back();
+            return s == "-0" ? "0" : s;
+        }
         std::ostringstream os;
-        os << v.get<double>();
+        os << d;
         return os.str();
     }
     return dump_safe(v);

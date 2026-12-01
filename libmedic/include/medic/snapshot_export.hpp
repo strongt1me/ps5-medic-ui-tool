@@ -24,6 +24,10 @@ struct ExportResult {
     std::vector<std::string> warnings;  // z. B. abgeschnittene Verzeichnisse
 };
 
+// Zielpfad einer exportierten Datei oder eines Ordners: immer unter <dest_dir>/fs, egal wie der Pfad der Konsole geschrieben ist ("//data/x" eingeschlossen).
+// false ohne fuehrenden Schraegstrich oder mit ".." im Pfad; dann wird nichts geschrieben.
+bool export_target_path(const std::string& dest_dir, const std::string& vpath, std::string& out);
+
 // dest_dir wird angelegt; ein vorhandener, nicht leerer Ordner wird abgelehnt (nichts wird ueberschrieben).
 ExportResult export_snapshot(const Platform& p, const Facts& facts, const std::string& dest_dir, const std::string& timestamp);
 

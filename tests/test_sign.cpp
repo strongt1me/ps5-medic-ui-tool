@@ -383,6 +383,17 @@ static void download_tests() {
                   !fs::exists(sb.real(std::string(kRulesUpdateDir) + "/rules.json.sha256")),
               "Download: vorhandene Update-Dateien wandern nach update/replaced/<zeit>/");
     }
+    {  // Dieselbe Fassung noch einmal: sie bleibt liegen, es entsteht keine weitere Kopie unter replaced/
+        Sandbox sb;
+        auto p = make_snapshot_platform(sb.dir.string(), true);
+        FakeHttp http;
+        http.answers[base + "/rules.json"] = reply200(text);
+        http.answers[base + "/rules.json.sig"] = reply200(sigtext);
+        const bool first = download_rule_update(*p, http, base, ts).ok;
+        const bool second = download_rule_update(*p, http, base, "20270101T101500Z").ok;
+        CHECK(first && second && !fs::exists(sb.real(std::string(kRulesUpdateDir) + "/replaced")) && slurp(sb.real(std::string(kRulesUpdateDir) + "/rules.json")) == text,
+              "Download: eine unveraenderte Fassung bleibt liegen, keine Kopie unter replaced/");
+    }
     struct Fail {
         const char* name;
         std::string base;

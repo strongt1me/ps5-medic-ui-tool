@@ -138,20 +138,29 @@ RuleDownloadResult download_rule_update(Platform& p, IHttpClient& http, const st
 
     // 2. Was schon im Update-Ordner liegt, beiseite legen (nie loeschen), damit die neue Datei nicht mit alten Resten gemischt wird.
     const std::string aside = dir_file("replaced") + "/" + timestamp;
-    for (const char* name : {"rules.json", "rules.json.sha256", "rules.json.sig"})
-        if (p.fs().exists(dir_file(name)) && !p.fs_rw()->rename(dir_file(name), aside + "/" + name)) {
-            r.error = "write_failed";
-            r.file = name;
-            return r;
-        }
+    // Liegt genau diese Fassung schon im Update-Ordner (frueherer Abruf, als "nicht neuer" liegen geblieben), bleibt sie liegen: sonst legte jeder
+    // Druck auf "Herunterladen" eine weitere Kopie nach replaced/ (rund 0,5 MB je Abruf), und nichts raeumt dort auf.
+    const auto unchanged = [&](const char* name, const std::string& body) {
+        std::string cur;
+        return p.fs().read_range(dir_file(name), 0, body.size() + 1, cur) && cur == body;
+    };
+    const bool same_rules = unchanged(items[0].name, items[0].body) && unchanged(items[1].name, items[1].body) && !p.fs().exists(dir_file("rules.json.sha256"));
+    if (!same_rules) {
+        for (const char* name : {"rules.json", "rules.json.sha256", "rules.json.sig"})
+            if (p.fs().exists(dir_file(name)) && !p.fs_rw()->rename(dir_file(name), aside + "/" + name)) {
+                r.error = "write_failed";
+                r.file = name;
+                return r;
+            }
 
-    // 3. Erst die Regeln, dann die Signatur. Bricht es dazwischen ab, fehlt der Signatur-Partner: check_rule_update lehnt das
-    //    ab ("no_checksum"), es wird nie etwas ungeprueft angenommen.
-    for (auto& it : items) {
-        if (!p.fs_rw()->write_file(dir_file(it.name), it.body)) {
-            r.error = "write_failed";
-            r.file = it.name;
-            return r;
+        // 3. Erst die Regeln, dann die Signatur. Bricht es dazwischen ab, fehlt der Signatur-Partner: check_rule_update lehnt das
+        //    ab ("no_checksum"), es wird nie etwas ungeprueft angenommen.
+        for (auto& it : items) {
+            if (!p.fs_rw()->write_file(dir_file(it.name), it.body)) {
+                r.error = "write_failed";
+                r.file = it.name;
+                return r;
+            }
         }
     }
 
@@ -194,18 +203,21 @@ RuleDownloadResult download_rule_update(Platform& p, IHttpClient& http, const st
         it.body = resp.body;
     }
     if (!offered) return r;
-    for (const char* name : {"error_codes.json", "error_codes.json.sha256", "error_codes.json.sig"})
-        if (p.fs().exists(dir_file(name)) && !p.fs_rw()->rename(dir_file(name), aside + "/" + name)) {
-            r.codes_error = "write_failed";
-            r.codes_file = name;
-            return r;
-        }
-    for (auto& it : codes)
-        if (!p.fs_rw()->write_file(dir_file(it.name), it.body)) {
-            r.codes_error = "write_failed";
-            r.codes_file = it.name;
-            return r;
-        }
+    const bool same_codes = unchanged(codes[0].name, codes[0].body) && unchanged(codes[1].name, codes[1].body) && !p.fs().exists(dir_file("error_codes.json.sha256"));
+    if (!same_codes) {
+        for (const char* name : {"error_codes.json", "error_codes.json.sha256", "error_codes.json.sig"})
+            if (p.fs().exists(dir_file(name)) && !p.fs_rw()->rename(dir_file(name), aside + "/" + name)) {
+                r.codes_error = "write_failed";
+                r.codes_file = name;
+                return r;
+            }
+        for (auto& it : codes)
+            if (!p.fs_rw()->write_file(dir_file(it.name), it.body)) {
+                r.codes_error = "write_failed";
+                r.codes_file = it.name;
+                return r;
+            }
+    }
     std::string log2;
     if (p.fs().read_file(kRulesUpdateLog, log2) || !p.fs().exists(kRulesUpdateLog)) {
         if (!log2.empty() && log2.back() != '\n') log2 += '\n';

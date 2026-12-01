@@ -924,19 +924,25 @@ void collect_kraken(const Platform& p, Facts& f) {
         json out = json::array();
         const std::int64_t now = p.sys().now_epoch();
         static const std::regex tid_ok("^(PPSA|CUSA)[0-9]{5}$");
+        std::vector<std::pair<std::int64_t, json>> rows;
         if (m.is_object())
             for (const auto& [tid, c] : m.items()) {
-                if (!c.is_object() || !std::regex_match(tid, tid_ok) || out.size() >= 20) continue;
+                if (!c.is_object() || !std::regex_match(tid, tid_ok) || rows.size() >= 500) continue;
                 const std::int64_t at = jint(c, "at");
                 if (at <= 0 || (now > 0 && at < now - 14 * 86400)) continue;  // ohne gueltige Zeit (Kraken schreibt sie immer) keine Aussage
                 const std::string status = jstr(c, "status"), process = jstr(c, "process");
-                // Tag im Beleg: ein neuer Absturz desselben Titels ist ein neues Ereignis (Einmal-Hinweise, once.hpp)
+                // Zeitpunkt im Beleg: ein neuer Absturz desselben Titels ist ein neues Ereignis, auch am selben Tag (Einmal-Hinweise, once.hpp)
                 const std::int64_t z = at / 86400 + 719468, era = z / 146097, doe = z - era * 146097, yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365;
                 const std::int64_t doy = doe - (365 * yoe + yoe / 4 - yoe / 100), mp = (5 * doy + 2) / 153, dd = doy - (153 * mp + 2) / 5 + 1, mm = mp < 10 ? mp + 3 : mp - 9;
-                char day[16];
-                std::snprintf(day, sizeof day, "%04d-%02d-%02d", static_cast<int>(yoe + era * 400 + (mm <= 2 ? 1 : 0)), static_cast<int>(mm), static_cast<int>(dd));
-                out.push_back({{"titleid", tid}, {"at", at}, {"process", process}, {"status", status}, {"desc", tid + ": " + (status.empty() ? std::string("?") : status) + " (" + day + ")"}});
+                char day[32];
+                std::snprintf(day, sizeof day, "%04d-%02d-%02dT%02d:%02d:%02dZ", static_cast<int>(yoe + era * 400 + (mm <= 2 ? 1 : 0)), static_cast<int>(mm), static_cast<int>(dd),
+                              static_cast<int>(at % 86400 / 3600), static_cast<int>(at % 3600 / 60), static_cast<int>(at % 60));
+                rows.emplace_back(at, json{{"titleid", tid}, {"at", at}, {"process", process}, {"status", status}, {"desc", tid + ": " + (status.empty() ? std::string("?") : status) + " (" + day + ")"}});
             }
+        // juengste zuerst, hoechstens 20 (die Datei behaelt jeden Titel; in Schluessel-Reihenfolge fiele sonst ein neuer Absturz hinten heraus)
+        std::stable_sort(rows.begin(), rows.end(), [](const auto& x, const auto& y) { return x.first > y.first; });
+        for (auto& r : rows)
+            if (out.size() < 20) out.push_back(std::move(r.second));
         f.set("kraken.crashes", std::move(out));
     }
     std::string text;
@@ -957,7 +963,7 @@ void collect_kraken(const Platform& p, Facts& f) {
         explicit Kind(const char* name) : fact(name) {}
         const char* fact;
         json out = json::array();
-        std::set<std::string> seen;
+        std::map<std::string, std::size_t> seen;  // Schluessel -> Stelle in out
     };
     Kind sparse("kraken.sparse_extent"), sysex("kraken.sysex_readonly"), other("kraken.pkg_other"), trunc("kraken.pkg_truncated"), cache("kraken.cache_block"),
         foreign("kraken.ampr_foreign"), kstuff("kraken.kstuff_missing"), launch("kraken.launch_failed");
@@ -1001,9 +1007,14 @@ void collect_kraken(const Platform& p, Facts& f) {
         std::smatch t;
         const std::string tid = std::regex_search(line, t, tid_re) ? t[1].str() : std::string();
         const std::string key = !path.empty() ? path : (!tid.empty() ? tid : line.substr(std::min(line.size(), line.find_first_of("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ/"))));
-        if (!k->seen.insert(key).second || k->out.size() >= 20) continue;
         json e = {{"path", path}, {"line", line}};
         if (!tid.empty()) e["titleid"] = tid;
+        if (const auto it = k->seen.find(key); it != k->seen.end()) {  // je Schluessel die juengste Zeile: ein neuer Fehlstart desselben Spiels ist ein neues Ereignis
+            k->out[it->second] = std::move(e);
+            continue;
+        }
+        if (k->out.size() >= 20) continue;
+        k->seen.emplace(key, k->out.size());
         k->out.push_back(std::move(e));
     }
     for (Kind* k : {&sparse, &sysex, &other, &trunc, &cache, &foreign, &kstuff, &launch}) f.set(k->fact, std::move(k->out));
@@ -1263,7 +1274,13 @@ void collect_content_leftovers(const Platform& p, Facts& f) {
                 break;
             }
         }
-        if (!tid.empty() && installed.count(tid)) continue;
+        bool is_installed = !tid.empty() && installed.count(tid) != 0;
+        if (!tid.empty() && !is_installed) {  // `installed` kennt nur PPSA/CUSA; ein Homebrew-Paket mit anderer Kennung liegt genauso unter /user/app
+            for (const char* root : kRoots)
+                if (fs.is_dir(std::string(root) + "/user/app/" + tid)) is_installed = true;
+            if (fs.is_dir("/system_ex/app/" + tid)) is_installed = true;
+        }
+        if (is_installed) continue;
         json t = {{"name", e.name}, {"desc", tid.empty() ? e.name : e.name + " (" + tid + ")"}};
         if (!tid.empty()) t["titleid"] = tid;
         tasks.push_back(std::move(t));
@@ -1550,7 +1567,10 @@ void collect_tool_traces(const Platform& p, Facts& f) {
     json crashes = json::array(), runtime = json::array();
     const std::int64_t now = p.sys().now_epoch();
     int read = 0;
-    for (const auto& e : fs.list_dir("/data/devtools/crashes")) {
+    // juengste zuerst (die Namen beginnen mit Datum und Uhrzeit): die Grenze von 20 behielt sonst die aeltesten, ein neuer Absturz erschien nie
+    std::vector<DirEntry> crash_files = fs.list_dir("/data/devtools/crashes");
+    std::sort(crash_files.begin(), crash_files.end(), [](const DirEntry& x, const DirEntry& y) { return x.name > y.name; });
+    for (const auto& e : crash_files) {
         if (e.is_dir || !ends_with_l(lower(e.name), ".json") || e.size > (4u << 20) || crashes.size() >= 20) continue;
         if (now > 0 && e.name.size() >= 8) {  // Name beginnt mit YYYYMMDD
             int y = 0, mo = 0, d = 0;
@@ -1581,28 +1601,43 @@ void collect_tool_traces(const Platform& p, Facts& f) {
             if (const std::string t = tid_in(e.name); !t.empty()) homebrew_ids.insert(t);
     if (std::string text; read_tail(fs, "/data/devtools/devtools.log", 512u << 10, text)) {
         static const std::regex re(R"(attach ([A-Z]{4}[0-9]{5}) pid [0-9]+ failed: errno)");
-        std::set<std::string> seen;
+        std::map<std::string, std::size_t> seen;  // Titel -> Stelle in attach
         std::istringstream in(text);
         std::string line;
         while (std::getline(in, line)) {
+            cap_line(line);  // vor dem regulaeren Ausdruck: eine ueberlange Zeile brachte std::regex zum Absturz
             std::smatch m;
-            if (!std::regex_search(line, m, re) || !seen.insert(m[1].str()).second || attach.size() >= 10) continue;
-            if (!homebrew_ids.count(m[1].str())) continue;  // DevTools ueberwacht nur Ordner in /data/homebrew; Titel weg: alte Zeile
-            cap_line(line);
-            attach.push_back({{"titleid", m[1].str()}, {"line", line}, {"desc", line}});
+            if (!std::regex_search(line, m, re)) continue;
+            const std::string tid = m[1].str();
+            if (!homebrew_ids.count(tid)) continue;  // DevTools ueberwacht nur Ordner in /data/homebrew; Titel weg: alte Zeile
+            json row = {{"titleid", tid}, {"line", line}, {"desc", line}};
+            if (const auto it = seen.find(tid); it != seen.end()) {  // je Titel die juengste Zeile (ein neuer Fehlversuch ist ein neues Ereignis)
+                attach[it->second] = std::move(row);
+                continue;
+            }
+            if (attach.size() >= 10) continue;
+            seen.emplace(tid, attach.size());
+            attach.push_back(std::move(row));
         }
     }
     f.set("devtools.attach_failed", std::move(attach));
 
     if (fs.is_dir("/data/apr-emu-updater")) f.set("apr.updater_present", true);
 
-    if (std::string text; read_tail(fs, "/data/kstuff-startup.log", 256u << 10, text)) {
+    // Das Protokoll traegt nur relative Zeiten. Von einem frueheren Start der Konsole stammt es, wenn die Datei aelter ist als dieser Start: dann sagt
+    // es nichts ueber jetzt (wer kstuff-a53 einmal probiert hat und wieder das normale kstuff-lite laedt, bekam sonst dauerhaft Befunde;
+    // Pruefung 1. Dez. 2026). Ohne Prozessliste (Lesefehler) gibt es keine Aussage.
+    const auto a53_log_current = [&]() {
+        const std::int64_t boot = p.sys().boot_epoch(), mt = fs.mtime("/data/kstuff-startup.log");
+        return !(boot > 0 && mt > 0 && mt + 120 < boot);
+    };
+    const json* procs_known = f.get("proc.running");
+    if (std::string text; procs_known && procs_known->is_array() && a53_log_current() && read_tail(fs, "/data/kstuff-startup.log", 256u << 10, text)) {
         const std::size_t start = text.rfind("] start:");
         const std::string block = start == std::string::npos ? text : text.substr(start);
         bool kstuff_running = false;
-        if (const json* pr = f.get("proc.running"); pr && pr->is_array())
-            for (const auto& n : *pr)
-                if (n.is_string() && n.get<std::string>().find("kstuff") != std::string::npos && n.get<std::string>().find("autokstuff") == std::string::npos) kstuff_running = true;
+        for (const auto& n : *procs_known)
+            if (n.is_string() && n.get<std::string>().find("kstuff") != std::string::npos && n.get<std::string>().find("autokstuff") == std::string::npos) kstuff_running = true;
         if (block.find("A53/PPR total") != std::string::npos && block.find("A53/PPR and loader") == std::string::npos && !kstuff_running)
             f.set("kstuff.a53_ppr_failed", true);
     }
@@ -1619,10 +1654,13 @@ void collect_tool_traces(const Platform& p, Facts& f) {
     };
     each_game_dir(fs, f, [&](const std::string& path, const std::string& tid0) {
         const std::string id = tid0.empty() ? tid_in(path) : tid0;
-        bool ak = false, log = false, dat_root = false, dat_example = false, dat_lib = false;
+        bool ak = false, ak_empty = false, log = false, dat_root = false, dat_example = false, dat_lib = false;
         for (const auto& k : fs.list_dir(path)) {
             const std::string l = lower(k.name);
-            if (!k.is_dir && l == "autokstuff") ak = true;
+            if (!k.is_dir && l == "autokstuff") {
+                ak = true;
+                ak_empty = k.size == 0;
+            }
             else if (!k.is_dir && l == "playlgo.log") log = true;
             else if (!k.is_dir && l == "playgo_stub.dat") dat_root = true;
             else if (!k.is_dir && l == "playgo_stub.dat.example") dat_example = true;
@@ -1631,7 +1669,7 @@ void collect_tool_traces(const Platform& p, Facts& f) {
             if (fs.exists(join_path(path, std::string(d) + "/playgo_stub.dat"))) dat_lib = true;
         if (ak && delay.size() < 20) {
             std::string s;
-            if (fs.read_range(join_path(path, "autokstuff"), 0, 64, s) && !delay_ok(s)) delay.push_back({{"titleid", id}, {"path", join_path(path, "autokstuff")}, {"desc", join_path(path, "autokstuff")}});
+            if ((ak_empty || fs.read_range(join_path(path, "autokstuff"), 0, 64, s)) && !delay_ok(s)) delay.push_back({{"titleid", id}, {"path", join_path(path, "autokstuff")}, {"desc", join_path(path, "autokstuff")}});
         }
         if (log && plog.size() < 20) plog.push_back({{"titleid", id}, {"path", path}, {"desc", join_path(path, "playlgo.log")}});
         std::string problem;
@@ -1649,7 +1687,7 @@ void collect_tool_traces(const Platform& p, Facts& f) {
         static const std::regex id_re("^[A-Z]{4}[0-9]{5}$");
         if (e.is_dir || !std::regex_match(e.name, id_re) || delay.size() >= 20) continue;
         std::string s;
-        if (fs.read_range("/data/autokstuff/" + e.name, 0, 64, s) && !delay_ok(s)) delay.push_back({{"titleid", e.name}, {"path", "/data/autokstuff/" + e.name}, {"desc", "/data/autokstuff/" + e.name}});
+        if ((e.size == 0 || fs.read_range("/data/autokstuff/" + e.name, 0, 64, s)) && !delay_ok(s)) delay.push_back({{"titleid", e.name}, {"path", "/data/autokstuff/" + e.name}, {"desc", "/data/autokstuff/" + e.name}});
     }
     f.set("games.autokstuff_invalid", std::move(delay));
 
@@ -1681,8 +1719,10 @@ void collect_tool_traces(const Platform& p, Facts& f) {
             f.set("autokstuff.version", v);
             if (const json* fw = f.get("fw.version"); fw && fw->is_string()) {
                 const std::string w = fw->get<std::string>();
-                bool bad = compare_versions(w, "14.00") >= 0;
-                if (compare_versions(v, "1.4") <= 0 && compare_versions(w, "13.20") > 0) bad = true;  // 13.40/13.42/13.60 erst nach v1.4 (Dev-Stand)
+                // Geurteilt wird nur ueber Fassungen, deren Quelltext gelesen ist (bis 1.4): eine spaetere kann weitere Firmwares kennen, und dann
+                // waere "kennt diese Firmware nicht" ein Fehlalarm, den erst eine neue App-Fassung behoebe
+                bool bad = false;
+                if (compare_versions(v, "1.4") <= 0 && compare_versions(w, "13.20") > 0) bad = true;  // 13.40/13.42/13.60 erst nach v1.4 (Dev-Stand), ab 14.00 keine
                 if (compare_versions(v, "1.2") <= 0 && (w == "12.10" || w == "12.70" || compare_versions(w, "13.00") >= 0)) bad = true;
                 f.set("autokstuff.fw_unsupported", bad);
             }
@@ -1691,13 +1731,12 @@ void collect_tool_traces(const Platform& p, Facts& f) {
     }
 
     // kstuff-a53 laeuft (Prozess kstuff und im letzten Startblock von /data/kstuff-startup.log "total to kstuff ready"): eingebauter BackPork (Soonniicc/kstuff-a53)
-    if (std::string text; read_tail(fs, "/data/kstuff-startup.log", 256u << 10, text)) {
+    if (std::string text; procs_known && procs_known->is_array() && a53_log_current() && read_tail(fs, "/data/kstuff-startup.log", 256u << 10, text)) {
         const std::size_t start = text.rfind("] start:");
         const std::string block = start == std::string::npos ? text : text.substr(start);
         bool kstuff_running = false;
-        if (const json* pr = f.get("proc.running"); pr && pr->is_array())
-            for (const auto& n : *pr)
-                if (n.is_string() && n.get<std::string>() == "kstuff") kstuff_running = true;
+        for (const auto& n : *procs_known)
+            if (n.is_string() && n.get<std::string>() == "kstuff") kstuff_running = true;
         f.set("kstuff.a53_active", kstuff_running && block.find("total to kstuff ready") != std::string::npos);
     }
     f.set("games.playgo_log", std::move(plog));
