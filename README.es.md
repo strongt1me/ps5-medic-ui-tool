@@ -22,7 +22,7 @@
 
 **PS5 Medic** revisa en una PS5 con jailbreak el **estado en vivo** de la configuración de Homebrew (firmware, cadena de jailbreak, kstuff, ShadowMount+, payloads, juegos, archivos, configuración), explica las causas conocidas de los fallos **en lenguaje claro** y, cuando es posible hacerlo con seguridad, repara **con copia de seguridad y función de deshacer**. Un solo botón: *Iniciar chequeo*.
 
-> **Firmware:** La aplicación funciona con los firmwares **1.00 a 14.22** (siempre que el jailbreak funcione en ellos). Hasta ahora se ha probado en una PS5 Pro con firmware 12.00 y ShadowMount+ 1.7beta12. Otros firmwares y configuraciones no se han probado; por eso las reglas están formuladas ligadas a la versión y cada una está marcada por separado como *confirmada* o *aún no confirmada*.
+> **Firmware:** La aplicación funciona con los firmwares **1.00 a 14.22** (siempre que el jailbreak funcione en ellos). Hasta ahora se ha probado en dos consolas con firmware 12.00: una PS5 Pro con ShadowMount+ 1.7beta12 y una PS5 con Kraken Mount. Otros firmwares y configuraciones no se han probado; por eso las reglas están formuladas ligadas a la versión y cada una está marcada por separado como *confirmada* o *aún no confirmada*.
 
 ## Qué puede hacer
 

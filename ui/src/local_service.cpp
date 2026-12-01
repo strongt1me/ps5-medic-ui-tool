@@ -572,7 +572,7 @@ SupportResult LocalService::make_support() {
             cur = i;
             break;
         }
-    if (cur + 1 < list.size() && medic::load_check(p_.fs(), list[cur].id, a) && medic::load_check(p_.fs(), list[cur + 1].id, b)) {
+    if (cur + 1 < list.size() && load_check(list[cur].id, a) && load_check(list[cur + 1].id, b)) {  // ueber den Dienst: traegt once bei alten Check-ups nach
         const medic::CheckDiff d = medic::compare_checks(a, b);
         compare = "Check-up " + a.ts + " gegen " + b.ts + " / check-up " + a.ts + " vs " + b.ts + "\n";
         for (const auto& f : d.added) compare += "+ " + f.rule_id + " (" + medic::to_string(f.severity) + ")\n";
