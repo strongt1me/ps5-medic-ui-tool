@@ -28,3 +28,7 @@ jobs:
         run: cmake --version | head -1 && g++ --version | head -1 && python3 --version
       - name: Host-Build und Tests
         run: make test
+      # Die Vorschau erzeugt die Bilder der README neu und bricht ab, wenn sie einen Bildschirm nicht erreicht; danach duerfen in einer Sprache
+      # keine zwei Bilder gleich sein (so zeigten von 0.5.0 bis 0.6.2 fuenf Bilder den Controller-Test). Die Bilder bleiben im Runner.
+      - name: Vorschau-Bilder pruefen
+        run: SCALE=1 bash tools/make_screenshots.sh && python3 tools/check_screenshots.py
