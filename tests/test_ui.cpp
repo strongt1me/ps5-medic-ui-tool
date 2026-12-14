@@ -571,9 +571,28 @@ void screen_flow_tests() {
             }
         CHECK(white && black, "Flow: der Bericht zeigt einen QR-Code (schwarz auf weiss)");
     }
-    for (auto b : {Button::Cross, Button::Triangle, Button::Square, Button::L1, Button::R1, Button::Options, Button::Left, Button::Right, Button::Up, Button::Down})
+    {  // Quadrat wechselt den QR-Code zur Adresse der Issue-Vorlage und zurueck; es wird nichts geschrieben oder aufgerufen
+        Canvas a(App::kWidth, App::kHeight), b2(App::kWidth, App::kHeight);
+        app.render(a);
+        press(app, {Button::Square});
+        app.render(b2);
+        bool differs = false;
+        for (int y = 200; y < 900 && !differs; y += 5)
+            for (int x = 1036; x < 1824 && !differs; x += 5) differs = a.at(x, y) != b2.at(x, y);
+        CHECK(app.screen() == App::Screen::Report && svc.reports == 1 && differs, "Bericht: Quadrat zeigt den QR-Code der Issue-Vorlage");
+        press(app, {Button::Square});
+        app.render(b2);
+        bool same = true;
+        for (int y = 200; y < 900 && same; y += 5)
+            for (int x = 1036; x < 1824 && same; x += 5) same = a.at(x, y) == b2.at(x, y);
+        CHECK(same, "Bericht: noch einmal Quadrat zeigt wieder den Bericht");
+        medic::QrCode q;
+        CHECK(medic::qr_encode(medic::kIssueUrl, q) && std::string(medic::kIssueUrl).rfind("https://github.com/strongt1me/ps5-medic-ui-tool/issues/", 0) == 0,
+              "Bericht: die Issue-Adresse passt in einen QR-Code und zeigt auf das Projekt");
+    }
+    for (auto b : {Button::Cross, Button::Triangle, Button::L1, Button::R1, Button::Options, Button::Left, Button::Right, Button::Up, Button::Down})
         app.handle(b);
-    CHECK(app.screen() == App::Screen::Report && svc.reports == 1 && svc.applies == 0 && svc.undos == 0, "Flow: im Bericht tut nur Kreis etwas");
+    CHECK(app.screen() == App::Screen::Report && svc.reports == 1 && svc.applies == 0 && svc.undos == 0, "Flow: im Bericht aendern die uebrigen Tasten nichts");
     press(app, {Button::Circle});
     CHECK(app.screen() == App::Screen::Findings, "Flow: Kreis geht aus dem Bericht zur Liste");
     svc.report_result.saved = false;

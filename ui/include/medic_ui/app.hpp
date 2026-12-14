@@ -319,6 +319,10 @@ private:
     bool support_done_ = false;
     medic::QrCode qr_;       // einmal beim Oeffnen kodiert, nicht in jedem Bild
     bool qr_ok_ = false;
+    // Quadrat im Bericht wechselt den QR-Code zwischen dem Bericht und der Adresse der Issue-Vorlage (medic::kIssueUrl), wo man ihn einfuegt
+    bool report_issue_qr_ = false;
+    medic::QrCode issue_qr_;
+    bool issue_qr_ok_ = false;
 };
 
 }  // namespace medic::ui

@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased / Unveröffentlicht
+
+- **English:** Report screen: □ switches the QR code between the report and the address of the project's issue template on GitHub, so the report can be filed from a phone without typing an address. PS5 Medic never opens the address itself.
+- **Deutsch:** Bericht: □ wechselt den QR-Code zwischen dem Bericht und der Adresse der Issue-Vorlage des Projekts auf GitHub, damit sich der Bericht vom Handy aus melden lässt, ohne eine Adresse abzutippen. PS5 Medic ruft die Adresse nie selbst auf.
+- **English:** The tester guide names both test consoles and the current rule download (GitHub by default, signed).
+- **Deutsch:** Die Tester-Anleitung nennt beide Test-Konsolen und den heutigen Regel-Download (standardmäßig GitHub, signiert).
+- **English:** Continuous integration also builds the README pictures and fails if a picture does not show the screen it is named after, or if two pictures of one language are the same.
+- **Deutsch:** Die automatische Prüfung auf GitHub baut auch die Bilder der README und schlägt fehl, wenn ein Bild nicht den Bildschirm zeigt, nach dem es benannt ist, oder zwei Bilder einer Sprache gleich sind.
+- **English:** The user interface code is split by screen (ui/src/app*.cpp); behaviour is unchanged.
+- **Deutsch:** Der Code der Oberfläche ist nach Bildschirmen aufgeteilt (ui/src/app*.cpp); das Verhalten ist unverändert.
+
 ## 0.6.3 (2026-12-01)
 
 - **English:** Three points left open by the whole-program check: a rule or error-code update is never accepted when it is older than the files this app version was built with, even on a console that has no rule file loaded; database queries and the reading of exFAT images now have a budget, so a deliberately crafted file cannot hold up a check-up (a database that runs out of time counts as not checked, not as broken); and CLAUDE.md now names the read-only access to the console's kernel log service on 127.0.0.1:3232.
