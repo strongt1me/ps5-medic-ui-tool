@@ -23,6 +23,8 @@ constexpr const char* kMedicVersion = "0.6.3";
 constexpr const char* kMedicReleaseDate = "2026-12-01";
 constexpr std::int64_t kMedicReleaseEpoch = 1796083200;
 constexpr const char* kReportDir = "/data/ps5medic/reports";
+// Wo man einen Bericht meldet: die Auswahl der Issue-Vorlagen. Die App zeigt die Adresse nur als QR-Code fuer das Handy und ruft sie nie selbst auf.
+constexpr const char* kIssueUrl = "https://github.com/strongt1me/ps5-medic-ui-tool/issues/new/choose";
 
 enum class ReportLang { De, En, Fr, It, Es };
 
