@@ -62,9 +62,9 @@ Die Prüfsumme schützt vor beschädigten oder abgeschnittenen Kopien. Sie schü
 
 > **PS5 Medic sucht Tester (FW 1.00 bis 14.22)**
 >
-> PS5 Medic ist eine Vollbild-App für gejailbreakte PS5, die das Homebrew-Setup prüft (ShadowMount+, kstuff, Payloads, Dateinamen, Konfiguration), Fehler in Klartext erklärt und sichere Fälle mit Backup und Rückgängig repariert. Bisher getestet nur auf einer PS5 Pro mit FW 12.00.
+> PS5 Medic ist eine Vollbild-App für gejailbreakte PS5, die das Homebrew-Setup prüft (ShadowMount+, kstuff, Payloads, Dateinamen, Konfiguration), Fehler in Klartext erklärt und sichere Fälle mit Backup und Rückgängig repariert. Bisher getestet auf zwei Konsolen (PS5 Pro und PS5, beide FW 12.00).
 >
-> Gesucht: andere Firmwares und Setups. Du musst nichts reparieren: Check-up starten, □ drücken, den anonymisierten Bericht in ein Issue einfügen. Auch „keine Befunde" ist ein nützliches Ergebnis. PS5 Medic sendet nichts und lädt nur auf deinen Befehl Regeln (mit Signatur) von einer Adresse, die du selbst einträgst.
+> Gesucht: andere Firmwares und Setups. Du musst nichts reparieren: Check-up starten, □ drücken, den anonymisierten Bericht in ein Issue einfügen. Auch „keine Befunde" ist ein nützliches Ergebnis. PS5 Medic sendet nichts. Neue Regeln lädt es nur, wenn du es auslöst: standardmäßig von GitHub, nur mit gültiger Signatur. Den Bericht zeigt die App auch als QR-Code, den Weg zur Issue-Vorlage ebenso.
 >
 > Link zum Release und zur Issue-Vorlage: https://github.com/strongt1me/ps5-medic-ui-tool/releases/latest und https://github.com/strongt1me/ps5-medic-ui-tool/issues/new/choose
 

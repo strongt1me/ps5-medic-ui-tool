@@ -2,7 +2,7 @@
 
 [Deutsch](../TESTER.md) · **English**
 
-So far PS5 Medic has been tested on **one** console (PS5 Pro, FW 12.00). The rules come from issues, READMEs and release notes and are only really verified where the catalogue `docs/en/RULES.md` says so. What is missing are other firmwares and setups.
+So far PS5 Medic has been tested on **two** consoles (a PS5 Pro and a PS5, both FW 12.00). The rules come from issues, READMEs and release notes and are only really verified where the catalogue `docs/en/RULES.md` says so. What is missing are other firmwares and setups.
 
 ## What we are looking for
 
@@ -60,8 +60,8 @@ The checksum protects against damaged or truncated copies. It does **not** prote
 
 > **PS5 Medic is looking for testers (FW 1.00 to 14.22)**
 >
-> PS5 Medic is a full-screen app for jailbroken PS5 consoles that checks the homebrew setup (ShadowMount+, kstuff, payloads, file names, configuration), explains errors in plain language and repairs safe cases with backup and undo. So far tested only on a PS5 Pro with FW 12.00.
+> PS5 Medic is a full-screen app for jailbroken PS5 consoles that checks the homebrew setup (ShadowMount+, kstuff, payloads, file names, configuration), explains errors in plain language and repairs safe cases with backup and undo. So far tested on two consoles (a PS5 Pro and a PS5, both FW 12.00).
 >
-> Wanted: other firmwares and setups. You do not have to repair anything: start the check-up, press □, paste the anonymised report into an issue. Even "no findings" is a useful result. PS5 Medic sends nothing and only downloads rules (with a signature) on your command from an address you enter yourself.
+> Wanted: other firmwares and setups. You do not have to repair anything: start the check-up, press □, paste the anonymised report into an issue. Even "no findings" is a useful result. PS5 Medic sends nothing. It downloads new rules only when you trigger it: from GitHub by default, and only with a valid signature. The app shows the report as a QR code, and the way to the issue template as well.
 >
 > Link to the release and to the issue template: https://github.com/strongt1me/ps5-medic-ui-tool/releases/latest and https://github.com/strongt1me/ps5-medic-ui-tool/issues/new/choose
