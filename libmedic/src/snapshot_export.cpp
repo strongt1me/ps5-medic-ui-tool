@@ -666,6 +666,8 @@ ExportResult export_snapshot(const Platform& p, const Facts& facts, const std::s
         for (const auto& e : *c) {
             if (e == "Breeze") ex.write("/data/breeze/medic_export", "");
             else if (e == "ps5-fan-control") ex.write("/data/fan_control.ini", "");
+            else if (e == "Kraken Mount") ex.write("/data/krakenmount/config.toml", "fan_on = true\n");  // nur der Schalter, nicht die ganze Einstellungsdatei
+            else if (e == "autokstuff") ex.write("/data/autokstuff/fan_target", "");
         }
 
     // Verwaiste Inhalte (collect_content_leftovers liest nur Namen): installierte Titel und bekannte Quellen als leere Platzhalter, dazu die Funde selbst

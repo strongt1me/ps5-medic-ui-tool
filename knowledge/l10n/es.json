@@ -1,13 +1,13 @@
 {
  "rules": {
   "hen.etahen_with_kstufflite_latest_fw": {
-   "text": "etaHEN y kstuff-lite se ejecutan a la vez. En el firmware de jailbreak más reciente se recomienda kstuff-lite sin etaHEN; se notificó la combinación con kernel panics. Orden: jailbreak, kstuff-lite, ShadowMount+."
+   "text": "etaHEN y kstuff (kstuff-lite o kstuff-ng) se ejecutan a la vez. En el firmware de jailbreak más reciente se recomienda kstuff sin etaHEN; la combinación se ha reportado con kernel panics. Orden: jailbreak, kstuff, ShadowMount+."
   },
   "hen.etahen_double_load": {
    "text": "Hay varios procesos de etaHEN en ejecución. No cargues etaHEN sobre una copia en marcha; reinicia primero la consola y haz el jailbreak de nuevo."
   },
   "smp.kstuff_min_version": {
-   "text": "ShadowMount+ requiere kstuff-lite 1.07 o más reciente."
+   "text": "ShadowMount+ requiere kstuff-lite 1.07 o posterior. Este límite no se aplica a kstuff-ng: vuelve a contar sus versiones desde 1.00."
   },
   "smp.parentheses_in_pfs_name": {
    "text": "El nombre de una imagen .ffpfs/.ffpfsc contiene paréntesis. Las versiones antiguas de ShadowMount+ (p. ej. 1.6test15) causaban un kernel panic durante el escaneo; las recientes probablemente ya no. La corrección renombra la imagen sin paréntesis (con copia de seguridad y deshacer)."
@@ -122,7 +122,7 @@
    "text": "ShadowMount+ perdió su hook de registro en ShellCore (notificado tras el modo reposo o un cambio de juego): los juegos nuevos se montan pero no se registran. Envía de nuevo el payload de ShadowMount+. Desde 1.7beta5 ShadowMount+ restaura el hook por sí mismo; si la línea sigue apareciendo en el log, notifícalo junto con debug.log."
   },
   "smp.shellcore_hooks_failed": {
-   "text": "ShadowMount+ no pudo instalar sus hooks en ShellCore al arrancar (notificado en los firmwares 11.60 y 12.70 con 1.7beta3 y 1.7alpha12, causa sin confirmar). Prueba: reinicia la consola, carga después el jailbreak, kstuff-lite y por último ShadowMount+, y usa una versión más reciente (más fiable desde 1.7beta6)."
+   "text": "ShadowMount+ no pudo instalar sus hooks en ShellCore al arrancar (reportado en los firmwares 11.60 y 12.70 con 1.7beta3 y 1.7alpha12, y en 13.20 con 1.7beta11 y 1.7beta12 solo en algunos arranques; causa no confirmada). Según los informes, los juegos en carpeta no arrancan entonces, mientras que las imágenes y los FPKG funcionan. Prueba: reinicia la consola, luego carga el jailbreak, kstuff (kstuff-lite o kstuff-ng) y por último ShadowMount+, y usa una versión más reciente (más fiable desde 1.7beta6)."
   },
   "smp.image_cache_full": {
    "text": "ShadowMount+ revirtió un montaje porque su caché de imágenes estaba llena (notificado con 64 entradas y más de 100 imágenes en la unidad). Mantén menos orígenes en la ruta de escaneo y mueve las imágenes duplicadas; no borres a mano la caché interna."
@@ -147,7 +147,7 @@
    "text": "ShadowMount+ se rindió con un título o imagen tras varios intentos fallidos (2 por título, 3 por imagen) y lo omite hasta que se reinicie el payload. La causa está en las líneas del log anteriores (p. ej. 'attach failed', 'nmount ... failed'). Corrige la causa y luego envía de nuevo ShadowMount+ (o reinicia los intentos: POST /api/v1/scan con {\"reset_attempts\":true})."
   },
   "smp.kstuff_wait": {
-   "text": "ShadowMount+ espera a kstuff y no inicia ningún servicio hasta entonces (ni escaneo ni montajes). kstuff-lite no está cargado o aún no está listo: cárgalo antes de ShadowMount+ en la lista de autocarga (o después con una pausa) y comprueba que la versión coincide con el firmware."
+   "text": "ShadowMount+ espera a kstuff y hasta entonces no inicia ningún servicio (sin escaneo, sin montajes). kstuff (kstuff-lite o kstuff-ng) no está cargado o aún no está listo: cárgalo antes de ShadowMount+ en la lista de autocarga (o después, con una pausa) y comprueba que la versión corresponde al firmware."
   },
   "smp.scanner_root_denied": {
    "text": "ShadowMount+ no pudo vigilar una ruta de escaneo (permiso denegado) y detuvo su escáner: ya no se detectan juegos nuevos. Hasta 1.7beta11 bastaba una ruta de escaneo predeterminada ilegible para eso (p. ej. /data/etaHEN/games); corregido en 1.7beta12, actualiza ShadowMount+. Si no, revisa los permisos de la carpeta indicada o define solo tus propias rutas de escaneo ([scan] path)."
@@ -168,7 +168,7 @@
    "text": "Al entrar en modo reposo ShadowMount+ cerró un juego que se ejecutaba desde una unidad USB (a propósito, no es un fallo). Se puede perder el progreso sin guardar: cierra el juego antes del modo reposo. Hasta 1.7beta11 también afectaba por error al M.2 (/mnt/ext1), corregido en 1.7beta12."
   },
   "autoload.elfldr_without_delay": {
-   "text": "En la lista de autocarga el cargador (elfldr) va seguido directamente de la entrada siguiente. Un cargador recién iniciado acepta conexiones solo tras unos segundos: la entrada siguiente falla entonces en cada arranque. Entre las dos debe haber una pausa (!4000 = cuatro segundos). La reparación la inserta; incluye copia de seguridad y deshacer."
+   "text": "En la lista de autocarga el cargador (elfldr) va seguido directamente de la entrada siguiente. Un cargador recién iniciado acepta conexiones solo tras unos segundos: la entrada siguiente falla entonces a menudo (desde 0.6.4 el Payload Manager lo reintenta durante hasta 5 segundos, lo que no siempre basta). Entre las dos debe haber una pausa (!4000 = cuatro segundos). La reparación la inserta; incluye copia de seguridad y deshacer."
   },
   "autoload.entry_missing": {
    "text": "Una entrada de la lista de autocarga no tiene archivo de payload correspondiente (o solo difieren las mayúsculas y minúsculas; los nombres las distinguen). El cargador notifica 'Payload not found' / 'Not found' y la omite: el payload falta tras cada reinicio. La corrección arregla la ortografía o desactiva la entrada (con copia de seguridad y deshacer); los archivos no se tocan. O instala de nuevo el payload."
@@ -263,7 +263,7 @@
    "confidence_reason": "El mensaje se lee del registro. Que el remontaje con etaHEN o ShadowMount+ ayude es solo una suposición no probada del proyecto Kraken Mount (PR 22)."
   },
   "kraken.pkg_unsupported": {
-   "text": "Kraken Mount rechaza un .pkg porque no es un tipo de paquete que sepa leer (mensaje «unsupported package» o «not a PS5 package»): solo lee paquetes de depuración sin cifrar de Dump Forge. Los demás tipos (cifrados, retail, parche, PS4) no se registran; el mensaje solo está en /data/krakenmount/kraken.log. Medic no cambia nada aquí.",
+   "text": "Kraken Mount rechaza un .pkg porque no sabe leer este tipo de paquete (mensaje «unsupported package» o «not a PS5 package»). Lee paquetes sin cifrar y firmados falsamente (por ejemplo de Dump Forge); instala paquetes de parche y DLC desde 0.4.0 y paquetes de PS4 desde 0.5.0. Los paquetes retail cifrados no funcionan. Con una versión anterior de Kraken Mount ayuda actualizar Kraken Mount; si no, vuelve a crear el paquete. El mensaje solo está en /data/krakenmount/kraken.log. Medic no cambia nada aquí.",
    "confidence_reason": "El mensaje se lee del registro; qué tipos de paquete rechaza Kraken Mount figura en su código fuente y su manual. El tipo del paquete en sí no se comprobó."
   },
   "kraken.pkg_truncated": {
@@ -279,7 +279,7 @@
    "confidence_reason": "La línea se lee del registro. Medic no sabe si el archivo es intencionado (prueba de una versión) o un descuido; la carpeta en sí no se evaluó."
   },
   "game.unsigned_elf": {
-   "text": "Al menos un archivo de programa del juego (eboot.bin, sce_module, prx o fakelib) es un ELF simple sin firmar, y la consola ha registrado un código de error para el título. Según Dump Forge el cargador no acepta un ELF simple; estos juegos deben estar firmados falsamente (fSELF); si no, el proceso del juego a menudo no arranca nunca («Something went wrong» nada más empezar). Vuelve a crear el juego con una herramienta que firme los programas (Dump Forge desde 0.5.4, PS5 Dump & Image Converter). Si el archivo es la causa sigue abierto. Medic no cambia nada aquí.",
+   "text": "Al menos un archivo de programa del juego (eboot.bin, otro .bin en la carpeta del juego, sce_module, prx o fakelib) es un ELF simple sin firmar, y la consola ha registrado un código de error para el título. Según Dump Forge el cargador no acepta un ELF simple; estos juegos deben estar firmados falsamente (fSELF); si no, el proceso del juego a menudo no arranca nunca («Something went wrong» nada más empezar). Vuelve a crear el juego con una herramienta que firme los programas (Dump Forge desde 0.6.3, que también firma otros programas .bin en la carpeta del juego; PS5 Dump & Image Converter). Si el archivo es la causa sigue abierto. Medic no cambia nada aquí.",
    "confidence_reason": "Los bytes de cabecera se leen (ELF con e_type 0xFE10 o 0xFE18) y la consola tiene un código de error para el título. Que el archivo sin firmar cause el error es una suposición de informes (Dump Forge, ampr-emu-ng); no confirmado en un caso real, y el Converter conoce una copia real con ELF simple de la que sigue abierto si funcionaba."
   },
   "game.flex_memory_small": {
@@ -307,7 +307,7 @@
    "confidence_reason": "Se lee la ausencia del archivo. Que Dump Forge siempre la escribe consta en su documentación; que un juego no arranque sin ella no se observó."
   },
   "game.ng_save_risk": {
-   "text": "El juego contiene una versión de ampr-emu-ng de 0.3.5 a 0.5.0 (release); con estas versiones los usuarios informan de problemas al guardar, y la consola ya ha registrado CE-108255-1 o CE-107112-2 para este juego. Eso encaja con un error al guardar, cargar o salir. Se corrigió por pasos: 0.4.1 (issues 60, 63, 64), 0.5.0 (juegos con backport a FW 4.xx) y 0.5.1 (fallos en modo pkg). Coloca ampr-emu-ng 0.5.1 o más reciente en fakelib/libSceAmpr.sprx o inicia el juego sin empaquetar. La relación no está demostrada.",
+   "text": "El juego contiene una versión de ampr-emu-ng de 0.3.5 a 0.5.1 (release); con estas versiones los usuarios informan de problemas al guardar, y la consola ya ha registrado CE-108255-1 o CE-107112-2 para este juego. Eso encaja con un error al guardar, cargar o salir. Se corrigió por pasos: 0.4.1 (issues 60, 63, 64), 0.5.0 (juegos con backport a FW 4.xx), 0.5.1 (fallos en modo pkg) y 0.5.2 (juegos sin pack, límite de 266 archivos abiertos). Coloca ampr-emu-ng 0.5.2 o más reciente en fakelib/libSceAmpr.sprx. La relación no está demostrada.",
    "confidence_reason": "La versión se lee de la biblioteca. Que estas versiones causen problemas al guardar se basa en informes del proyecto ampr-emu-ng (issues 60, 63, 64) y no se reprodujo en esta consola."
   },
   "game.pack_incomplete": {
@@ -366,8 +366,8 @@
    "confidence_reason": "Se leen la carpeta y las entradas de la base de datos. De ello no se puede saber por qué falta la entrada; mientras ShadowMount+ registra, el hallazgo puede aparecer brevemente."
   },
   "fan.double_controller": {
-   "text": "Dos reguladores del ventilador se ejecutan a la vez (véase la lista). Cada uno escribe el umbral de temperatura del ventilador y sobrescribe lo que ajustó el otro; la curva del ventilador se vuelve difícil de predecir y la consola puede funcionar más ruidosa o más caliente de lo deseado. Deja solo un regulador en marcha (no iniciar los otros o cerrarlos). Medic no cambia nada aquí. El PS5 Cooling Center cuenta cuando su interfaz web responde (es decir, está en marcha); si no, Medic solo lo reconoce por su archivo de ajustes.",
-   "confidence_reason": "Dos de los reguladores conocidos (Breeze, fan_target, ps5-fan-control) aparecen en la lista de procesos. Que se sobrescriban entre sí se deduce de su código fuente (todos escriben el umbral por la misma interfaz /dev/icc_fan); no medido en esta consola."
+   "text": "Dos reguladores del ventilador se ejecutan a la vez (véase la lista). Cada uno escribe el umbral de temperatura del ventilador y sobrescribe lo que ajustó el otro; la curva del ventilador se vuelve difícil de predecir y la consola puede funcionar más ruidosa o más caliente de lo deseado. Deja solo un regulador en marcha (no iniciar los otros o cerrarlos). Medic no cambia nada aquí. El PS5 Cooling Center cuenta cuando su interfaz web responde (es decir, está en marcha); si no, Medic solo lo reconoce por su archivo de ajustes. Kraken Mount cuenta cuando está en marcha y /data/krakenmount/config.toml indica fan_on = true; autokstuff desde 1.5 cuando está en marcha y existe /data/autokstuff/fan_target (entonces regula el ventilador durante un juego).",
+   "confidence_reason": "Dos de los reguladores conocidos (Breeze, fan_target, ps5-fan-control, Kraken Mount, autokstuff) están en marcha. Que se sobrescriban entre sí se deduce de su código fuente (todos escriben el umbral por la misma interfaz /dev/icc_fan); no medido en esta consola."
   },
   "sys.clock_implausible": {
    "text": "El reloj de la consola está mal: marca una fecha anterior a la salida de esta versión de Medic y por tanto no puede ser correcto (la hora y la fecha de la versión figuran como prueba). Un reloj incorrecto perturba los certificados (la descarga de reglas de Medic también falla), el inicio de sesión y las marcas de tiempo de partidas guardadas y trofeos. Ajusta la fecha y la hora en Ajustes → Sistema → Fecha y hora. Medic no ajusta el reloj por sí mismo.",
@@ -458,7 +458,7 @@
    "text": "El mismo juego lo montan Kraken Mount y ShadowMount+ (ver lista). Se estorban: Kraken desmonta el montaje de ShadowMount+ ('not ours, or stale; unmounting it'), los inicios fallan con 'Device busy' y el icono cambia. Deja una sola fuente por juego: los juegos para Kraken Mount solo en la carpeta Kraken-Games, los de ShadowMount+ en homebrew. ShadowMount+ no debe analizar Kraken-Games (la profundidad de análisis 2 en la carpeta principal de una unidad la incluye). Medic no mueve nada aquí."
   },
   "kraken.ps4_game": {
-   "text": "En la carpeta Kraken-Games hay un juego de PS4 (ver lista). Kraken Mount solo ejecuta juegos de PS5: ese juego no recibe allí un icono jugable. Pon los juegos de PS4 como .pkg en una unidad exFAT y juégalos con PS4Mount, o instálalos. Medic no mueve nada."
+   "text": "En la carpeta Kraken-Games hay un juego de PS4 (ver lista), pero la versión de Kraken Mount en marcha es anterior a 0.5.0 y solo ejecuta juegos de PS5: ese juego no recibe allí un icono jugable. Desde Kraken Mount 0.5.0 (en PS5 Cooling Center desde 2.14.0) los juegos de PS4 funcionan como carpeta, imagen y .pkg firmado falsamente. Actualiza Kraken Mount. Medic no mueve nada."
   },
   "kraken.old_fpkg_folder": {
    "text": "Junto a la carpeta Kraken-Games sigue la antigua carpeta FPKG-Games con contenido (ver lista). Desde PS5 Cooling Center 1.98.0 Kraken Mount busca en Kraken-Games; la app solo renombra la carpeta antigua si la nueva aún no existe. Los juegos de la carpeta antigua ya no se encuentran. Mueve el contenido de FPKG-Games a Kraken-Games (apaga antes Kraken Mount). Medic no mueve nada."
@@ -550,7 +550,7 @@
    "confidence_reason": "Medic solo lee el archivo o la línea de registro que la herramienta escribe según su código fuente o su manual (fuente enlazada); aún no observado en las consolas de prueba."
   },
   "kstuff.a53_ppr_failed": {
-   "text": "En su último inicio, kstuff-a53 no superó su paso A53/PPR y por eso no inició kstuff en absoluto (/data/kstuff-startup.log). Esta versión solo conoce perfiles hasta el FW 11.40 y, según su manual, solo está probada en 5.00. Usa el kstuff-lite normal. Medic no cambia nada.",
+   "text": "kstuff-a53 no superó su paso A53/PPR en el último arranque y por eso no inició kstuff en absoluto (/data/kstuff-startup.log). Las versiones anteriores solo conocen perfiles hasta el FW 11.40; la versión «kstuff+backport» de diciembre de 2026 indica los FW 1.00 a 13.60, pero según su manual solo está probada en 5.00. Usa la versión más reciente de kstuff-a53, o kstuff-lite o kstuff-ng sin BackPork integrado. Medic no cambia nada.",
    "confidence_reason": "Medic solo lee el archivo o la línea de registro que la herramienta escribe según su código fuente o su manual (fuente enlazada); aún no observado en las consolas de prueba."
   },
   "game.autokstuff_delay_invalid": {
@@ -574,12 +574,15 @@
    "confidence_reason": "Deducido del manual y del código fuente de la herramienta (fuente enlazada); no observado en las consolas de prueba porque la herramienta no está instalada allí."
   },
   "stack.kstuff_a53_fakelib_conflict": {
-   "text": "Se ejecuta kstuff-a53 (kstuff con BackPork integrado) y, a la vez, ShadowMount+ monta el fakelib de los juegos. Según el manual de kstuff-a53 no debe ejecutarse otro BackPork a su lado; dos herramientas montan entonces la misma carpeta. Usa el kstuff-lite normal o desactiva fakelib en ShadowMount+. Medic no cambia nada.",
+   "text": "Se ejecuta kstuff-a53 (kstuff con BackPork integrado) y, a la vez, ShadowMount+ monta el fakelib de los juegos. Según el manual de kstuff-a53 no debe ejecutarse otro BackPork a su lado; dos herramientas montan entonces la misma carpeta. Usa kstuff-lite o kstuff-ng sin BackPork integrado, o desactiva fakelib en ShadowMount+. Medic no cambia nada.",
    "confidence_reason": "Deducido del manual y del código fuente de la herramienta (fuente enlazada); no observado en las consolas de prueba porque la herramienta no está instalada allí."
   },
   "payload.autokstuff_unsupported_fw": {
-   "text": "La versión de autokstuff instalada (versión en la prueba) no conoce este firmware e indica «Unsupported firmware»: aquí no pausa kstuff, que sigue activo durante los juegos. Según el código fuente, v1.3/v1.4 llegan hasta 13.20, los firmwares más nuevos solo con una versión posterior, ninguno desde 14.00. Medic no cambia nada.",
+   "text": "La versión de autokstuff instalada (versión en la prueba) no conoce este firmware e indica «Unsupported firmware»: aquí no pausa kstuff, que sigue activo durante los juegos. Según el código fuente, v1.3/v1.4 llegan hasta 13.20 y v1.5 hasta 13.60; para 14.00 y posteriores aún no hay una versión publicada. Medic no cambia nada.",
    "confidence_reason": "Deducido del manual y del código fuente de la herramienta (fuente enlazada); no observado en las consolas de prueba porque la herramienta no está instalada allí."
+  },
+  "kraken.old_version": {
+   "text": "Kraken Mount se ejecuta en una versión anterior a 0.5.1 (versión en la prueba). Las versiones posteriores corrigen fallos conocidos: las unidades se montaban de solo lectura para homebrew con ID PPSA o CUSA (0.4.4 a 0.5.0), por debajo del FW 6.00 la consola marcaba su base de datos de aplicaciones como dañada (0.5.0), los montajes podían bloquear el apagado (antes de 0.4.4), la limpieza del sandbox bloqueaba el inicio y el escaneo hasta reiniciar (antes de 0.4.5) y los FPKG recién instalados se cerraban tras unos 5 segundos (antes de 0.5.0). Actualiza Kraken Mount (incluido en PS5 Cooling Center desde 2.14.0). Medic no cambia nada."
   }
  },
  "coverage": {
