@@ -373,7 +373,8 @@ void inspect_source(const Tree& tree, const std::string& titleid, const std::str
                        // wird nur mit Beleg, also wenn die Konsole einen dieser Fehler fuer genau diesen Titel verzeichnet hat (save_errors)
                        // Abgleich 28. Nov. 2026: auch 0.4.1 bis 0.5.0 hatten Speicherfehler (0.5.0 behob zurueckportierte FW-4.xx-Spiele, 0.5.1 den pkg-Modus);
                        // gemeldet wird weiter nur mit Beleg (save_errors); Beta-Fassungen ("0.4.0-beta...") nicht: die Beta zu 0.4.0 enthielt die Korrektur
-                       {"save_risk", save_errors && li.kind == "ng" && !li.version.empty() && li.version.find('-') == std::string::npos && compare_versions(li.version, "0.3.5") >= 0 && compare_versions(li.version, "0.5.1") < 0},
+                       // Abgleich 15. Dez. 2026: 0.5.2 behob weitere Speicherfehler bei Installationen ohne Pack (Grenze bei 266 offenen Dateien), deshalb bis 0.5.1
+                       {"save_risk", save_errors && li.kind == "ng" && !li.version.empty() && li.version.find('-') == std::string::npos && compare_versions(li.version, "0.3.5") >= 0 && compare_versions(li.version, "0.5.2") < 0},
                        // S03: eine ng-Fassung vor 0.3.4 (alte, spaeter behobene Fehler), nur gemeldet, wenn die Konsole fuer genau diesen Titel einen Fehler verzeichnet hat
                        {"old_version", li.kind == "ng" && ng_older_than_034(li.version)},
                        {"old_risk", any_error && li.kind == "ng" && ng_older_than_034(li.version)},
@@ -772,6 +773,12 @@ void collect_game_hints(const Platform& p, Facts& f) {
                     if (type == 0xFE10 || type == 0xFE18) files.push_back(rel);
                 };
                 if (find_item(root, "eboot.bin", false)) probe("eboot.bin");
+                // weitere .bin-Programme im Spielordner: Dump Forge signierte sie erst ab 0.6.3 wie eboot.bin (Release-Notes 0.6.3)
+                int bins = 0;
+                for (const auto& it : root) {
+                    const std::string l = lower(it.name);
+                    if (!it.is_dir && l.size() > 4 && l.compare(l.size() - 4, 4, ".bin") == 0 && l != "eboot.bin" && ++bins <= 8) probe(it.name);
+                }
                 for (const char* d : {"sce_module", "prx", "fakelib"})
                     if (const Item* di = find_item(root, d, true)) {
                         tree.list(di->name, tmp);
@@ -1692,7 +1699,8 @@ void collect_tool_traces(const Platform& p, Facts& f) {
     f.set("games.autokstuff_invalid", std::move(delay));
 
     // autokstuff (Runde 3): eingebauter BackPork an, solange /data/autokstuff/backport.off fehlt (README, main.c:700-745); Version aus der ELF
-    // ("autokstuff v1.N By SunnyQeen"), unterstuetzte Firmware laut kstuff_toggle.c der Tags: bis 13.20 (v1.3/v1.4), ab 14.00 keine; 1.2 ohne 12.10, 12.70, 13.xx.
+    // ("autokstuff v1.N By SunnyQeen"), unterstuetzte Firmware laut kstuff_toggle.c der Tags: bis 13.20 (v1.3/v1.4), bis 13.60 (v1.5), ab 14.00 keine; 1.2 ohne 12.10,
+    // 12.70, 13.xx.
     f.set("autokstuff.backport_off", fs.exists("/data/autokstuff/backport.off"));
     {
         std::vector<std::string> elfs;
@@ -1719,10 +1727,11 @@ void collect_tool_traces(const Platform& p, Facts& f) {
             f.set("autokstuff.version", v);
             if (const json* fw = f.get("fw.version"); fw && fw->is_string()) {
                 const std::string w = fw->get<std::string>();
-                // Geurteilt wird nur ueber Fassungen, deren Quelltext gelesen ist (bis 1.4): eine spaetere kann weitere Firmwares kennen, und dann
+                // Geurteilt wird nur ueber Fassungen, deren Quelltext gelesen ist (bis 1.5): eine spaetere kann weitere Firmwares kennen, und dann
                 // waere "kennt diese Firmware nicht" ein Fehlalarm, den erst eine neue App-Fassung behoebe
                 bool bad = false;
-                if (compare_versions(v, "1.4") <= 0 && compare_versions(w, "13.20") > 0) bad = true;  // 13.40/13.42/13.60 erst nach v1.4 (Dev-Stand), ab 14.00 keine
+                if (compare_versions(v, "1.4") <= 0 && compare_versions(w, "13.20") > 0) bad = true;  // 13.40/13.42/13.60 erst ab v1.5, ab 14.00 keine
+                if (compare_versions(v, "1.5") == 0 && compare_versions(w, "13.60") > 0) bad = true;  // v1.5 (kstuff_toggle.c des Tags): bis 13.60
                 if (compare_versions(v, "1.2") <= 0 && (w == "12.10" || w == "12.70" || compare_versions(w, "13.00") >= 0)) bad = true;
                 f.set("autokstuff.fw_unsupported", bad);
             }

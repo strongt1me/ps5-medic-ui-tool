@@ -1886,6 +1886,40 @@ void collect_fan_controller(const Platform& p, Facts& f) {
     bool ini = p.fs().exists("/data/fan_control.ini");
     for (int i = 0; i < 8 && !ini; ++i) ini = p.fs().exists("/mnt/usb" + std::to_string(i) + "/fan_control.ini");
     if (ini) add(found, "ps5-fan-control");
+    // Kraken Mount ab 0.4.3: eigener Regler, solange in /data/krakenmount/config.toml "fan_on = true" steht (Quelltext 0.5.1, src/fan.rs und config.rs; Vorgabe
+    // false). Er laeuft, wenn Kraken laeuft: seine Schnittstelle hat geantwortet (kraken.api.version, collect_kraken_api laeuft vorher) oder der Prozess
+    // kraken-mount.elf (Name ab 0.4.5) steht in der Liste.
+    if (std::string toml; p.fs().read_file("/data/krakenmount/config.toml", toml)) {
+        bool fan_on = false;
+        std::istringstream in(toml);
+        for (std::string line; std::getline(in, line);) {
+            if (const auto hash = line.find('#'); hash != std::string::npos) line.erase(hash);
+            const auto eq = line.find('=');
+            if (eq == std::string::npos) continue;
+            auto trim = [](std::string s) {
+                const auto a = s.find_first_not_of(" \t\r\"");
+                const auto b = s.find_last_not_of(" \t\r\"");
+                return a == std::string::npos ? std::string() : s.substr(a, b - a + 1);
+            };
+            if (trim(line.substr(0, eq)) == "fan_on") fan_on = trim(line.substr(eq + 1)) == "true";
+        }
+        if (fan_on) {
+            add(found, "Kraken Mount");
+            bool kraken_running = f.get("kraken.api.version") != nullptr;
+            if (const json* r = f.get("proc.running"); r && r->is_array())
+                for (const auto& e : *r)
+                    if (e.is_string() && e.get<std::string>().rfind("kraken-mount", 0) == 0) kraken_running = true;
+            if (kraken_running) add(running, "Kraken Mount");
+        }
+    }
+    // autokstuff ab 1.5: setzt waehrend eines Spiels die Zieltemperatur aus /data/autokstuff/fan_target (README und main.c der v1.5). Ohne die Datei aendert es
+    // nichts; aeltere Fassungen lesen sie nicht, eine angelegte Datei spricht aber fuer 1.5. Laufend: ein Prozess mit "autokstuff" im Namen.
+    if (p.fs().exists("/data/autokstuff/fan_target")) {
+        add(found, "autokstuff");
+        if (const json* r = f.get("proc.running"); r && r->is_array())
+            for (const auto& e : *r)
+                if (e.is_string() && e.get<std::string>().find("autokstuff") != std::string::npos) add(running, "autokstuff");
+    }
     if (found.empty()) return;
 
     if (cooling.is_object()) {

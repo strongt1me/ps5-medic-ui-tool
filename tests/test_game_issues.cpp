@@ -360,6 +360,31 @@ void runtime_tests() {
     CHECK(by("PPSA00019") && (*by("PPSA00019"))["index_missing"] == true && (*by("PPSA00011"))["index_missing"] == false, "Laufzeit: fehlende ampr_emu.index nur bei einem Pack gemeldet");
     const json* pp = f.get("games.pack_problems");
     CHECK(pp && pp->is_array() && pp->empty(), "Laufzeit: vollstaendige Packs ergeben keine Pack-Probleme");
+    {
+        // Abgleich 15. Dez. 2026: 0.5.2 behob weitere Speicherfehler, 0.5.1 zaehlt deshalb noch zum Speicherrisiko, 0.5.2 nicht mehr
+        Sandbox sb2;
+        for (const char* v : {"0.5.1", "0.5.2"}) {
+            const std::string dir = root + "/PPSA0009" + std::string(v).substr(4, 1) + "-V";
+            spit(sb2.real(dir + "/eboot.bin"), "ELF");
+            spit(sb2.real(dir + "/fakelib/libSceAmpr.sprx"), ng_lib(v));
+            spit(sb2.real(dir + "/ampr_emu.index"), "AMPRIDX3");
+            spit(sb2.real(dir + "/ampr_zstd.index"), zstd_index(1));
+            std::string vol(64, '\0');
+            vol.replace(0, 8, "AMPRZDT1");
+            spit(sb2.real(dir + "/ampr_zstd-000.pak"), vol);
+        }
+        auto p2 = make_snapshot_platform(sb2.dir.string(), true);
+        Facts g;
+        g.set("smp.titles", json::array({json{{"titleid", "PPSA00091"}, {"path", root + "/PPSA00091-V"}}, json{{"titleid", "PPSA00092"}, {"path", root + "/PPSA00092-V"}}}));
+        g.set("smp.images", json::array());
+        g.set("errors.pairs", json::array({{{"code", "CE-108255-1"}, {"titleid", "PPSA00091"}}, {{"code", "CE-108255-1"}, {"titleid", "PPSA00092"}}}));
+        collect_game_runtime(*p2, g);
+        const json* rt2 = g.get("games.runtime");
+        const json* a = entry_of(rt2, "titleid", "PPSA00091");
+        const json* b = entry_of(rt2, "titleid", "PPSA00092");
+        CHECK(a && (*a)["lib_version"] == "0.5.1" && (*a)["save_risk"] == true, "Laufzeit: ng 0.5.1 mit Speicher-Fehler ist noch ein Speicherrisiko (behoben in 0.5.2)");
+        CHECK(b && (*b)["lib_version"] == "0.5.2" && (*b)["save_risk"] == false, "Laufzeit: ng 0.5.2 ist kein Speicherrisiko mehr");
+    }
 
     // Pack-Probleme: fehlendes Volume, falsche Groesse, abgeschnittener Index, ungueltiger Kopf
     spit(sb.real(root + "/PPSA00021-Fehlt/eboot.bin"), "ELF");
@@ -1107,6 +1132,14 @@ void hint_tests() {
     Facts c = mk(true);
     collect_game_hints(*p, c);
     CHECK(n(c, "games.unsigned_elf") == 1 && n(c, "games.flex_small") == 0 && n(c, "games.playgo_missing") == 0, "Hinweise: 429916160 ist nicht klein, eine PlayGo-Emulator-Datei schliesst S14 aus");
+    // weitere .bin-Programme im Spielordner (Dump Forge signierte sie erst ab 0.6.3): eine reine ELF wird gemeldet, eine signierte nicht
+    spit(sb.real(g + "/helper.bin"), elf10);
+    spit(sb.real(g + "/signed.bin"), self_sig);
+    Facts d = mk(true);
+    collect_game_hints(*p, d);
+    const json* ue = d.get("games.unsigned_elf");
+    CHECK(ue && ue->size() == 1 && (*ue)[0]["files"].size() == 2 && (*ue)[0]["files"][0] == "helper.bin" && (*ue)[0]["files"][1] == "sce_module/a.prx",
+          "Hinweise: reine ELF als weitere .bin im Spielordner gemeldet, signierte .bin nicht");
 }
 
 void game_issue_tests() {

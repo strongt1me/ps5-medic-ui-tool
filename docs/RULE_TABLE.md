@@ -3,7 +3,7 @@
 
 **Deutsch** · [English](en/RULE_TABLE.md)
 
-Erzeugt von `tools/gen_rule_table.py` aus `knowledge/rules.json` (db_version 2026.11.71, 158 Regeln). Nicht von Hand aendern.
+Erzeugt von `tools/gen_rule_table.py` aus `knowledge/rules.json` (db_version 2026.11.72, 159 Regeln). Nicht von Hand aendern.
 
 | Regel | Stufe | Firmware | Reparatur | Nachweis | Aussage |
 |---|---|---|---|---|---|
@@ -51,7 +51,7 @@ Erzeugt von `tools/gen_rule_table.py` aus `knowledge/rules.json` (db_version 202
 | `game.lz4_unverified` | info | alle | - | todo | LZ4 Game Compressor hat diese Ausgabe nicht geprüft (UNVERIFIED.txt). |
 | `game.needs_backport` | warning | alle | - | todo | Für diese Spiele verlangt die param.json eine höhere Firmware-Version als die der Konsole, und in den Scanpfaden fehlt der Ordner backpor... |
 | `game.ng_index_too_big` | info | alle | - | doc | Ein sehr großes Spiel (ab etwa 200 000 Dateien laut ampr_emu.index) nutzt ampr-emu-ng 0.3.5 oder 0.4.0. |
-| `game.ng_save_risk` | info | alle | - | community | Im Spiel liegt eine ampr-emu-ng-Fassung von 0.3.5 bis 0.5.0 (Release); bei diesen Fassungen melden Nutzer Probleme beim Speichern, und di... |
+| `game.ng_save_risk` | info | alle | - | community | Im Spiel liegt eine ampr-emu-ng-Fassung von 0.3.5 bis 0.5.1 (Release); bei diesen Fassungen melden Nutzer Probleme beim Speichern, und di... |
 | `game.no_exec_permission` | warning | alle | `chmod_exec` | community | Programmdateien eines Spiels (eboot.bin, Module) haben kein Ausführungsrecht, zum Beispiel 0666 statt 0777. |
 | `game.p5z_container` | info | alle | - | todo | In einem Scanpfad liegen .p5z-Dateien. |
 | `game.p5z_truncated` | warning | alle | - | todo | Eine .p5z-Datei ist unvollständig: Der Kopf ist da, das Ende (der Fuß, den MaxPack zuletzt schreibt) fehlt. |
@@ -65,7 +65,7 @@ Erzeugt von `tools/gen_rule_table.py` aus `knowledge/rules.json` (db_version 202
 | `game.runtime_debug_build` | info | alle | - | todo | In diesen Spielen steckt die Debug-Fassung von ampr-emu-ng. |
 | `game.runtime_old_version` | info | alle | - | doc | Im Spiel liegt eine alte ampr-emu-ng-Fassung (vor 0.3.4), und die Konsole hat für dieses Spiel einen Fehlercode verzeichnet. |
 | `game.trophy_files_missing` | info | alle | - | community | Im Spielordner gibt es sce_sys/trophy2 mit Dateien, aber mindestens eine der Trophäen-Dateien fehlt (sce_sys/nptitle.dat, sce_sys/uds/npb... |
-| `game.unsigned_elf` | info | alle | - | community | Mindestens eine Programmdatei des Spiels (eboot.bin, sce_module, prx oder fakelib) ist eine reine, nicht signierte ELF-Datei, und die Kon... |
+| `game.unsigned_elf` | info | alle | - | community | Mindestens eine Programmdatei des Spiels (eboot.bin, eine weitere .bin im Spielordner, sce_module, prx oder fakelib) ist eine reine, nich... |
 | `games.two_mounters` | warning | alle | - | doc | Dasselbe Spiel wird von Kraken Mount und ShadowMount+ eingehängt (siehe Liste). |
 | `gc.bad_blocks` | critical | alle | - | todo | Game Compressor hat bei der Prüfung kaputte Blöcke in diesem Image gefunden (validations/*.json). |
 | `gc.destructive_interrupted` | critical | alle | - | todo | Eine Komprimierung von Game Compressor im zerstörenden Modus wurde abgebrochen (Datei .gc-compress.tmp.stream-journal). |
@@ -74,7 +74,7 @@ Erzeugt von `tools/gen_rule_table.py` aus `knowledge/rules.json` (db_version 202
 | `hen.etahen_crashed` | warning | alle | - | doc | etaHEN meldet einen Absturz seines Hauptdienstes ('main etaHEN has crashed'); Toolbox und Plugins fehlen danach. |
 | `hen.etahen_double_load` | warning | alle | - | doc | Es laufen mehrere etaHEN-Prozesse. |
 | `hen.etahen_game_rest_kill` | info | alle | - | doc | In etaHEN ist 'Game_rest_kill' (oder 'Util_rest_kill') eingeschaltet: Beim Ruhemodus beendet etaHEN das offene Spiel bzw. |
-| `hen.etahen_with_kstufflite_latest_fw` | critical | >=13.60 | - | community | etaHEN und kstuff-lite laufen gleichzeitig. |
+| `hen.etahen_with_kstufflite_latest_fw` | critical | >=13.60 | - | community | etaHEN und kstuff (kstuff-lite oder kstuff-ng) laufen gleichzeitig. |
 | `hen.jb_too_early` | info | alle | - | community | Der erste Prozess der Jailbreak-Kette startete weniger als 60 Sekunden nach dem Einschalten. |
 | `kraken.ampr_foreign` | info | alle | - | community | Im Ordner /data/krakenmount/ampr/ liegt eine von Hand abgelegte Datei („is not a bundled ampr-emu-ng: kept“). |
 | `kraken.api_ampr_hand` | info | alle | - | todo | Kraken Mount nutzt eine von Hand eingelegte ampr-emu-ng-Laufzeit (Zustand „hand“) statt der mitgelieferten oder heruntergeladenen. |
@@ -87,10 +87,11 @@ Erzeugt von `tools/gen_rule_table.py` aus `knowledge/rules.json` (db_version 202
 | `kraken.kstuff_missing` | warning | alle | - | todo | Kraken Mount konnte ein Spiel nicht starten, weil kstuff nicht lief („kstuff is not running“ in kraken.log). |
 | `kraken.launch_failed` | warning | alle | - | todo | Beim Start eines Spiels konnte Kraken Mount etwas nicht einhängen: das Overlay oder die Backport-Umleitung („… FAILED“ in kraken.log). |
 | `kraken.old_fpkg_folder` | warning | alle | - | doc | Neben dem Ordner Kraken-Games gibt es noch den alten Ordner FPKG-Games mit Inhalt (siehe Liste). |
+| `kraken.old_version` | info | alle | - | doc | Kraken Mount läuft in einer Fassung vor 0.5.1 (Version im Beleg). |
 | `kraken.pkg_sparse_extent` | info | alle | - | community | Kraken Mount hat eine .pkg abgelehnt: Das Layout der Paketdatei hat eine Lücke (sparse extent), und das Paket bekam deshalb keine Kachel;... |
 | `kraken.pkg_truncated` | warning | alle | - | community | Kraken Mount meldet für eine .pkg „truncated?“: Die Datei ist kürzer, als ihr Kopf angibt, etwa nach einem abgebrochenen Download oder ei... |
-| `kraken.pkg_unsupported` | warning | alle | - | community | Kraken Mount lehnt eine .pkg ab, weil sie kein Paket der Art ist, die es lesen kann (Meldung „unsupported package“ oder „not a PS5 packag... |
-| `kraken.ps4_game` | warning | alle | - | doc | Im Ordner Kraken-Games liegt ein PS4-Spiel (siehe Liste). |
+| `kraken.pkg_unsupported` | warning | alle | - | community | Kraken Mount lehnt eine .pkg ab, weil es diese Paketart nicht lesen kann (Meldung „unsupported package“ oder „not a PS5 package“). |
+| `kraken.ps4_game` | warning | alle | - | doc | Im Ordner Kraken-Games liegt ein PS4-Spiel (siehe Liste), aber die laufende Kraken-Mount-Fassung ist älter als 0.5.0 und spielt nur PS5-S... |
 | `kraken.smp_port_taken` | info | alle | - | doc | Kraken Mount (ab 0.4.1) beantwortet auch die Schnittstelle von ShadowMount+ auf 127.0.0.1:10101, und ShadowMount+ läuft daneben. |
 | `kraken.sysex_readonly` | warning | alle | - | community | Kraken Mount konnte einen neuen Titel nicht anmelden: Die Konsole hat /system_ex schreibgeschützt eingehängt (os error 30), die Meldung s... |
 | `kraken.waiting_for_smp` | warning | alle | - | todo | Kraken Mount wartet und hängt nichts ein: Es startet erst, wenn ShadowMount+ beendet ist, und ShadowMount+ läuft gerade (Meldung „waiting... |
