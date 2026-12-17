@@ -519,7 +519,7 @@
   },
   "tools.homehider_used": {
    "text": "HomeHider cambia la base de datos de la pantalla de inicio (ocultar, carpetas, nombres) y, mientras se ejecuta, vuelve a escribir su estado cada pocos segundos. Por eso «Reconstruir base de datos» no ayuda de forma duradera si HomeHider se carga automáticamente. «Restore original backup» sustituye toda la app.db: se pierden los iconos de los títulos instalados después. Medic no cambia nada.",
-   "confidence_reason": "Medic solo lee el archivo o la línea de registro que la herramienta escribe según su código fuente o su manual (fuente enlazada); aún no observado en las consolas de prueba."
+   "confidence_reason": "HomeHider se reconoce por sus archivos (confirmado en una consola de prueba). La nota solo aparece si Medic ha encontrado algo inusual en la base de datos de la pantalla de inicio; Medic no comprueba si HomeHider es la causa."
   },
   "tools.homehider_folder_tile": {
    "text": "En la consola hay iconos de carpeta de HomeHider (/user/app/HHFD…). Solo se abren mientras HomeHider se ejecuta (si no, «can't connect»). Si ya no se usa HomeHider, son restos que pueden reaparecer cuando más adelante se registren todas las apps. Medic no cambia nada.",

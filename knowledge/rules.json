@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "db_version": "2026.11.72",
+  "db_version": "2026.11.73",
   "metrics": [
     {
       "id": "cpu_temp",
@@ -4380,6 +4380,10 @@
           {
             "fact": "tools.homehider_traces[].path",
             "exists": true
+          },
+          {
+            "fact": "appdb.mismatch",
+            "eq": true
           }
         ]
       },
@@ -4395,8 +4399,8 @@
         "level": "medium",
         "basis": "derived",
         "reason": {
-          "de": "Medic liest nur die Datei oder Logzeile, die das Werkzeug laut seinem Quelltext bzw. seiner Anleitung schreibt (Quelle verlinkt); an den Test-Konsolen noch nicht beobachtet.",
-          "en": "Medic only reads the file or log line that the tool writes according to its source code or manual (source linked); not yet observed on the test consoles."
+          "de": "HomeHider ist an seinen Dateien erkannt (an einer Test-Konsole bestätigt). Der Hinweis erscheint nur, wenn Medic in der Datenbank des Startbildschirms eine Auffälligkeit gefunden hat; ob HomeHider sie verursacht hat, prüft Medic nicht.",
+          "en": "HomeHider is recognised by its files (confirmed on a test console). The note only appears when Medic found something unusual in the home screen database; Medic does not check whether HomeHider caused it."
         }
       }
     },

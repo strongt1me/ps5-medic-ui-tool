@@ -772,6 +772,11 @@ void collect_game_hints(const Platform& p, Facts& f) {
                     const unsigned type = static_cast<unsigned char>(head[0x10]) | (static_cast<unsigned>(static_cast<unsigned char>(head[0x11])) << 8);
                     if (type == 0xFE10 || type == 0xFE18) files.push_back(rel);
                 };
+                const auto loadable = [](const std::string& name) {
+                    const std::string l = lower(name);
+                    const auto ends = [&l](const std::string& e) { return l.size() > e.size() && l.compare(l.size() - e.size(), e.size(), e) == 0; };
+                    return ends(".prx") || ends(".sprx") || ends(".bin") || ends(".elf");
+                };
                 if (find_item(root, "eboot.bin", false)) probe("eboot.bin");
                 // weitere .bin-Programme im Spielordner: Dump Forge signierte sie erst ab 0.6.3 wie eboot.bin (Release-Notes 0.6.3)
                 int bins = 0;
@@ -783,8 +788,9 @@ void collect_game_hints(const Platform& p, Facts& f) {
                     if (const Item* di = find_item(root, d, true)) {
                         tree.list(di->name, tmp);
                         int n = 0;
+                        // nur Namen, die die Konsole laden kann: eine Sicherungskopie daneben (libc.prx.esbak) ist kein Programm des Spiels (.94, 17. Dez. 2026)
                         for (const auto& it : tmp)
-                            if (!it.is_dir && ++n <= 40) probe(std::string(di->name) + "/" + it.name);
+                            if (!it.is_dir && loadable(it.name) && ++n <= 40) probe(std::string(di->name) + "/" + it.name);
                     }
                 if (!files.empty()) unsigned_elf.push_back({{"titleid", id}, {"path", path}, {"files", files}, {"desc", id + ": " + files[0].get<std::string>()}});
             }

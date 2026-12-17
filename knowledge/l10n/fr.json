@@ -519,7 +519,7 @@
   },
   "tools.homehider_used": {
    "text": "HomeHider modifie la base de données de l'écran d'accueil (masquage, dossiers, noms) et réécrit son état toutes les quelques secondes tant qu'il tourne. « Reconstruire la base de données » n'aide donc pas durablement si HomeHider est chargé automatiquement. « Restore original backup » remplace toute l'app.db : les tuiles des titres installés plus tard sont perdues. Medic ne modifie rien.",
-   "confidence_reason": "Medic lit seulement le fichier ou la ligne de journal que l'outil écrit d'après son code source ou sa notice (source en lien) ; pas encore observé sur les consoles de test."
+   "confidence_reason": "HomeHider est reconnu à ses fichiers (confirmé sur une console de test). La remarque n'apparaît que si Medic a trouvé une anomalie dans la base de données de l'écran d'accueil ; Medic ne vérifie pas si HomeHider en est la cause."
   },
   "tools.homehider_folder_tile": {
    "text": "La console contient des tuiles de dossier de HomeHider (/user/app/HHFD…). Elles ne s'ouvrent que si HomeHider tourne (sinon « can't connect »). Si HomeHider n'est plus utilisé, ce sont des restes qui peuvent réapparaître lors d'un enregistrement ultérieur de toutes les apps. Medic ne modifie rien.",
