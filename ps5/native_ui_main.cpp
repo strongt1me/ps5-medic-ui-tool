@@ -192,6 +192,7 @@ void install_crash_handler() {
 #include "native_tilemap.inc"
 
 std::uint32_t* g_tile_index = nullptr;  // fuer Pixel i (zeilenweise) der Index im Bildspeicher
+std::size_t g_tile_bytes = 0;          // benutzter Teil des Bildspeichers (rund 9 von 16 MiB): nur er muss aus dem Cache geschrieben werden
 
 void build_tile_index() {
     g_tile_index = new std::uint32_t[static_cast<std::size_t>(kW) * kH];
@@ -201,6 +202,7 @@ void build_tile_index() {
             const int tx = static_cast<int>(x / PS5_TILE_WIDTH), ty = static_cast<int>(y / PS5_TILE_HEIGHT);
             const int t = static_cast<int>(PS5_TILE_SIZE * (tx + ty * tiles_per_row));
             g_tile_index[static_cast<std::size_t>(y) * kW + x] = static_cast<std::uint32_t>(t + PS5_tilemap[y % PS5_TILE_HEIGHT][x % PS5_TILE_WIDTH]);
+            g_tile_bytes = std::max(g_tile_bytes, (static_cast<std::size_t>(g_tile_index[static_cast<std::size_t>(y) * kW + x]) + 1) * 4);
         }
 }
 
@@ -212,7 +214,7 @@ void copy_to_buffer(const std::uint32_t* in, void* target) {
         const std::uint32_t p = in[i];
         out[g_tile_index[i]] = (p & 0xFF00FF00u) | ((p & 0x00FF0000u) >> 16) | ((p & 0x000000FFu) << 16);
     }
-    flush_range(target, kFrameBytes);
+    flush_range(target, std::min(g_tile_bytes, kFrameBytes));
 }
 
 [[noreturn]] void leave() {

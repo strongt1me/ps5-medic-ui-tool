@@ -17,6 +17,7 @@
 #include <memory>
 #include <regex>
 #include <set>
+#include <unordered_map>
 #include <sstream>
 
 namespace medic {
@@ -217,6 +218,7 @@ void check_index_files(const Tree& tree, const Item& idx, const IndexHead& h, co
     if (!tree.read_at(idx.name, kIdxHeader, need, data) || data.size() != need) return;
     budget.records_left -= h.records;
     std::map<std::string, std::vector<Item>> dirs;
+    std::map<std::string, std::unordered_map<std::string, const Item*>> by_name;  // je Ordner: Dateiname -> Eintrag
     std::set<std::string> unlistable;
     std::uint64_t checked = 0, missing = 0, changed = 0;
     json examples = json::array();
@@ -280,12 +282,17 @@ void check_index_files(const Tree& tree, const Item& idx, const IndexHead& h, co
             continue;
         }
         ++checked;
-        const Item* found = nullptr;
-        for (const auto& e : it->second)
-            if (!e.is_dir && e.name == name) found = &e;
-        if (!found) {
+        auto& names = by_name[dir];
+        if (names.empty())
             for (const auto& e : it->second)
-                if (!e.is_dir && lower(e.name) == lower(name)) found = &e;  // nur andere Schreibweise: Sache von game.il2cpp_case, hier nicht "fehlt"
+                if (!e.is_dir) {
+                    names[e.name] = &e;
+                    names.emplace("/" + lower(e.name), &e);  // "/" kommt in keinem Namen vor: kleingeschriebener Zweitschluessel
+                }
+        const auto exact = names.find(name);
+        const Item* found = exact == names.end() ? nullptr : exact->second;
+        if (!found) {
+            if (names.count("/" + lower(name))) found = names["/" + lower(name)];  // nur andere Schreibweise: Sache von game.il2cpp_case, hier nicht "fehlt"
             if (found) continue;
             ++missing;
             if (examples.size() < 3) examples.push_back(p);
@@ -1406,6 +1413,13 @@ void collect_converters(const Platform& p, Facts& f) {
     f.set("tools.gc_stream_journals", std::move(journals));
     f.set("tools.gc_hidden", std::move(hidden));
 
+    std::set<std::string> known_ids;  // Titel, die heute noch da sind: ShadowMount+ kennt sie, oder ein Name in den Scanpfaden traegt die ID
+    if (const json* t = f.get("smp.titles"); t && t->is_array())
+        for (const auto& e : *t)
+            if (e.is_object() && e.contains("titleid") && e["titleid"].is_string()) known_ids.insert(e["titleid"].get<std::string>());
+    each_in_roots(fs, f, [&](const std::string&, const DirEntry& e) {
+        if (const std::string t = tid_in(e.name); !t.empty()) known_ids.insert(t);
+    });
     json bad = json::array();
     int read = 0;
     for (const auto& e : fs.list_dir("/data/GameCompressor/validations")) {
@@ -1417,18 +1431,12 @@ void collect_converters(const Platform& p, Facts& f) {
         const std::string st = j["status"].get<std::string>();
         if (st.rfind("bad-blocks-found", 0) != 0) continue;
         const std::string id = tid_in(e.name);
+        if (!id.empty() && !known_ids.count(id)) continue;  // Spiel inzwischen weg: das alte Pruefergebnis gilt nicht mehr
         bad.push_back({{"titleid", id}, {"status", st}, {"file", e.name}, {"desc", (id.empty() ? e.name : id) + ": " + st}});
     }
     f.set("tools.gc_bad_blocks", std::move(bad));
 
     json not_mounted = json::array();
-    std::set<std::string> known_ids;  // Titel, die heute noch da sind: ShadowMount+ kennt sie, oder ein Name in den Scanpfaden traegt die ID
-    if (const json* t = f.get("smp.titles"); t && t->is_array())
-        for (const auto& e : *t)
-            if (e.is_object() && e.contains("titleid") && e["titleid"].is_string()) known_ids.insert(e["titleid"].get<std::string>());
-    each_in_roots(fs, f, [&](const std::string&, const DirEntry& e) {
-        if (const std::string t = tid_in(e.name); !t.empty()) known_ids.insert(t);
-    });
     if (std::string text; smp_at_least_17(f) && read_tail(fs, "/data/GameCompressor/logs/log.txt", 512u << 10, text)) {
         std::istringstream in(text);
         std::string line;
@@ -1527,10 +1535,10 @@ void collect_appdb_tools(const Platform& p, Facts& f) {
         while (e < b.size() && e - pos - mark.size() < 16 && (std::isdigit(static_cast<unsigned char>(b[e])) || b[e] == '.')) ++e;
         const std::string v = b.substr(pos + mark.size(), e - pos - mark.size());
         if (v.empty() || !std::isdigit(static_cast<unsigned char>(v[0]))) continue;
+        if (const json* have = f.get("tools.tabshifter_version"); have && compare_versions(v, have->get<std::string>()) <= 0) continue;  // mehrere Dateien: die neueste zaehlt
         f.set("tools.tabshifter_version", v);
         f.set("tools.tabshifter_path", path);
         f.set("tools.tabshifter_old", compare_versions(v, "1.4.0") < 0);
-        break;
     }
 
     json hh = json::array();
@@ -1730,6 +1738,7 @@ void collect_tool_traces(const Platform& p, Facts& f) {
             while (e < b.size() && e - pos - mark.size() < 8 && (std::isdigit(static_cast<unsigned char>(b[e])) || b[e] == '.')) ++e;
             const std::string v = b.substr(pos + mark.size(), e - pos - mark.size());
             if (v.empty() || !std::isdigit(static_cast<unsigned char>(v[0]))) continue;
+            if (const json* have = f.get("autokstuff.version"); have && compare_versions(v, have->get<std::string>()) <= 0) continue;  // mehrere Dateien: die neueste zaehlt
             f.set("autokstuff.version", v);
             if (const json* fw = f.get("fw.version"); fw && fw->is_string()) {
                 const std::string w = fw->get<std::string>();
@@ -1741,7 +1750,6 @@ void collect_tool_traces(const Platform& p, Facts& f) {
                 if (compare_versions(v, "1.2") <= 0 && (w == "12.10" || w == "12.70" || compare_versions(w, "13.00") >= 0)) bad = true;
                 f.set("autokstuff.fw_unsupported", bad);
             }
-            break;
         }
     }
 

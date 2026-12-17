@@ -680,3 +680,11 @@ Die in Runde 2 zurückgestellten Punkte (Marc: „Mach was noch offen ist“). R
 - **`ampr.trace_problem`** meldet „rw off“ nicht mehr: `/app0` ist bei Images schreibgeschützt eingehängt, die Laufzeit arbeitet dann wie vorgesehen (ampr-emu-ng `docs/writable-app0.md`). Gemeldet werden nur noch abgelehnter Index, gescheiterte Verbindung der Packs und nicht erkannte `.pkg`.
 - **`smp.scan_depth`** übergeht Quellen in `Kraken-Games` (und dem alten Namen `FPKG-Games`): Das ist der Ordner von Kraken Mount, ShadowMount+ soll ihn nicht finden.
 - Beide Korrekturen stecken nur in `knowledge/rules.json` (Regelstand `2026.11.69`) und erreichen damit auch Version 0.6.1 über den Regel-Download. Fixtures `t52_*`.
+
+## Nachtrag: Durchsicht der Sammler vor 0.6.4 (17. Dez. 2026, Regelstand `2026.11.74`)
+
+- **`fan.double_controller`:** Das Cooling Center im Modus „observe“ regelt nicht und zählt nicht als laufender Regler. Verwaltet es Kraken Mount (`kraken/zustand.txt` beginnt mit „an“), zählt `fan_on` aus `config.toml` nicht: Die von ihm gestartete Kopie liest eine andere Datei. Fixtures `fan_cc_observe_breeze_neg`, `fan_cc_kraken_managed_neg`, `fan_cc_kraken_own_pos`.
+- **`hen.etahen_crashed`:** Eine Absturzspur, die älter ist als das letzte Hochfahren (zwei Minuten Spielraum), zählt nicht (Test in `tests/test_review4.cpp`).
+- **`gc.bad_blocks`:** nur noch für Spiele, die da sind (`r2_gc_bad_gone_neg`).
+- **`tools.tabshifter_old`, `payload.autokstuff_unsupported_fw`:** Liegen mehrere Dateien auf der Konsole, zählt die neueste Fassung (`r2_tabshifter_two_neg`).
+- **`kraken.sysex_readonly`:** Der Rat, ShadowMount+ vorher zu starten, widersprach `kraken.waiting_for_smp` und ist entfernt.

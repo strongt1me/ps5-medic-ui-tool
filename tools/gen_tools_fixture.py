@@ -36,7 +36,7 @@ import shutil
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FIX = os.path.join(ROOT, "tests", "fixtures")
 
-NOW = 1796083200  # 2026-12-01 00:00 UTC (Erscheinen 0.6.2; die Uhr gilt erst ab einen Tag vor dem Erscheinen als plausibel)
+NOW = 1797465600  # 2026-12-17 00:00 UTC (Erscheinen 0.6.4; die Uhr gilt erst ab einen Tag vor dem Erscheinen als plausibel)
 PARAM = '{"titleId": "%s", "requiredSystemSoftwareVersion": "0x0900000000000000", "sdkVersion": "0x0900000000000000"}'
 STORAGE = '"storage": [{"mount": "/data", "total": 900000000000, "free": 500000000000}]'
 
@@ -125,7 +125,7 @@ def main():
     make("p5z_neg", [], [pc, pt], files={"data/homebrew/Kein.p5z": b"\0" * 200})
     ae, ad, al, am, ah = "kraken.api_game_error", "kraken.api_duplicate", "kraken.api_low_space", "kraken.api_ampr_missing", "kraken.api_ampr_hand"
     def state(games, low):
-        return {"version": "0.4.2", "busy": False, "games": games, "cache": {"path": "/data/krakenmount/caches", "size": 1, "free": 2000000000 if low else 400000000000, "low_space": low}}
+        return {"version": "0.5.1", "busy": False, "games": games, "cache": {"path": "/data/krakenmount/caches", "size": 1, "free": 2000000000 if low else 400000000000, "low_space": low}}
     bad = [{"title_id": "PPSA00081", "title_name": "Testspiel", "status": "error", "error": "cache build: short compressed block", "path": "/data/FPKG-Games/a.pkg"},
            {"title_id": "PPSA00082", "title_name": "Testspiel 2", "status": "duplicate", "error": "", "path": "/mnt/usb0/b.pkg"},
            {"title_id": "PPSA00083", "title_name": "Testspiel 3", "status": "ready", "error": "", "path": "/data/FPKG-Games/c.pkg"}]
@@ -167,7 +167,8 @@ def main():
     make("r2_gc_hidden_pos", ["gc.hidden_original"], files={hb + ".gc-hide-move-PPSA00102-ab12-01": "x", hb + "Spiel.exfat.original": "x"})
     make("r2_gc_hidden_neg", [], ["gc.hidden_original", "gc.destructive_interrupted"], files={hb + "notes.original": "x", hb + ".versteckt": "x"})
     vdir = "data/GameCompressor/validations/"
-    make("r2_gc_bad_pos", ["gc.bad_blocks"], files={vdir + "PPSA00103.json": '{"status": "bad-blocks-found"}'})
+    make("r2_gc_bad_pos", ["gc.bad_blocks"], files={vdir + "PPSA00103.json": '{"status": "bad-blocks-found"}', hb + "PPSA00103-Test/sce_sys/param.json": '{"titleId": "PPSA00103"}'})
+    make("r2_gc_bad_gone_neg", [], ["gc.bad_blocks"], files={vdir + "PPSA00103.json": '{"status": "bad-blocks-found"}'})
     make("r2_gc_bad_neg", [], ["gc.bad_blocks"], files={vdir + "PPSA00103.json": '{"status": "compression-stats"}'})
     gclog = {"data/GameCompressor/logs/log.txt": "[10:00:00] ShadowMountPlus did not remount PPSA00104; mount.lnk=missing" + nl}
     make("r2_gc_mount_pos", ["gc.smp17_remount_failed"], files=dict(gclog, **{hb + "PPSA00104-Test/sce_sys/param.json": '{"titleId": "PPSA00104"}'}), comps=smp17)
@@ -184,16 +185,21 @@ def main():
     make("r2_alembic_neg", [], ["game.alembic_resumable"], files={"data/alembic/resume/0011223344556677.json": '{"partial": "/data/homebrew/Weg.exfat.alembic-partial"}'})
     make("r2_tabshifter_pos", ["tools.tabshifter_used", "tools.tabshifter_old"], files={"data/tabshifter/tile_installed": "", "data/payloads/TabShifter.elf": "ELF test PS5 TabShifter v1.3.0 Ready!"})
     make("r2_tabshifter_neg", [], ["tools.tabshifter_used", "tools.tabshifter_old"], files={"data/payloads/TabShifter.elf": "ELF test PS5 TabShifter v1.4.0 Ready!"})
-    make("r2_homehider_pos", ["tools.homehider_used", "tools.homehider_folder_tile"], files={"data/homehider/state.db": "x", "user/app/HHFD00001/sce_sys/param.json": '{"titleId": "HHFD00001"}'})
+    make("r2_tabshifter_two_neg", ["payload.elf_invalid"], ["tools.tabshifter_old"], files={"data/pldmgr/payloads/alt/TabShifter.elf": "ELF test PS5 TabShifter v1.3.0 Ready!",
+         "data/pldmgr/payloads/neu/TabShifter.elf": "ELF test PS5 TabShifter v1.4.0 Ready!"})
+    with open(os.path.join(FIX, "r2_homehider_pos/fs/system_data/priv/mms/app.db"), "rb") as fh:  # kleine SQLite-Datei mit Auffaelligkeit, von Hand angelegt: behalten
+        hh_db = fh.read()
+    make("r2_homehider_pos", ["appdb.orphan_entry", "tools.homehider_used", "tools.homehider_folder_tile"], files={"data/homehider/state.db": "x", "user/app/HHFD00001/sce_sys/param.json": '{"titleId": "HHFD00001"}',
+         "system_data/priv/mms/app.db": hh_db, "user/app/PPSA00001/sce_sys/param.json": '{"titleId": "PPSA00001"}\n'})
     ytlog = "data/appinfo-block.log"
     make("r2_youtube_pos", ["tools.youtube_update_blocked"], files={ytlog: "done: YouTube updates blocked. Reboot the console now." + nl, "data/appinfo.db.orig": "SQLite format 3"})
     make("r2_youtube_err_pos", ["tools.youtube_blocker_write_failed"], files={ytlog: "ERROR: cannot write /system_data/priv/mms/appinfo.db" + nl})
     make("r2_youtube_err_neg", ["tools.youtube_update_blocked"], ["tools.youtube_blocker_write_failed"], files={ytlog: "ERROR: cannot write /system_data/priv/mms/appinfo.db" + nl + "already blocked, nothing to do" + nl})
     crash = '{"format": 1, "title_id": "PPSA00108", "signal_name": "SIGSEGV", "where": "libSceAmpr.sprx+0x10 (called from)", "outcome": "crashed"}'
-    make("r2_devtools_pos", ["devtools.title_crashed", "devtools.crash_in_runtime", "devtools.attach_failed"], files={"data/devtools/crashes/20261125-101010-PPSA00108-123.json": crash,
+    make("r2_devtools_pos", ["devtools.title_crashed", "devtools.crash_in_runtime", "devtools.attach_failed"], files={"data/devtools/crashes/20261210-101010-PPSA00108-123.json": crash,
          "data/devtools/devtools.log": "attach PPSA00109 pid 55 failed: errno 16" + nl, hb + "PPSA00109/x.bin": "x"})
     make("r2_devtools_neg", [], ["devtools.title_crashed", "devtools.crash_in_runtime", "devtools.attach_failed"], files={
-         "data/devtools/crashes/20261001-101010-PPSA00108-123.json": crash, "data/devtools/crashes/20261125-101010-PPSA00109-124.json": crash.replace('"crashed"', '"handled"')})
+         "data/devtools/crashes/20261001-101010-PPSA00108-123.json": crash, "data/devtools/crashes/20261210-101010-PPSA00109-124.json": crash.replace('"crashed"', '"handled"')})
     make("r2_apr_pos", ["apr.updater_present"], files={"data/apr-emu-updater/apr-emu/builds.json": "{}"})
     ks = "data/kstuff-startup.log"
     make("r2_a53_pos", ["kstuff.a53_ppr_failed"], files={ks: nl.join(["[0.0] start: 0 ms", "[0.1] A53 init: 5 ms", "[0.9] A53/PPR total: 900 ms", ""])})

@@ -3,7 +3,7 @@
 
 [Deutsch](../NATIVE.md) · **English**
 
-**Why:** So far the UI has run as the borrowed Big App `FAKE00000` (the loader from websrv puts it into the shell of the PSNow app). In that shell the PS button does not lead to the home screen (only a sound, see `docs/en/AUDIT.md`). A native app with its own title behaves like any other app.
+**Why:** The UI used to run as the borrowed Big App `FAKE00000` (the loader from websrv puts it into the shell of the PSNow app). In that shell the PS button does not lead to the home screen (only a sound, see `docs/en/AUDIT.md`). A native app with its own title behaves like any other app.
 
 ## Design
 Two parts, because a sandboxed app may not read `/mnt` and the system folders:

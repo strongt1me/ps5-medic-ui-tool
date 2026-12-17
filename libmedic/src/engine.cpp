@@ -35,10 +35,6 @@ std::string dir_of(const std::string& p) {
     auto pos = p.rfind('/');
     return pos == std::string::npos || pos == 0 ? "/" : p.substr(0, pos);
 }
-std::string base_of(const std::string& p) {
-    auto pos = p.rfind('/');
-    return pos == std::string::npos ? p : p.substr(pos + 1);
-}
 bool starts_with_dir(const std::string& path, const std::string& dir) {
     return path == dir || (path.size() > dir.size() && path.compare(0, dir.size(), dir) == 0 && path[dir.size()] == '/');
 }
@@ -83,9 +79,7 @@ Stat stat_path(const IFileSystem& fs, const std::string& path) {
     if (!fs.exists(path)) return s;
     s.exists = true;
     s.is_dir = fs.is_dir(path);
-    if (!s.is_dir)
-        for (const auto& e : fs.list_dir(dir_of(path)))
-            if (e.name == base_of(path)) s.size = e.size;
+    if (!s.is_dir) fs.file_size(path, s.size);
     return s;
 }
 
@@ -171,7 +165,10 @@ bool append_journal(Platform& p, const json& rec, std::string& err) {
     if (p.fs_rw()->append_file(kJournalPath, line)) return true;
     // Dateisystem ohne append_file (z. B. Test-Huellen): die ganze Datei neu schreiben.
     std::string text;
-    p.fs().read_file(kJournalPath, text);
+    if (!p.fs().read_file(kJournalPath, text) && p.fs().exists(kJournalPath)) {  // nicht lesbar: eine neue Datei ersetzte alle frueheren Eintraege
+        err = "Journal vorhanden, aber nicht lesbar";
+        return false;
+    }
     if (!text.empty() && text.back() != '\n') text += '\n';
     text += line;
     if (!p.fs_rw()->write_file(kJournalPath, text)) {
@@ -233,6 +230,13 @@ bool revert_op(Platform& p, const PathPolicy& policy, const std::string& txn, co
     return true;
 }
 
+// Liegt `path` auf einem Laufwerk unter /mnt/, das gerade nicht eingehaengt ist (der Ordner fehlt oder ist leer)?
+bool drive_missing(const IFileSystem& fs, const std::string& path) {
+    if (path.rfind("/mnt/", 0) != 0) return false;
+    const std::string mount = path.substr(0, path.find('/', 5));
+    return fs.list_dir(mount).empty();
+}
+
 enum class OpState { Before, After, Other };
 
 // Wo steht die Operation gerade? After = Fix-Ergebnis liegt vor (zurueckdrehen), Before = Ausgangszustand (nichts zu tun),
@@ -241,6 +245,10 @@ OpState classify(const Platform& p, const PathPolicy& policy, const json& r, std
     const std::string path = str_of(r, "path"), to = str_of(r, "to");
     if (!policy.allowed(path, &why)) return OpState::Other;
     if (str_of(r, "op") == "chmod") {
+        if (!p.fs().exists(path) && drive_missing(p.fs(), path)) {  // Laufwerk abgezogen: sonst gaelte das Rueckgaengigmachen als erledigt und ginge spaeter nicht mehr
+            why = "Das Laufwerk fehlt: " + path;
+            return OpState::Other;
+        }
         if (!p.fs().exists(path)) return OpState::Before;  // die Datei ist inzwischen weg (jemand hat sie geloescht): nichts zurueckzusetzen, der Rest laesst sich trotzdem rueckgaengig machen
         std::uint32_t now = 0;
         if (!p.fs().file_mode(path, now)) {

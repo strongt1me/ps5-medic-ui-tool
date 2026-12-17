@@ -25,6 +25,18 @@ public:
     // Sortiert nach Name. Leerer Vektor, wenn Pfad fehlt oder kein Verzeichnis ist.
     virtual std::vector<DirEntry> list_dir(const std::string& path) const = 0;
     virtual bool read_file(const std::string& path, std::string& out) const = 0;
+    // Groesse einer Datei; false: fehlt, Ordner oder Fehler. Standard: ueber die Ordnerliste. Wer den Ordner nicht ganz lesen muss, ueberschreibt es
+    // (Reparaturen mit vielen Dateien in einem grossen Ordner listeten ihn sonst mehrmals je Datei auf).
+    virtual bool file_size(const std::string& path, std::uint64_t& size) const {
+        const auto slash = path.rfind('/');
+        if (slash == std::string::npos || slash + 1 >= path.size()) return false;
+        for (const auto& e : list_dir(slash == 0 ? "/" : path.substr(0, slash)))
+            if (!e.is_dir && e.name.size() == path.size() - slash - 1 && path.compare(slash + 1, std::string::npos, e.name) == 0) {
+                size = e.size;
+                return true;
+            }
+        return false;
+    }
     // Liest hoechstens `len` Bytes ab `offset` (fuer Image-Header, ohne die ganze Datei zu laden).
     virtual bool read_range(const std::string& path, std::uint64_t offset, std::size_t len, std::string& out) const = 0;
     // Dateimodus (st_mode & 07777) einer Datei oder eines Ordners, nur wo er etwas bedeutet (Konsole). false = unbekannt: Fixture-Ordner am PC (dort kaeme der

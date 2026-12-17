@@ -422,6 +422,18 @@ void support_tests() {
         r2.prev_ts.clear();
         CHECK(!has(build_report(r2, ReportLang::De), "durch Reparatur"), "Bericht: ohne vorige Pruefung keine Verknuepfung");
     }
+    {  // Spielnamen ausserhalb der bekannten Listen: Spielstand-Titel, uebergeordneter Ordner, Logzeile, eigener Scanpfad
+        Facts g;
+        g.set("smp.scan_roots", json::array({"/mnt/usb1/Sammlung"}));
+        g.set("savedata.foreign", json::array({json{{"titleid", "PPSA99993"}, {"title", "Stilles Tal"}, {"label", "Stilles Tal: PPSA99993"}}}));
+        g.set("kraken.dup", json::array({json{{"path", "/mnt/usb0/Roter Drache/disc.pkg"}}, json{{"path", "/mnt/usb1/Sammlung/Blaues Meer/eboot.bin"}}}));
+        g.set("smp.log.lines", json::array({"[10:00:00] source not stable yet: /data/homebrew/Gr\u00fcner Wald's Ende.exfat (copying)", "[10:00:01] skip /data/homebrew/Nachtfahrt (Teil 2)"}));
+        Pseudonyms pg;
+        pg.collect(g);
+        const std::string out = pg.apply(g.root().dump() + "\nOrdner Nachtfahrt fehlt, /data/homebrew/PS5MEDIC, /mnt/usb0/homebrew/eboot.bin");
+        for (const char* secret : {"Stilles", "Roter", "Blaues", "Wald", "Nachtfahrt", "Teil 2", "PPSA99993"}) CHECK(!has(out, secret), std::string("Support: Spielname bleibt nicht stehen: ") + secret);
+        CHECK(has(out, "/data/homebrew/PS5MEDIC") && has(out, "/homebrew/eboot.bin") && has(out, "source not stable yet"), "Support: allgemeine Ordner und Text bleiben lesbar");
+    }
     const SupportBundle b2 = build_support_bundle(in, "", "");
     std::vector<ZipEntry> f2;
     CHECK(read_stored_zip(b2.zip, f2) && f2.size() == 3, "Support: ohne Fakten und Vergleich nur README und Berichte");

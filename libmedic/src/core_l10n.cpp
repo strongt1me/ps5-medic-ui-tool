@@ -212,6 +212,7 @@ const Entry kEntries[] = {
     {"Backup could not be created: ", "La sauvegarde n'a pas pu être créée : ", "Non è stato possibile creare il backup: ", "No se pudo crear la copia de seguridad: "},
     {"config.ini already has the values", "config.ini contient déjà les valeurs", "config.ini contiene già i valori", "config.ini ya tiene los valores"},
     {"Journal exists but is not readable", "Le journal existe mais n'est pas lisible", "Il registro esiste ma non è leggibile", "El registro existe pero no se puede leer"},
+    {"The drive is missing: ", "Le lecteur est absent : ", "L'unità manca: ", "Falta la unidad: "},
     {"File was changed after the fix: ", "Le fichier a été modifié après la réparation : ", "Il file è stato modificato dopo la riparazione: ", "El archivo se modificó después de la reparación: "},
     {"Backup is missing or was changed: ", "La sauvegarde est manquante ou a été modifiée : ", "Il backup manca o è stato modificato: ", "Falta la copia de seguridad o se modificó: "},
     {"smp_set_key: parameter 'key' is missing", "smp_set_key : le paramètre « key » manque", "smp_set_key: manca il parametro 'key'", "smp_set_key: falta el parámetro 'key'"},

@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <array>
 #include <cctype>
+#include <cstring>
 #include <cstdio>
 #include <set>
 
@@ -38,8 +39,10 @@ std::string lower(std::string s) {
 // Namen, die kein Spiel verraten und ueberall vorkommen (sonst wuerde "games" im ganzen Bericht ersetzt)
 bool generic_name(const std::string& n) {
     static const std::set<std::string> kGeneric = {"data", "homebrew", "games", "game", "ps5", "ps4", "usb0", "usb1", "ext0", "ext1", "mnt", "user", "system", "shadowmount",
-                                                   "sce_sys", "sce_module", "fakelib", "fakelib2", "prx", "eboot", "param", "config", "images", "image", "backups", "apps", "app"};
-    return kGeneric.count(lower(n)) != 0;
+                                                   "sce_sys", "sce_module", "fakelib", "fakelib2", "prx", "eboot", "param", "config", "images", "image", "backups", "backports", "apps", "app",
+                                                   "spiele", "spiel", "jeux", "giochi", "juegos", "backup", "dumps", "exfat", "ffpkg", "payloads", "ps5medic", "kraken-games",
+                                                   "fpkg-games", "ps5-sicherung", ".duplicates", "_to_delete", "user_data", "savedata", "caches", "media", "data0"};
+    return kGeneric.count(lower(n)) != 0 || kGeneric.count(lower(strip_ext(n))) != 0;
 }
 
 std::string two_digits(std::size_t i) {
@@ -123,6 +126,65 @@ void Pseudonyms::collect(const Facts& facts) {
                           "games.partial_folders", "games.unsigned_elf", "games.flex_small", "games.playgo_missing", "games.trophy_missing", "games.fakelib_layout", "games.with_fakelib",
                           "leftovers.files", "kraken.sparse_extent", "kraken.pkg_other", "kraken.pkg_truncated"})
         walk(f);
+    // Die Liste oben deckt nicht jeden Beleg ab (Spielstaende, Kraken-Duplikate, Logzeilen ...), und der Spielname kann auch im uebergeordneten Ordner stehen:
+    // darum zusaetzlich jeden Text in allen Fakten nach Pfaden unter den Spielordnern durchsehen.
+    std::vector<std::string> roots;
+    for (const char* f : {"smp.scan_roots", "smp.scanpaths_custom"})
+        if (const json* r = facts.get(f); r && r->is_array())
+            for (const auto& e : *r)
+                if (e.is_string() && e.get<std::string>().size() > 5) roots.push_back(e.get<std::string>());
+    for (const char* r : {"/data/homebrew", "/data/games", "/data/etaHEN/games", "/data/Kraken-Games", "/mnt/shadowmnt"}) roots.emplace_back(r);
+    for (int i = 0; i < 8; ++i)
+        for (const char* r : {"/mnt/usb", "/mnt/ext"}) roots.push_back(r + std::to_string(i));
+    collect_paths(facts.root(), roots);
+}
+
+// Namen aus einem Text: je Pfad unter `roots` die ersten beiden Stufen (Sammelordner, Spielordner oder Image) und der letzte Teil. Wo ein Pfad mitten in
+// einer Logzeile endet, ist nicht sicher: eine bekannte Image-Endung beendet ihn, sonst zaehlen der ganze Rest und jede kuerzere Lesart als Name (ersetzt wird
+// der laengste zuerst). Ein zu langer "Name" schadet nicht, er trifft nur dieselbe Zeile.
+void Pseudonyms::collect_paths(const json& node, const std::vector<std::string>& roots) {
+    if (node.is_array()) {
+        for (const auto& e : node) collect_paths(e, roots);
+        return;
+    }
+    if (node.is_object()) {
+        const bool own = node.contains("titleid") && node["titleid"].is_string() && node["titleid"].get<std::string>().rfind("FAKE", 0) == 0;  // Homebrew-Kachel, kein Spiel
+        if (own) return;
+        if (node.contains("titleid") && node.contains("title") && node["title"].is_string()) add_name(node["title"].get<std::string>());  // savedata.foreign
+        for (const auto& [key, v] : node.items()) collect_paths(v, roots);
+        return;
+    }
+    if (!node.is_string()) return;
+    const std::string& s = node.get_ref<const std::string&>();
+    for (const auto& root : roots) {
+        const std::string pre = root.back() == '/' ? root : root + "/";
+        for (std::size_t at = s.find(pre); at != std::string::npos; at = s.find(pre, at + 1)) {
+            std::string rest = s.substr(at + pre.size());
+            if (const auto e = rest.find_first_of("\r\n\""); e != std::string::npos) rest.erase(e);
+            const std::string low = lower(rest);
+            for (const char* ext : {".ffpfsc", ".ffpfs", ".exfat", ".ffpkg", ".pkg"})
+                if (const auto e = low.find(ext); e != std::string::npos && low.find('/', e) == std::string::npos) {
+                    rest.erase(e + std::strlen(ext));
+                    break;
+                }
+            const auto add = [&](const std::string& part) {
+                add_name(part);
+                add_name(strip_ext(part));
+                for (const char* stop : {" -> ", " (", ": ", ", ", "' "})
+                    if (const auto e = part.find(stop); e != std::string::npos) add_name(part.substr(0, e));
+            };
+            int level = 0;
+            for (std::size_t from = 0; from < rest.size();) {
+                const std::size_t sl = rest.find('/', from);
+                const bool last = sl == std::string::npos;
+                const std::string part = rest.substr(from, last ? std::string::npos : sl - from);
+                if (part.rfind("FAKE", 0) == 0) break;
+                if (++level <= 2 || last) add(part);
+                if (last) break;
+                from = sl + 1;
+            }
+        }
+    }
 }
 
 std::string Pseudonyms::apply(const std::string& text) {

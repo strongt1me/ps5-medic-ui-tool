@@ -57,6 +57,11 @@ public:
     // Kreis aus der Wartezeit nur dann an die App weiter; sonst spraengen Kreis-Tasten, die waehrend eines nicht unterbrechbaren Check-ups gedrueckt wurden,
     // nachher durch die Bildschirme bis zum Beenden.
     bool cancellable() const { return screen_ == Screen::SelfTest && st_state_ == StState::Running; }
+    // Aendert sich das Bild auch ohne Tastendruck (laufende Vorgaenge, Messwerte des Controllers)? Sonst darf der Dienst selten zeichnen.
+    bool animating() const {
+        return screen_ == Screen::Splash || screen_ == Screen::Running || screen_ == Screen::SelfTest || screen_ == Screen::PadTest || pending_check_ || pending_download_ ||
+               verify_ == Verify::Pending;
+    }
     int error_selected() const { return err_sel_; }  // Fehlercodes: gewaehlter Eintrag
     int error_scroll() const { return err_scroll_; } // Fehlercodes, Detail: erste sichtbare Textzeile
     std::string selected_error_id() const { return current_error() ? current_error()->id : std::string(); }

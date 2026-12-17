@@ -6,7 +6,7 @@
 
 **Diagnostic, explications en clair et réparation sûre pour les consoles PS5 jailbreakées, sous forme d'application plein écran pour la télévision, avec la DualSense.**
 
-![Version](https://img.shields.io/badge/Version-0.6.3-1f6feb)
+![Version](https://img.shields.io/badge/Version-0.6.4-1f6feb)
 ![Firmware](https://img.shields.io/badge/FW-1.00%20%C3%A0%2014.22-2ea44f)
 ![Licence](https://img.shields.io/badge/Licence-GPL--3.0--or--later-blue)
 ![Plateforme](https://img.shields.io/badge/Plateforme-PS5%20Payload-003791)
@@ -40,7 +40,7 @@
   <tr>
     <td valign="top">
       <h3>🛠 Réparer avec annulation</h3>
-      Quatorze corrections réversibles (renommer une image, définir la clé ShadowMount+, reporter les lignes v1 dans les sections v2, retirer BackPork de l'autoload, déplacer les doublons, délai de l'autoload, entrées d'autoload en double ou manquantes, activer l'autoload, mettre de côté un fichier ELF défectueux ou une image vide, nom de fichier à la casse incorrecte, restes de transferts interrompus et dossiers de paquet incomplets) et un guide pour les images imbriquées. L'aperçu montre exactement ce qui change <b>et ce qui est sauvegardé</b> (copie avec taille, déplacement sans copie) ; rien ne se passe sans ✕. Chaque modification figure au journal et peut être annulée. <b>Ne jamais supprimer</b>, seulement déplacer ou renommer.
+      Vingt corrections réversibles (renommer une image, définir la clé ShadowMount+, reporter les lignes v1 dans les sections v2, retirer BackPork de l'autoload, déplacer les doublons, délai de l'autoload, entrées d'autoload en double ou manquantes, activer l'autoload, mettre de côté un fichier ELF défectueux ou une image vide, nom de fichier à la casse incorrecte, restes de transferts interrompus et dossiers de paquet incomplets, droit d'exécution, lignes ShadowMount+ non valides, Payload Manager dans l'autoload, BackPork intégré à autokstuff, fichier du logiciel système sur un lecteur USB, marqueur de l'autotest) et un guide pour les images imbriquées. L'aperçu montre exactement ce qui change <b>et ce qui est sauvegardé</b> (copie avec taille, déplacement sans copie) ; rien ne se passe sans ✕. Chaque modification figure au journal et peut être annulée. <b>Ne jamais supprimer</b>, seulement déplacer ou renommer.
     </td>
     <td valign="top">
       <h3>🧪 Autotest</h3>
@@ -60,7 +60,7 @@
   <tr>
     <td valign="top">
       <h3>📄 Rapport et mise à jour des règles</h3>
-      Rapport Markdown avec code QR pour le téléphone (adresses IP/MAC, ID de compte et numéros de série sont retirés). Le <b>paquet d'assistance</b> (△ dans le rapport) est un ZIP avec rapports, faits et comparaison où les noms de jeux et de titres sont en plus remplacés par des repères ; seul vous gardez la clé. Nouvelles règles et codes d'erreur par fichier ou, uniquement après confirmation, depuis votre propre adresse, <b>uniquement avec une signature Ed25519 valide</b>.
+      Rapport Markdown avec code QR pour le téléphone (adresses IP/MAC, ID de compte et numéros de série sont retirés). Le <b>paquet d'assistance</b> (△ dans le rapport) est un ZIP avec rapports, faits et comparaison où les noms de jeux et de titres sont en plus remplacés par des repères ; seul vous gardez la clé. Nouvelles règles et codes d'erreur par fichier ou, uniquement après confirmation, depuis GitHub ou votre propre adresse, <b>uniquement avec une signature Ed25519 valide</b>.
     </td>
     <td valign="top">
       <h3>🌍 Cinq langues</h3>
@@ -92,10 +92,10 @@
 
 ## Sécurité
 
-- **Jamais de suppression**, uniquement déplacer ou renommer. Les fichiers qui sont modifiés sont sauvegardés au préalable (`/data/ps5medic/backups/`), chaque modification est inscrite au journal (`/data/ps5medic/journal.jsonl`).
+- **Jamais de suppression**, uniquement déplacer ou renommer. Seule exception : les diagnostics enregistrés par l'application elle-même ; les 50 plus récents sont conservés et vous pouvez les supprimer dans l'historique. Les fichiers qui sont modifiés sont sauvegardés au préalable (`/data/ps5medic/backups/`), chaque modification est inscrite au journal (`/data/ps5medic/journal.jsonl`).
 - **Aucune écriture sans ✕** : la réparation et l'annulation n'ont lieu qu'après une confirmation explicite sur l'aperçu. Autres actions d'écriture : le rapport (□), la mise à jour des règles (✕ sur la proposition), la langue choisie dans `/data/ps5medic/config.ini`, les résultats de chaque diagnostic (`/data/ps5medic/checks/`, pour l'historique et la comparaison), le journal et l'unique fichier de test de l'autotest approfondi dans `/data/ps5medic` (écrasé, jamais supprimé).
 - Les réparations n'écrivent que dans une liste d'autorisation (dossiers de ShadowMount+, listes d'Autoload, ses propres chemins d'analyse, `/data/ps5medic`). Jamais sous `/system`, `/system_ex`, `/dev` ni dans la mémoire flash. La tuile est un dossier sous `/data/homebrew/` que vous copiez vous-même ou que l'installateur `ps5medic-launcher.elf` crée ; la tuile elle-même est créée par ShadowMount+.
-- **Le réseau n'est utilisé que pour le téléchargement des règles**, uniquement sur □ et après confirmation, uniquement vers l'adresse de votre `config.ini`, et rien n'est envoyé hormis une requête GET. En outre, l'autotest comporte un test de réseau local : uniquement l'établissement d'une connexion vers le routeur, dans la plage d'adresses privées, sans données, jamais vers Internet.
+- **Le réseau n'est utilisé que pour le téléchargement des règles**, uniquement sur □ et après confirmation, uniquement vers le dossier de règles de ce projet sur GitHub ou vers votre propre adresse dans `config.ini`, et rien n'est envoyé hormis quatre requêtes GET au maximum. En outre, l'autotest comporte un test de réseau local : uniquement l'établissement d'une connexion vers le routeur, dans la plage d'adresses privées, sans données, jamais vers Internet.
 - Aucun exploit, aucune modification du firmware, aucune fonction pour se procurer, déverrouiller ou distribuer des jeux, des clés ou des firmwares. PS5 Medic répare l'**environnement**, pas les contenus. Il ne recommande jamais d'installer une nouvelle version du logiciel système.
 
 ## Prérequis

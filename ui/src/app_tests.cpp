@@ -323,6 +323,7 @@ void App::handle_padtest(Button b) {
     }
     if (st == St::Buttons) {  // jede Taste ist ein Pruefpunkt; erst wenn alle da sind, geht es mit Kreuz weiter (sonst: Kreis zweimal)
         if (pt_.stage_done() && b == Button::Cross) pt_.next();
+        else if (!pt_has_sample_ && b == Button::Circle) leave_padtest(false);  // ohne rohe Pad-Werte (Ausweich-Payload ps5medicui.elf) gibt es "Kreis zweimal" nicht
         return;
     }
     if (b == Button::Circle && pt_circle_exit_pending_) {  // der Kreis, der den Tasten-Schritt eben beendet hat?

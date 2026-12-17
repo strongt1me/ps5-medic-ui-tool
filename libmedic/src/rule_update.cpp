@@ -320,7 +320,12 @@ RuleUpdateResult rollback_rule_update(Platform& p, const std::string& timestamp,
         }
         r.backup_path = aside;
     }
-    append_log(p, {{"type", spec.log_rollback}, {"ts", timestamp}, {"from", str_of(open, "to")}, {"to", str_of(open, "from")}, {"aside", backup.empty() ? aside : r.backup_path}});
+    if (!append_log(p, {{"type", spec.log_rollback}, {"ts", timestamp}, {"from", str_of(open, "to")}, {"to", str_of(open, "from")}, {"aside", backup.empty() ? aside : r.backup_path}})) {
+        // Ohne Eintrag gaelte die Installation weiter als offen und dieselbe Fassung liesse sich nicht neu einspielen: den Stand davor wiederherstellen
+        const bool back = backup.empty() ? p.fs_rw()->rename(aside, spec.active) : !current.empty() && p.fs_rw()->write_file(spec.active, current);
+        r.error = back ? "log_failed" : "restore_failed";
+        return r;
+    }
     r.ok = true;
     r.new_version = str_of(open, "from");
     return r;

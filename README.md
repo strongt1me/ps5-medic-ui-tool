@@ -6,7 +6,7 @@
 
 **Check-up, plain-language diagnosis and safe repair for jailbroken PS5 consoles, as a full-screen app for the TV with DualSense.**
 
-![Version](https://img.shields.io/badge/Version-0.6.3-1f6feb)
+![Version](https://img.shields.io/badge/Version-0.6.4-1f6feb)
 ![Firmware](https://img.shields.io/badge/FW-1.00%20to%2014.22-2ea44f)
 ![License](https://img.shields.io/badge/License-GPL--3.0--or--later-blue)
 ![Platform](https://img.shields.io/badge/Platform-PS5%20Payload-003791)
@@ -40,7 +40,7 @@
   <tr>
     <td valign="top">
       <h3>🛠 Repair with undo</h3>
-      Fourteen reversible fixes (rename an image, set the ShadowMount+ key, carry v1 lines over into the v2 sections, take BackPork out of autoload, move duplicates, autoload delay, duplicate or missing autoload entries, switch autoload on, set aside a broken ELF file or an empty image, a file name with the wrong case, leftovers of aborted transfers and incomplete pack folders) and a guide for nested images. The preview shows exactly what changes <b>and what is backed up</b> (copy with size, move without copy); nothing happens without ✕. Every change is in the journal and can be undone. <b>Never delete</b>, only move or rename.
+      Twenty reversible fixes (rename an image, set the ShadowMount+ key, carry v1 lines over into the v2 sections, take BackPork out of autoload, move duplicates, autoload delay, duplicate or missing autoload entries, switch autoload on, set aside a broken ELF file or an empty image, a file name with the wrong case, leftovers of aborted transfers and incomplete pack folders, execute permission, invalid ShadowMount+ lines, the Payload Manager in autoload, autokstuff's own BackPork, the system software file on a USB drive, the self-test marker) and a guide for nested images. The preview shows exactly what changes <b>and what is backed up</b> (copy with size, move without copy); nothing happens without ✕. Every change is in the journal and can be undone. <b>Never delete</b>, only move or rename.
     </td>
     <td valign="top">
       <h3>🧪 Self-test</h3>
@@ -60,7 +60,7 @@
   <tr>
     <td valign="top">
       <h3>📄 Report and rule update</h3>
-      Markdown report with a QR code for your phone (IP/MAC, account IDs and serial numbers are removed). The <b>support package</b> (△ in the report) is a ZIP with reports, facts and comparison in which game and title names are also replaced by placeholders; only you keep the key. New rules and error codes by file or, only on confirmation, from your own address, <b>only with a valid Ed25519 signature</b>.
+      Markdown report with a QR code for your phone (IP/MAC, account IDs and serial numbers are removed). The <b>support package</b> (△ in the report) is a ZIP with reports, facts and comparison in which game and title names are also replaced by placeholders; only you keep the key. New rules and error codes by file or, only on confirmation, from GitHub or your own address, <b>only with a valid Ed25519 signature</b>.
     </td>
     <td valign="top">
       <h3>🌍 Five languages</h3>
@@ -92,10 +92,10 @@
 
 ## Safety
 
-- **Never deletes**, only moves or renames. Files that are changed are backed up beforehand (`/data/ps5medic/backups/`), and every change is recorded in the journal (`/data/ps5medic/journal.jsonl`).
+- **Never deletes**, only moves or renames. The only exception is the app's own saved check-ups: the newest 50 are kept, and you can delete them in the history. Files that are changed are backed up beforehand (`/data/ps5medic/backups/`), and every change is recorded in the journal (`/data/ps5medic/journal.jsonl`).
 - **No writing without ✕**: repair and undo happen only after explicit confirmation on the preview. Other write actions: the report (□), the rule update (✕ on the offer), the selected language in `/data/ps5medic/config.ini`, the results of every check-up (`/data/ps5medic/checks/`, for the history and the comparison), the journal and the one test file of the thorough self-test in `/data/ps5medic` (overwritten, never deleted).
 - Repairs write only within a whitelist (ShadowMount+ folder, autoload lists, the app's own scan paths, `/data/ps5medic`). Never under `/system`, `/system_ex`, `/dev` or in flash. The tile is a folder under `/data/homebrew/` that you copy yourself or that the installer `ps5medic-launcher.elf` creates; ShadowMount+ creates the tile itself.
-- **The network is used only for the rule download**, only on □ and confirmation, only to the address from your `config.ini`, and nothing is sent except a GET request. In addition there is a local network test in the self-test: only a connection set-up to the router in the private address range, without data, never to the internet.
+- **The network is used only for the rule download**, only on □ and confirmation, only to this project's rule folder on GitHub or to your own address from `config.ini`, and nothing is sent except up to four GET requests. In addition there is a local network test in the self-test: only a connection set-up to the router in the private address range, without data, never to the internet.
 - No exploits, no firmware changes, no functions for obtaining, unlocking or distributing games, keys or firmware. PS5 Medic repairs the **environment**, not content. It never recommends a system software update.
 
 ## Requirements

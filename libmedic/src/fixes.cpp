@@ -967,16 +967,7 @@ void plan_move_duplicates(FixPlan& plan, const Facts& facts, const IFileSystem& 
 }  // namespace
 
 bool file_entry_size(const IFileSystem& fs, const std::string& path, std::uint64_t& size) {
-    const auto slash = path.rfind('/');
-    if (slash == std::string::npos || slash + 1 >= path.size()) return false;
-    const std::string dir = slash == 0 ? "/" : path.substr(0, slash), name = path.substr(slash + 1);
-    for (const auto& e : fs.list_dir(dir))
-        if (e.name == name) {
-            if (e.is_dir) return false;
-            size = e.size;
-            return true;
-        }
-    return false;
+    return fs.file_size(path, size);  // nur Dateien; ein Ordner hat keine Groesse
 }
 
 BackupInfo backup_info(const Change& c, bool existed, std::uint64_t size) {
