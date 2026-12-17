@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 
 namespace medic::ui {
 
@@ -47,6 +48,7 @@ namespace {
 // Vorzeichenbehaftete Entfernung zum abgerundeten Rechteck (negativ = innen).
 float sdf_round_box(float px, float py, float cx, float cy, float hw, float hh, float r) {
     const float qx = std::fabs(px - cx) - (hw - r), qy = std::fabs(py - cy) - (hh - r);
+    if (qx <= 0.0f || qy <= 0.0f) return std::max(qx, qy) - r;  // ausserhalb der Ecken: hypot(x, 0) ist genau |x|, der teure Aufruf entfaellt
     return std::hypot(std::max(qx, 0.0f), std::max(qy, 0.0f)) + std::min(std::max(qx, qy), 0.0f) - r;
 }
 
@@ -77,8 +79,11 @@ void Canvas::stroke_round_rect(int x, int y, int w, int h, int radius, int thick
     const float r = static_cast<float>(std::min(radius, std::min(w, h) / 2));
     const float t = static_cast<float>(thickness);
     const float cx = x + w / 2.0f, cy = y + h / 2.0f, hw = w / 2.0f, hh = h / 2.0f;
+    const int margin = std::max(static_cast<int>(r) + 1, thickness) + 1;  // weiter innen ist die Deckung des Rings sicher 0
     for (int py = std::max(y, 0); py < std::min(y + h, h_); ++py)
         for (int px = std::max(x, 0); px < std::min(x + w, w_); ++px) {
+            if (px == std::max(x + margin, 0) && py >= y + margin && py < y + h - margin && x + w - margin > px) px = x + w - margin;  // Mitte ueberspringen
+            if (px >= w_) break;
             const float sd = sdf_round_box(px + 0.5f, py + 0.5f, cx, cy, hw, hh, r);
             const float cov = clamp01(0.5f - sd) * clamp01(0.5f + sd + t);  // Ring innerhalb der Kante
             put(px, py, c, static_cast<unsigned>(cov * 255.0f));
@@ -134,14 +139,36 @@ void Canvas::fill_disc(float cx, float cy, float r, Color c) {
 
 void Canvas::glow(int cx, int cy, int radius, Color c, unsigned max_alpha) {
     if (radius <= 0) return;
+    const GlowTable& g = glow_table(radius, std::min(max_alpha, 255u));
+    const std::size_t side = static_cast<std::size_t>(radius) + 1;
+    for (int py = std::max(cy - radius, 0); py < std::min(cy + radius, h_); ++py) {
+        const std::uint8_t* row = &g.cover[static_cast<std::size_t>(std::abs(py - cy)) * side];
+        for (int px = std::max(cx - radius, 0); px < std::min(cx + radius, w_); ++px) put(px, py, c, row[std::abs(px - cx)]);
+    }
+}
+
+// Deckung eines Lichtflecks (ein Viertel, der Rest ist gespiegelt). Die Oberflaeche zeichnet in jedem Bild dieselben wenigen Groessen; die Wurzel je Pixel
+// war der groesste Teil der Zeichenzeit des Startbildschirms.
+const Canvas::GlowTable& Canvas::glow_table(int radius, unsigned max_alpha) {
+    for (auto& t : glows_)
+        if (t.radius == radius && t.max_alpha == max_alpha) return t;
+    constexpr std::size_t kMaxTables = 8;  // je Bildschirm hoechstens vier Groessen; die groesste (Radius rund 900) belegt 0,8 MB
+    if (glows_.size() >= kMaxTables) glows_.erase(glows_.begin());
+    GlowTable t;
+    t.radius = radius;
+    t.max_alpha = max_alpha;
+    const std::size_t side = static_cast<std::size_t>(radius) + 1;
+    t.cover.resize(side * side);
     const float rr = static_cast<float>(radius);
-    for (int py = std::max(cy - radius, 0); py < std::min(cy + radius, h_); ++py)
-        for (int px = std::max(cx - radius, 0); px < std::min(cx + radius, w_); ++px) {
-            const float t = std::hypot(static_cast<float>(px - cx), static_cast<float>(py - cy)) / rr;
-            if (t >= 1.0f) continue;
-            const float f = (1.0f - t) * (1.0f - t);  // quadratisch ausklingend: weicher Rand
-            put(px, py, c, static_cast<unsigned>(f * static_cast<float>(max_alpha)));
+    for (std::size_t dy = 0; dy < side; ++dy)
+        for (std::size_t dx = 0; dx < side; ++dx) {
+            const float d = std::hypot(static_cast<float>(dx), static_cast<float>(dy)) / rr;
+            if (d >= 1.0f) continue;
+            const float f = (1.0f - d) * (1.0f - d);  // quadratisch ausklingend: weicher Rand
+            t.cover[dy * side + dx] = static_cast<std::uint8_t>(f * static_cast<float>(max_alpha));
         }
+    glows_.push_back(std::move(t));
+    return glows_.back();
 }
 
 void Canvas::stroke_polyline(const std::vector<std::pair<float, float>>& pts, float width, Color c) {

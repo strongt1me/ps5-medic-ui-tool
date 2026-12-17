@@ -6,6 +6,8 @@
 
 ## What is in the repository
 
+**Only applies to the fallback interface `ps5medicui.elf` (`make launch-ui`).** The native app (tile FAKE42007) does not contain the screenshot hook.
+
 The **screenshot hook** of the UI (`ui/include/medic_ui/shot_hook.hpp`, `ui/src/shot_hook.cpp`, called in `ps5/ui_main.cpp` every four frames): if `/data/ps5medic/devloop-shot` exists, the UI removes the file (the remove call is the check; it fails otherwise) and writes the **current image of its own canvas** (1920 × 1080, not the screen) as a new PNG file to `/data/ps5medic/screenshots/medic-<ms>.png`. A tool fetches it and deletes it. Safeguards: only on request, only in its own folder, at most 30 files there (after that the UI writes nothing more, because nobody is fetching). The image can show findings, paths and title names and leaves the console only if someone fetches it. Contract and idea come from DevLoop's `AGENTS.md`; no DevLoop code was taken over.
 
 ## How to use it (entry for DevLoop's `titles.json`)

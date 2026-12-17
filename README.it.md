@@ -6,7 +6,7 @@
 
 **Check-up, diagnosi in linguaggio semplice e riparazione sicura per console PS5 con jailbreak, come app a schermo intero per il televisore con DualSense.**
 
-![Versione](https://img.shields.io/badge/Versione-0.6.3-1f6feb)
+![Versione](https://img.shields.io/badge/Versione-0.6.4-1f6feb)
 ![Firmware](https://img.shields.io/badge/FW-da%201.00%20a%2014.22-2ea44f)
 ![Licenza](https://img.shields.io/badge/Licenza-GPL--3.0--or--later-blue)
 ![Piattaforma](https://img.shields.io/badge/Piattaforma-PS5%20Payload-003791)
@@ -40,7 +40,7 @@
   <tr>
     <td valign="top">
       <h3>🛠 Riparare con annullamento</h3>
-      Quattordici correzioni reversibili (rinominare l'immagine, impostare la chiave di ShadowMount+, trasferire le righe v1 nelle sezioni v2, togliere BackPork dall'autoload, spostare i duplicati, attesa dell'autoload, voci di autoload doppie o mancanti, attivare l'autoload, mettere da parte un file ELF difettoso o un'immagine vuota, nome file con maiuscole/minuscole errate, resti di trasferimenti interrotti e cartelle di pacchetto incomplete) e una guida per le immagini annidate. L'anteprima mostra esattamente cosa cambia <b>e cosa viene salvato</b> (copia con dimensione, spostamento senza copia); senza ✕ non succede nulla. Ogni modifica è nel giornale e si può annullare. <b>Mai eliminare</b>, solo spostare o rinominare.
+      Venti correzioni reversibili (rinominare l'immagine, impostare la chiave di ShadowMount+, trasferire le righe v1 nelle sezioni v2, togliere BackPork dall'autoload, spostare i duplicati, attesa dell'autoload, voci di autoload doppie o mancanti, attivare l'autoload, mettere da parte un file ELF difettoso o un'immagine vuota, nome file con maiuscole/minuscole errate, resti di trasferimenti interrotti e cartelle di pacchetto incomplete, permesso di esecuzione, righe di ShadowMount+ non valide, Payload Manager nell'autoload, BackPork integrato in autokstuff, file del software di sistema su un'unità USB, contrassegno dell'autotest) e una guida per le immagini annidate. L'anteprima mostra esattamente cosa cambia <b>e cosa viene salvato</b> (copia con dimensione, spostamento senza copia); senza ✕ non succede nulla. Ogni modifica è nel giornale e si può annullare. <b>Mai eliminare</b>, solo spostare o rinominare.
     </td>
     <td valign="top">
       <h3>🧪 Autotest</h3>
@@ -60,7 +60,7 @@
   <tr>
     <td valign="top">
       <h3>📄 Rapporto e aggiornamento delle regole</h3>
-      Rapporto Markdown con codice QR per il telefono (indirizzi IP/MAC, ID account e numeri di serie vengono rimossi). Il <b>pacchetto di assistenza</b> (△ nel rapporto) è uno ZIP con rapporti, dati e confronto in cui anche i nomi di giochi e titoli sono sostituiti da segnaposto; la chiave la conservi solo tu. Nuove regole e codici di errore da file o, solo su conferma, dal tuo indirizzo, <b>solo con firma Ed25519 valida</b>.
+      Rapporto Markdown con codice QR per il telefono (indirizzi IP/MAC, ID account e numeri di serie vengono rimossi). Il <b>pacchetto di assistenza</b> (△ nel rapporto) è uno ZIP con rapporti, dati e confronto in cui anche i nomi di giochi e titoli sono sostituiti da segnaposto; la chiave la conservi solo tu. Nuove regole e codici di errore da file o, solo su conferma, da GitHub o da un tuo indirizzo, <b>solo con firma Ed25519 valida</b>.
     </td>
     <td valign="top">
       <h3>🌍 Cinque lingue</h3>
@@ -92,10 +92,10 @@
 
 ## Sicurezza
 
-- **Mai eliminare**, solo spostare o rinominare. I file che vengono modificati sono prima salvati in backup (`/data/ps5medic/backups/`); ogni modifica è registrata nel journal (`/data/ps5medic/journal.jsonl`).
+- **Mai eliminare**, solo spostare o rinominare. Unica eccezione: i check-up salvati dall'app stessa; restano i 50 più recenti e puoi eliminarli nella cronologia. I file che vengono modificati sono prima salvati in backup (`/data/ps5medic/backups/`); ogni modifica è registrata nel journal (`/data/ps5medic/journal.jsonl`).
 - **Nessuna scrittura senza ✕**: riparazione e annullamento avvengono solo dopo conferma esplicita nell'anteprima. Altre azioni di scrittura: il rapporto (□), l'aggiornamento delle regole (✕ sulla proposta), la lingua scelta in `/data/ps5medic/config.ini`, i risultati di ogni check-up (`/data/ps5medic/checks/`, per la cronologia e il confronto), il journal e l'unico file di prova dell'autotest approfondito in `/data/ps5medic` (sovrascritto, mai eliminato).
 - Le riparazioni scrivono solo in una whitelist (cartelle di ShadowMount+, elenchi di autoload, i propri percorsi di scansione, `/data/ps5medic`). Mai sotto `/system`, `/system_ex`, `/dev` o nella flash. Il riquadro è una cartella in `/data/homebrew/` che copi tu stesso o che crea l'installer `ps5medic-launcher.elf`; il riquadro vero e proprio lo crea ShadowMount+.
-- **La rete viene usata solo per il download delle regole**, solo su □ e conferma, solo verso l'indirizzo del tuo `config.ini`, e non viene inviato nulla oltre a una richiesta GET. Inoltre nell'autotest c'è un test della rete locale: solo una connessione al router nell'intervallo di indirizzi privato, senza dati, mai verso Internet.
+- **La rete viene usata solo per il download delle regole**, solo su □ e conferma, solo verso la cartella delle regole di questo progetto su GitHub o verso un tuo indirizzo in `config.ini`, e non viene inviato nulla oltre a un massimo di quattro richieste GET. Inoltre nell'autotest c'è un test della rete locale: solo una connessione al router nell'intervallo di indirizzi privato, senza dati, mai verso Internet.
 - Nessun exploit, nessuna modifica del firmware, nessuna funzione per procurarsi, sbloccare o distribuire giochi, chiavi o firmware. PS5 Medic ripara l'**ambiente**, non i contenuti. Non consiglia mai un aggiornamento del software di sistema.
 
 ## Requisiti

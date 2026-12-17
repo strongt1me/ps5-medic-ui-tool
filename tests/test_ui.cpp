@@ -935,6 +935,11 @@ void end_to_end_tests() {
     CHECK(app.screen() == App::Screen::FixDone, "E2E: Reparatur ausgefuehrt");
     app.render(cv);
     CHECK(tree(t.dir) != before, "E2E: die Reparatur hat Dateien verschoben");
+    press(app, {Button::Circle});
+    CHECK(app.screen() == App::Screen::FixDone, "E2E: Kreis ueberspringt die ausstehende Nachpruefung nicht");
+    app.update();
+    app.render(cv);
+    app.update();
 
     press(app, {Button::Circle});
     start_open(app, 2);

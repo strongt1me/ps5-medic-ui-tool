@@ -746,7 +746,8 @@ void App::handle_impl(Button b) {
                     if (verify_ == Verify::Fixed || verify_ == Verify::Persists) screen_ = Screen::Findings;
                     else if (verify_ != Verify::Pending) start_check();  // steht die Nachpruefung noch aus, laeuft sie gleich von selbst
                 }
-                else if (b == Button::Circle) screen_ = Screen::Start;
+                // Waehrend die Nachpruefung aussteht, wirkt auch Kreis nicht: sonst entfiele sie, und der reparierte Befund stuende weiter in der Liste
+                else if (b == Button::Circle && verify_ != Verify::Pending) screen_ = Screen::Start;
             } else if (b == Button::Cross || b == Button::Circle) {
                 open_history();
             }

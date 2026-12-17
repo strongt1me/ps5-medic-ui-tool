@@ -43,8 +43,16 @@ public:
     void draw_pad_glyph(PadGlyph g, int cx, int cy, int size, Color c);
 
 private:
+    struct GlowTable {
+        int radius = 0;
+        unsigned max_alpha = 0;
+        std::vector<std::uint8_t> cover;
+    };
+    const GlowTable& glow_table(int radius, unsigned max_alpha);
+
     int w_, h_;
     std::vector<std::uint32_t> px_;
+    std::vector<GlowTable> glows_;  // zuletzt benutzte Lichtflecken
 };
 
 }  // namespace medic::ui

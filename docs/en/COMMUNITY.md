@@ -40,7 +40,7 @@ The draft is only a scaffold (id `community.<hash>`, condition on `smp.log.lines
 
 ## 4. Publishing
 
-Increment `db_version` in `knowledge/rules.json`, run `make sign-rules`, and provide the four files (`rules.json`, `error_codes.json`, each `.sig`): today on an http server (`make serve-rules` or a web space) or as files to copy onto the console. The signature ensures that only rules from the maintainer are accepted, no matter where they come from. See `docs/en/PHASE5.md`.
+Increment `db_version` in `knowledge/rules.json`, run `make sign-rules`, and provide the four files (`rules.json`, `error_codes.json`, each `.sig`): in this project's `rules-update/` folder on GitHub (the app's default), on your own server (`make serve-rules` or a web space) or as files to copy onto the console. The signature ensures that only rules from the maintainer are accepted, no matter where they come from. See `docs/en/PHASE5.md`.
 
 ## What never happens
 

@@ -539,6 +539,17 @@ void audit_1201_tests() {
             CHECK(has_rule(collect_all(*pb), "kstuff.a53_ppr_failed") == !stale, std::string("kstuff-a53 gescheitert: ") + (stale ? "altes Protokoll loest nichts aus" : "Protokoll dieses Starts loest aus"));
         }
     }
+    {  // etaHEN: die Absturzspur bleibt liegen, bis etaHEN wieder startet; von vor dem letzten Hochfahren sagt sie nichts ueber jetzt
+        const long long later = static_cast<long long>(std::time(nullptr)) + 86400;
+        for (const bool stale : {false, true})
+            for (const char* file : {"/data/etaHEN/etaHEN.log", "/data/etaHEN/etaHEN_crash.log"}) {
+                Sandbox sb;
+                spit(sb.dir / "system.json", std::string(R"({"fw":"12.00","model":"CFI-TEST","boot":)") + (stale ? std::to_string(later) : std::string("1000")) + "}");
+                spit(sb.real(file), "main etaHEN has crashed with signal 11\n");
+                auto p = make_snapshot_platform(sb.dir.string());
+                CHECK(has_rule(collect_all(*p), "hen.etahen_crashed") == !stale, std::string("etaHEN-Absturz ") + (stale ? "von frueher zaehlt nicht: " : "dieses Starts zaehlt: ") + file);
+            }
+    }
     {  // fast volles /data: der Anteil 0,00006 % wurde als "5.5e-05" mit 5 verglichen und die Warnung blieb aus
         Sandbox sb;
         spit(sb.dir / "system.json", R"({"fw":"12.00","model":"CFI-TEST","storage":[{"mount":"/data","total":900000000000,"free":500000}]})");

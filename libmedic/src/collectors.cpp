@@ -309,17 +309,13 @@ bool read_capped(const IFileSystem& fs, const std::string& path, std::string& ou
     return fs.read_range(path, 0, max + 1, out) && out.size() <= max;
 }
 
-std::string title_name_from_param(const IFileSystem& fs, const std::string& game_dir) {
+json game_param(const IFileSystem& fs, const std::string& game_dir) {
     std::string text;
-    if (!read_capped(fs, join_path(game_dir, "sce_sys/param.json"), text)) return {};
-    auto j = json::parse(text, nullptr, false);
-    return j.is_object() ? app_title_name(j, std::string()) : std::string();
+    if (!read_capped(fs, join_path(game_dir, "sce_sys/param.json"), text)) return nullptr;
+    return json::parse(text, nullptr, false);
 }
 
-std::string title_id_from_param(const IFileSystem& fs, const std::string& game_dir) {
-    std::string text;
-    if (!read_capped(fs, join_path(game_dir, "sce_sys/param.json"), text)) return {};
-    auto j = json::parse(text, nullptr, false);
+std::string title_id_from_param(const json& j) {
     if (!j.is_object()) return {};
     for (const char* key : {"titleId", "title_id", "TITLE_ID"})
         if (j.contains(key) && j[key].is_string()) return j[key].get<std::string>();
@@ -360,7 +356,9 @@ struct Entry {
 // Sammelt Eintraege je Pfad (kleinste Ebene gewinnt, weil sich Scanpfade ueberlappen: /mnt/usb0 und /mnt/usb0/homebrew).
 // Wie der Scanner von SM+ (sm_scan_tree.c): Namen mit '.' am Anfang werden auf jeder Ebene uebersprungen, "_..." nicht.
 // Die Quarantaene der Fix-Engine heisst deshalb ".duplicates" (ein "_duplicates" wuerde bei Tiefe 2 mitgescannt).
-void scan_dir(const IFileSystem& fs, const std::string& root, const std::string& dir, int level, std::map<std::string, Entry>& out) {
+// max_level: tiefer wird nicht gesucht. roots: ein Unterordner, der selbst Scanpfad ist, wird nur einmal durchsucht (als eigener Scanpfad, mit kleinerer Ebene).
+void scan_dir(const IFileSystem& fs, const std::string& root, const std::string& dir, int level, int max_level, const std::set<std::string>& roots,
+              std::map<std::string, Entry>& out) {
     for (const auto& e : fs.list_dir(dir)) {
         if (!e.name.empty() && e.name[0] == '.') continue;
         // "backports" ist laut SM+-README ein Overlay-Ordner (<scanpath>/backports/<TITLE_ID>/) und kein Spiel.
@@ -377,11 +375,12 @@ void scan_dir(const IFileSystem& fs, const std::string& root, const std::string&
         en.level = level;
         if (e.is_dir) {
             if (fs.exists(join_path(path, "sce_sys/param.json"))) {  // Spielordner: nicht weiter hinein
-                en.titleid = title_id_from_param(fs, path);
-                en.title_name = title_name_from_param(fs, path);
+                const json param = game_param(fs, path);
+                en.titleid = title_id_from_param(param);
+                en.title_name = param.is_object() ? app_title_name(param, std::string()) : std::string();
                 if (en.titleid.empty()) en.titleid = title_id_from_name(e.name);
             } else {
-                if (level < kMaxScanLevel) scan_dir(fs, root, path, level + 1, out);
+                if (level < max_level && !roots.count(path)) scan_dir(fs, root, path, level + 1, max_level, roots, out);
                 continue;
             }
         } else {
@@ -396,10 +395,13 @@ void scan_dir(const IFileSystem& fs, const std::string& root, const std::string&
     }
 }
 
-std::map<std::string, Entry> scan_roots(const IFileSystem& fs, const std::vector<std::string>& roots) {
+std::map<std::string, Entry> scan_roots(const IFileSystem& fs, const std::vector<std::string>& roots, int max_level = kMaxScanLevel) {
     std::map<std::string, Entry> out;
+    std::set<std::string> present;
     for (auto& r : roots)
-        if (fs.is_dir(r)) scan_dir(fs, r, r, 1, out);
+        if (fs.is_dir(r)) present.insert(r);
+    for (auto& r : roots)
+        if (present.count(r)) scan_dir(fs, r, r, 1, max_level, present, out);
     return out;
 }
 
@@ -898,6 +900,7 @@ void collect_game_firmware(const Platform& p, Facts& f) {
         if (!param.is_object()) continue;
         const std::string required = decode_param_fw(param, "requiredSystemSoftwareVersion");
         if (required.empty()) continue;
+        const bool needs = !fw.empty() && compare_versions(required, fw) > 0;
         bool backport = false;
         for (const auto& name : backport_names)
             if (name.compare(0, app.name.size(), app.name) == 0) {  // genau die Titel-ID oder die Titel-ID mit Zusatz
@@ -913,7 +916,8 @@ void collect_game_firmware(const Platform& p, Facts& f) {
                     if (dir_src.empty()) dir_src = src;
                     const std::string eboot = join_path(src, "eboot.bin");
                     raw = program_sdk_raw([&](std::uint64_t off, std::size_t n, std::string& out) { return fs.read_range(eboot, off, n, out); });
-                } else if (const std::string ext = lower_ext_of(src); ext == ".exfat" || ext == ".ffpkg" || ext == ".ffpfs" || ext == ".ffpfsc") {
+                } else if (const std::string ext = lower_ext_of(src); needs && (ext == ".exfat" || ext == ".ffpkg" || ext == ".ffpfs" || ext == ".ffpfsc")) {
+                    // Nur, wenn das Spiel mehr als die Firmware verlangt: sonst aendert die Angabe nichts, und jedes Image oeffnen kostet Zeit.
                     // Image (exFAT, UFS2, PFS, PFSC): ohne Einhaengen aus dem Image lesen (libmedic/src/imgread.c)
                     if (const auto img = ImageReader::open(fs, src))
                         raw = program_sdk_raw([&](std::uint64_t off, std::size_t n, std::string& out) { return img->read_file("/eboot.bin", off, n, out); });
@@ -940,7 +944,6 @@ void collect_game_firmware(const Platform& p, Facts& f) {
         // der Konsole, obwohl param.json mehr verlangt, ist das Spiel angepasst - bei einem Ordner-Spiel nur, wenn auch kein Modul in sce_module ueber der Firmware
         // liegt (sonst ein halber Backport: games.backport_incomplete). Ohne lesbare eboot.bin zaehlt eine Firmware-Marke im fakelib (Datei FW<N>, N nicht ueber der
         // Konsole), solange nichts Gelesenes widerspricht. Nur wenn die Dateien lesbar sind.
-        const bool needs = !fw.empty() && compare_versions(required, fw) > 0;
         std::string module_sdk;
         bool backport_inline = false, backport_marker = false, incomplete = false;
         int marker_fw = 0;  // Hauptversion der angewendeten fakelib-Marke
@@ -1282,7 +1285,7 @@ void collect_shadowmount(const Platform& p, Facts& f) {
     // B9: Spiele in Standardpfaden, die wegen eigener Scanpfade nicht mehr gescannt werden.
     json hidden = json::array();
     if (custom)
-        for (auto& [path, e] : scan_roots(fs, default_scan_paths())) {
+        for (auto& [path, e] : scan_roots(fs, default_scan_paths(), std::min(depth, kMaxScanLevel))) {
             if (e.level > depth || e.titleid.empty()) continue;
             bool covered = std::any_of(cfg.scanpaths.begin(), cfg.scanpaths.end(), [&](auto& r) { return starts_with_dir(path, r); });
             if (!covered) hidden.push_back({{"path", e.path}, {"root", e.root}, {"titleid", e.titleid}});
@@ -1889,7 +1892,11 @@ void collect_fan_controller(const Platform& p, Facts& f) {
     // Kraken Mount ab 0.4.3: eigener Regler, solange in /data/krakenmount/config.toml "fan_on = true" steht (Quelltext 0.5.1, src/fan.rs und config.rs; Vorgabe
     // false). Er laeuft, wenn Kraken laeuft: seine Schnittstelle hat geantwortet (kraken.api.version, collect_kraken_api laeuft vorher) oder der Prozess
     // kraken-mount.elf (Name ab 0.4.5) steht in der Liste.
-    if (std::string toml; p.fs().read_file("/data/krakenmount/config.toml", toml)) {
+    // Verwaltet das Cooling Center Kraken ("an" in zustand.txt), laeuft dessen eigene Kopie: sie liest appcfg.toml statt config.toml und erreicht den Luefter
+    // nicht (Cooling Center 2.14.0, src/kraken.c). Ein altes "fan_on = true" in config.toml zaehlt dann nicht.
+    std::string cc_state;
+    const bool cc_kraken = p.fs().read_file("/data/PS5-Cooling-Center/kraken/zustand.txt", cc_state) && cc_state.size() < 64 && trim(cc_state).compare(0, 2, "an") == 0;
+    if (std::string toml; !cc_kraken && p.fs().read_file("/data/krakenmount/config.toml", toml)) {
         bool fan_on = false;
         std::istringstream in(toml);
         for (std::string line; std::getline(in, line);) {
@@ -1936,7 +1943,9 @@ void collect_fan_controller(const Platform& p, Facts& f) {
         switch (p.sys().local_port_state(port)) {
             case PortState::Open:
                 f.set("fan.cooling.port", "open");
-                if (std::find(running.begin(), running.end(), "PS5 Cooling Center") == running.end()) running.insert(running.begin(), "PS5 Cooling Center");  // laeuft: zaehlt fuer fan.double_controller
+                // im Modus "observe" (Beobachten) regelt es nicht und kommt keinem anderen Regler in die Quere
+                if (!(cooling.contains("mode") && cooling["mode"] == "observe") && std::find(running.begin(), running.end(), "PS5 Cooling Center") == running.end())
+                    running.insert(running.begin(), "PS5 Cooling Center");  // laeuft: zaehlt fuer fan.double_controller
                 break;
             case PortState::Closed: f.set("fan.cooling.port", "closed"); break;
             default: break;

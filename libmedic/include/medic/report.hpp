@@ -17,11 +17,11 @@
 
 namespace medic {
 
-constexpr const char* kMedicVersion = "0.6.3";
+constexpr const char* kMedicVersion = "0.6.4";
 // Erscheinungsdatum dieser Version (UTC, 00:00 Uhr; steht auch im CHANGELOG hinter der Versionsnummer, ein Test haelt beides gleich): Eine Konsolenuhr, die weniger als
 // einen Tag davor steht, geht sicher falsch (sys.clock_ok, Regel sys.clock_implausible). Bei jeder neuen Version zusammen mit kMedicVersion hochsetzen.
-constexpr const char* kMedicReleaseDate = "2026-12-01";
-constexpr std::int64_t kMedicReleaseEpoch = 1796083200;
+constexpr const char* kMedicReleaseDate = "2026-12-17";
+constexpr std::int64_t kMedicReleaseEpoch = 1797465600;
 constexpr const char* kReportDir = "/data/ps5medic/reports";
 // Wo man einen Bericht meldet: die Auswahl der Issue-Vorlagen. Die App zeigt die Adresse nur als QR-Code fuer das Handy und ruft sie nie selbst auf.
 constexpr const char* kIssueUrl = "https://github.com/strongt1me/ps5-medic-ui-tool/issues/new/choose";

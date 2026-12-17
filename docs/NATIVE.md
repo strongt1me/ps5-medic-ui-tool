@@ -3,7 +3,7 @@
 
 **Deutsch** · [English](en/NATIVE.md)
 
-**Warum:** Die UI läuft bisher als geliehene Big App `FAKE00000` (der Lader von websrv steckt sie in die Hülle der PSNow-App). In dieser Hülle führt die PS-Taste nicht zum Homescreen (nur ein Ton, siehe `docs/AUDIT.md`). Eine native App mit eigenem Titel verhält sich wie jede andere App.
+**Warum:** Die UI lief vorher als geliehene Big App `FAKE00000` (der Lader von websrv steckt sie in die Hülle der PSNow-App). In dieser Hülle führt die PS-Taste nicht zum Homescreen (nur ein Ton, siehe `docs/AUDIT.md`). Eine native App mit eigenem Titel verhält sich wie jede andere App.
 
 ## Entwurf
 Zwei Teile, weil eine sandboxed App `/mnt` und die Systemordner nicht lesen darf:

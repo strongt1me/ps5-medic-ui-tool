@@ -40,7 +40,7 @@ Der Entwurf ist nur ein Gerüst (Id `community.<hash>`, Bedingung auf `smp.log.l
 
 ## 4. Veröffentlichen
 
-`db_version` in `knowledge/rules.json` hochzählen, `make sign-rules`, die vier Dateien (`rules.json`, `error_codes.json`, je `.sig`) bereitstellen: heute auf einem http-Server (`make serve-rules` oder ein Webspace) oder als Dateien zum Kopieren auf die Konsole. Die Signatur sichert, dass nur Regeln des Maintainers angenommen werden, egal woher sie kommen. Siehe `docs/PHASE5.md`.
+`db_version` in `knowledge/rules.json` hochzählen, `make sign-rules`, die vier Dateien (`rules.json`, `error_codes.json`, je `.sig`) bereitstellen: im Ordner `rules-update/` dieses Projekts auf GitHub (Standard der App), auf einem eigenen Server (`make serve-rules` oder ein Webspace) oder als Dateien zum Kopieren auf die Konsole. Die Signatur sichert, dass nur Regeln des Maintainers angenommen werden, egal woher sie kommen. Siehe `docs/PHASE5.md`.
 
 ## Was nie passiert
 

@@ -37,6 +37,7 @@ public:
     std::size_t name_count() const { return names_.size(); }
 
 private:
+    void collect_paths(const nlohmann::json& node, const std::vector<std::string>& roots);
     std::vector<std::string> titles_, names_;
     std::string title_placeholder(std::size_t i) const;
     std::string name_placeholder(std::size_t i) const;

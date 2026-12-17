@@ -129,6 +129,8 @@ const std::pair<const char*, const char*> kFragments[] = {
      "config.ini already has the values"},
     {"Journal vorhanden, aber nicht lesbar",
      "Journal exists but is not readable"},
+    {"Das Laufwerk fehlt: ",
+     "The drive is missing: "},
     {"Datei wurde nach dem Fix verändert: ",
      "File was changed after the fix: "},
     {"Backup fehlt oder wurde verändert: ",

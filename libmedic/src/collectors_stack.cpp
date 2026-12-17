@@ -289,7 +289,8 @@ void collect_nanodns(const IFileSystem& fs, Facts& f) {
 
 // etaHEN (Source Code/daemon): config.ini mit "Game_rest_kill=1" beendet beim Ruhemodus das offene Spiel; der Daemon schreibt
 // "main etaHEN has crashed" ins etaHEN.log (bzw. legt etaHEN_crash.log an) und loescht beides beim naechsten Start.
-void collect_etahen(const IFileSystem& fs, Facts& f) {
+void collect_etahen(const Platform& p, Facts& f) {
+    const IFileSystem& fs = p.fs();
     std::string cfg;
     if (fs.read_file("/data/etaHEN/config.ini", cfg)) {
         for (const auto& raw : split_lines(cfg)) {
@@ -303,8 +304,13 @@ void collect_etahen(const IFileSystem& fs, Facts& f) {
         }
     }
     std::string log;
-    const bool crashed = fs.exists("/data/etaHEN/etaHEN_crash.log") ||
-                         (read_tail(fs, "/data/etaHEN/etaHEN.log", 1u << 20, log) && log.find("main etaHEN has crashed") != std::string::npos);
+    // Nur der naechste Start von etaHEN raeumt die Spuren weg. Stammen sie von vor dem letzten Hochfahren, sagen sie ueber jetzt nichts (zwei Minuten Spielraum).
+    const auto current = [&](const char* path) {
+        const std::int64_t boot = p.sys().boot_epoch(), mt = fs.mtime(path);
+        return !(boot > 0 && mt > 0 && mt + 120 < boot);
+    };
+    const bool crashed = (fs.exists("/data/etaHEN/etaHEN_crash.log") && current("/data/etaHEN/etaHEN_crash.log")) ||
+                         (current("/data/etaHEN/etaHEN.log") && read_tail(fs, "/data/etaHEN/etaHEN.log", 1u << 20, log) && log.find("main etaHEN has crashed") != std::string::npos);
     if (crashed) f.set("etahen.crashed", true);
 }
 
@@ -392,7 +398,7 @@ void collect_payload_files(const Platform& p, Facts& f) { collect_elfs(p.fs(), f
 // nanodns.log.*, etahen.*
 void collect_helpers(const Platform& p, Facts& f) {
     collect_nanodns(p.fs(), f);
-    collect_etahen(p.fs(), f);
+    collect_etahen(p, f);
     collect_update_files(p.fs(), f);
     collect_placeholder_files(p, f);
 }

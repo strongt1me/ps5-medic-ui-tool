@@ -6,6 +6,8 @@
 
 ## Was im Repository ist
 
+**Gilt nur für die Ausweich-Oberfläche `ps5medicui.elf` (`make launch-ui`).** Die native App (Kachel FAKE42007) enthält den Screenshot-Hook nicht.
+
 Der **Screenshot-Hook** der UI (`ui/include/medic_ui/shot_hook.hpp`, `ui/src/shot_hook.cpp`, aufgerufen in `ps5/ui_main.cpp` alle vier Bilder): Existiert `/data/ps5medic/devloop-shot`, entfernt die UI die Datei (der Entfernen-Aufruf ist die Prüfung, er scheitert sonst) und schreibt das **aktuelle Bild ihres eigenen Canvas** (1920 × 1080, nicht der Bildschirm) als neue PNG-Datei nach `/data/ps5medic/screenshots/medic-<ms>.png`. Ein Werkzeug holt sie ab und löscht sie. Schutz: nur auf Anforderung, nur im eigenen Ordner, höchstens 30 Dateien dort (danach schreibt die UI nichts mehr, weil niemand abholt). Das Bild kann Befunde, Pfade und Titelnamen zeigen und verlässt die Konsole nur, wenn jemand es abholt. Vertrag und Idee stammen aus der `AGENTS.md` von DevLoop; Code von DevLoop ist nicht übernommen.
 
 ## So nutzt man es (Eintrag für `titles.json` von DevLoop)

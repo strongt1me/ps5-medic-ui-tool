@@ -12,12 +12,8 @@ int image_reader_read_cb(void* ctx, std::uint64_t off, void* buf, std::size_t n)
 namespace {
 
 std::uint64_t file_size_of(const IFileSystem& fs, const std::string& path) {
-    const auto slash = path.rfind('/');
-    const std::string dir = slash == std::string::npos || slash == 0 ? "/" : path.substr(0, slash);
-    const std::string name = slash == std::string::npos ? path : path.substr(slash + 1);
-    for (const auto& e : fs.list_dir(dir))
-        if (!e.is_dir && e.name == name) return e.size;
-    return 0;
+    std::uint64_t size = 0;
+    return fs.file_size(path, size) ? size : 0;
 }
 
 }  // namespace

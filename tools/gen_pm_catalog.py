@@ -2,10 +2,10 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Erzeugt den Katalog fuer den Payload Manager (itsPLK, "Custom Repository").
 
-Aufruf (nach `make ps5`):
+Aufruf (nach `make ps5-ui`):
     python3 tools/gen_pm_catalog.py [--base-url URL] [--out ordner]
 
-Kopiert ps5medicui.elf und ps5medic.elf aus build-ps5/ nach <out> und schreibt
+Kopiert ps5medic-launcher.elf (Installer) und ps5medic.elf aus build-ps5/ nach <out> und schreibt
 <out>/ps5-medic.json mit SHA-256 (Payload Manager prueft ihn bei jedem Download).
 Format: siehe CUSTOM_REPOSITORIES.md im Repo itsPLK/ps5-payload-manager.
 Nach jedem neuen Build neu ausfuehren, sonst passt die Pruefsumme nicht mehr.
@@ -42,10 +42,10 @@ def main():
     ver, today = version(), date.today().isoformat()
 
     entries = [
-        ("ps5medic", "PS5 Medic", "ps5medicui.elf",
+        ("ps5medic", "PS5 Medic", "ps5medic-launcher.elf",
          "Full-screen app: checks the live state of the homebrew setup (firmware, HEN, kstuff, ShadowMount+, payloads, files, "
-         "configs), explains errors in plain language and repairs safely with backup and undo. Note: for the DualSense "
-         "controller start it via websrv (big app loader); as a plain payload it can only be used without a controller."),
+         "configs), explains errors in plain language and repairs safely with backup and undo. This payload "
+         "installs the app: it creates the folder FAKE42007 under /data/homebrew, ShadowMount+ then adds the tile; start PS5 Medic from there."),
         ("ps5medic-diagnose", "PS5 Medic Diagnose", "ps5medic.elf",
          "Small diagnostic payload without a user interface: writes the report to /data/ps5medic/last_check.txt and stores a "
          "snapshot in /data/ps5medic/snapshots/."),
@@ -54,7 +54,7 @@ def main():
     for pid, name, fn, desc in entries:
         src = build / fn
         if not src.is_file():
-            sys.exit(f"{src} fehlt -- zuerst `make ps5`")
+            sys.exit(f"{src} fehlt -- zuerst `make ps5-ui`")
         shutil.copyfile(src, out / fn)
         payloads.append({
             "id": pid, "name": name, "filename": fn, "url": base + fn,

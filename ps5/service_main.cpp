@@ -351,8 +351,14 @@ bool serve(int client, medic::Platform& platform, const std::shared_ptr<medic::I
         return true;
     };
     bool link_ok = true;
+    std::uint32_t last_hook = 0;     // letztes Fortschrittsbild waehrend eines Check-ups
+    std::uint32_t active_until = 0;  // bis dahin wird im vollen Takt gezeichnet (Eingabe oder laufender Vorgang), sonst nur alle kIdleFrameMs
+    constexpr std::uint32_t kActiveMs = 500, kIdleFrameMs = 500;
     app.set_redraw_hook([&] {
+        const std::uint32_t now = now_ms();
+        if (now - last_hook < 80) return;  // rund 40 Schritte je Check-up: nicht fuer jeden ein volles Bild zeichnen
         if (link_ok && !emit_frame()) link_ok = false;  // der Hauptlauf bemerkt es nach dem Check-up
+        last_hook = now_ms();
     });
 
     medic::PadSample pad_extra;  // Trigger, Touchpad, Bewegung aus der letzten 'T'-Nachricht (extra = false, solange keine kam: aeltere App)
@@ -361,11 +367,12 @@ bool serve(int client, medic::Platform& platform, const std::shared_ptr<medic::I
 
         // Eingaben der App lesen (nicht blockierend)
         std::uint8_t buf[512];
+        bool more = false;  // die Grenze unten hat das Lesen beendet: im Socket liegt noch mehr
         for (;;) {
             const ssize_t n = recv(client, buf, sizeof buf, MSG_DONTWAIT);
             if (n > 0) {
                 rx.insert(rx.end(), buf, buf + n);
-                if (rx.size() > (64u << 10)) break;  // erst auswerten: ein lokaler Sender, der schneller schreibt als gelesen wird, liesse den Puffer sonst ohne Grenze wachsen
+                if ((more = rx.size() > (64u << 10))) break;  // erst auswerten: ein lokaler Sender, der schneller schreibt als gelesen wird, liesse den Puffer sonst ohne Grenze wachsen
                 continue;
             }
             if (n == 0) {
@@ -378,7 +385,7 @@ bool serve(int client, medic::Platform& platform, const std::shared_ptr<medic::I
             return false;
         }
         const bool stale = discard_pad;  // alles, was bis hierher im Socket lag, stammt aus der Wartezeit der letzten langen Operation
-        discard_pad = false;
+        discard_pad = stale && more;     // nach rund drei Sekunden Wartezeit sind es mehr als 64 KB: der Rest ist genauso alt (ein altes Kreuz installierte sonst ein Update)
         std::size_t used = 0;  // schon verarbeitete Bytes am Anfang von rx: erst nach der Schleife entfernen (vorher je Nachricht, quadratisch bei vielen Pad-Paketen)
         while (rx.size() - used >= 5) {
             const std::uint8_t* msg = rx.data() + used;
@@ -497,7 +504,12 @@ bool serve(int client, medic::Platform& platform, const std::shared_ptr<medic::I
             trace("Sitzung endet: Senden eines Bilds fehlgeschlagen (Check-up)");
             return false;
         }
-        if (had_input || t0 - last_emit >= 16) {
+        // Ohne Eingabe und laufenden Vorgang aendert sich das Bild nicht: dann nur noch zweimal je Sekunde zeichnen. Vorher zeichnete der Dienst ohne Pause
+        // und belegte einen ganzen Prozessorkern, auch waehrend die App nach der PS-Taste im Hintergrund lag.
+        if (had_input || app.animating()) active_until = now_ms() + kActiveMs;
+        const bool active = static_cast<std::int32_t>(active_until - t0) > 0;
+        const bool emit = had_input || t0 - last_emit >= (active ? 16u : kIdleFrameMs);
+        if (emit) {
             last_emit = t0;
             if (!emit_frame()) {
                 trace("Sitzung endet: Senden eines Bilds fehlgeschlagen (errno " + std::to_string(errno) + ")");
@@ -506,7 +518,7 @@ bool serve(int client, medic::Platform& platform, const std::shared_ptr<medic::I
         }
 
         // Warten, bis die App etwas sendet (weckt sofort), hoechstens bis zum naechsten Takt; vorher schlief der Dienst fest 33 ms: bis zu 33 ms Verzoegerung pro Tastendruck
-        const std::uint32_t since = now_ms() - last_emit;
+        const std::uint32_t since = now_ms() - (emit || active ? last_emit : t0);
         if (since < 16) {
             pollfd in{client, POLLIN, 0};
             poll(&in, 1, static_cast<int>(16 - since));
