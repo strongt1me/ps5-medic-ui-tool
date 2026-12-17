@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Entwicklungswerkzeug (kein Teil des Produkts): startet einen Titel wie ein Druck auf seine Kachel, damit der Weg Kachel ->
-// Starter -> Launcher -> UI ohne Fernseher und Controller pruefbar ist. Titel-ID in /data/ps5medic/launch_title.txt
+// Entwicklungswerkzeug (kein Teil des Produkts): startet einen Titel wie ein Druck auf seine Kachel, damit der Start der
+// Kachel ohne Fernseher und Controller pruefbar ist. Titel-ID in /data/ps5medic/launch_title.txt
 // (Standard FAKE42007); Ergebnis in /data/ps5medic/launch_title.log. Senden: nc <ip> 9021 < build-ps5/ps5medic-launch-title.elf
 #include <unistd.h>
 

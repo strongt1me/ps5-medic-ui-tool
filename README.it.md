@@ -183,7 +183,6 @@ Una nuova regola richiede: una voce in `knowledge/rules.json` con fonte, una fix
 | `docs/en/TESTER.md` | Partecipare come tester |
 | `docs/en/COMMUNITY.md` | Inviare rapporti; come diventano nuove regole e aggiornamenti delle regole |
 | `docs/en/NATIVE.md` | L'interfaccia come app nativa: riquadro, servizio, protocollo, stato |
-| `docs/en/TITLE.md` | Metodo precedente (starter, launcher, websrv), mantenuto solo come soluzione di riserva |
 | `knowledge/` | Regole (`rules.json`), codici di errore (`error_codes.json`), traduzioni (`l10n/`) e schemi JSON |
 
 ## Licenza e ringraziamenti

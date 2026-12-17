@@ -183,7 +183,6 @@ Une nouvelle règle requiert : une entrée dans `knowledge/rules.json` avec une 
 | `docs/en/TESTER.md` | Participer en tant que testeur |
 | `docs/en/COMMUNITY.md` | Envoyer des rapports ; comment ils deviennent de nouvelles règles et des mises à jour des règles |
 | `docs/en/NATIVE.md` | L'interface comme application native : tuile, service, protocole, état |
-| `docs/en/TITLE.md` | Ancienne méthode (Starter, Launcher, websrv), conservée uniquement comme solution de secours |
 | `knowledge/` | Règles (`rules.json`), codes d'erreur (`error_codes.json`), traductions (`l10n/`) et schémas JSON |
 
 ## Licence et remerciements

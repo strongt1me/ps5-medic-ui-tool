@@ -6,18 +6,15 @@
 #   make ps5-ui   Vollbild-UI-Payload bauen (braucht zusaetzlich ps5-payload-sdl2, siehe docs/PHASE3.md)
 #   make ps5-launcher  Installer-ELF bauen (ps5medic-launcher.elf: legt die native Kachel FAKE42007 und den Dienst PS5MEDIC an), siehe docs/NATIVE.md
 #   make send-launcher  Installer an Port 9021 der Konsole senden (PS5_HOST=<ip> noetig; schreibt beide Ordner nach /data/homebrew, kein FTP noetig)
-#   make ps5-start     Alter Weg (Ausweichweg, docs/TITLE.md): Starter-ELF ps5medic-start.elf fuer title/starter.c
 #   make deploy    ps5medic.elf + Regeln per FTP (Port 2121) auf die Konsole legen   (PS5_HOST=<ip> noetig)
 #   make deploy-ui ps5medicui.elf + Regeln + Fehlercodes + Launcher-Eintrag per FTP auf die Konsole legen (PS5_HOST=<ip> noetig)
-#   make launch-ui (Alternative ohne Launcher) deploy-ui und danach per websrv (/hbldr, Port 8080) im App-Kontext starten
+#   make launch-ui Ausweichweg ohne Kachel: deploy-ui und danach per websrv (/hbldr, Port 8080) im App-Kontext starten
 #   make dist      Release-Ordner und Zip unter dist/ bauen (nur lokal, es wird nichts veroeffentlicht)
 #   make sign-rules   knowledge/rules.json und error_codes.json nach dist/rules/ kopieren und mit dem Signierschluessel signieren (SIGN_KEY=...)
 #   make check-sources  knowledge/error_codes.json gegen die Sony-Seiten und weiteren Quellen pruefen (Netz noetig; --update: python3 tools/check_error_sources.py --update)
 #   make publish-rules  wie sign-rules, aber nach rules-update/ (Standardquelle des Regel-Downloads auf GitHub; danach committen und pushen)
 #   make serve-rules  dist/rules/ per HTTP im LAN anbieten (RULES_PORT, RULES_BIND); die Konsole holt sie unter Regel-Update
 #   make set-update-url  update_url in /data/ps5medic/config.ini der Konsole setzen (PS5_HOST=<ip> UPDATE_URL=http://...)
-#   make title     Starter-Titel (nativer Titel mit eboot.bin) fuer die Kachel unter "Medien" bauen: build-title/FAKE42007 (docs/TITLE.md)
-#   make deploy-title Alter Weg, braucht ALLOW_OLD_STARTER=1 (gleiche Kennung wie die native App!): Ordner-App FAKE42007 per FTP nach /data/homebrew/FAKE42007/ legen; ShadowMount+ legt die Kachel an (PS5_HOST=<ip> noetig)
 #
 # SDK: PS5_PAYLOAD_SDK zeigt auf den Ordner mit bin/, target/, toolchain/ (Standard: ~/ps5-sdk-050/PS5_PAYLOAD_SDK, ps5-payload-sdk 0.50).
 # SDL2 fuer ps5-ui liegt im selben SDK-Sysroot unter target/user/homebrew/ (dort von `make deps` o.ae. installiert,
@@ -58,23 +55,17 @@ PS5_UI_ELF := $(PS5_BUILD)/ps5medicui.elf
 # Dienst fuer die native UI-App (docs/NATIVE.md): zeichnet die UI, liest die Konsole, die App zeigt nur an (Port 9060)
 PS5_SERVICE_ELF := $(PS5_BUILD)/ps5medicservice.elf
 PS5_SERVICE_OBJS := $(patsubst %.cpp,$(PS5_BUILD)/%.o,$(PS5_CORE_SRCS) $(PS5_UI_SRCS) ps5/ps5_http.cpp ps5/service_main.cpp) $(patsubst %.c,$(PS5_BUILD)/%.o,$(PS5_C_SRCS))
-# Launcher ohne websrv und ohne Homebrew-Lader (docs/TITLE.md). Der Lader (hbldr/elfldr/pt) stammt aus websrv, siehe third_party/websrv-hbldr/.
-#   ps5medic-start.elf     startet nur die UI; steckt im Starter der Kachel (title/starter.c)
+# Installer zum Senden an den ELF-Lader (docs/NATIVE.md):
 #   ps5medic-launcher.elf  der Installer zum Senden (ps5/installer_main.cpp): schreibt die native App FAKE42007 (build-native/FAKE42007) und den Dienst
 #                          PS5MEDIC (ps5medicservice.elf, rules.json, error_codes.json, Icon) nach /data/homebrew; braucht weder Lader noch Rechte
-PS5_START_ELF := $(PS5_BUILD)/ps5medic-start.elf
 PS5_LAUNCHER_ELF := $(PS5_BUILD)/ps5medic-launcher.elf
-PS5_LAUNCHER_C_SRCS := third_party/websrv-hbldr/hbldr.c third_party/websrv-hbldr/elfldr.c third_party/websrv-hbldr/pt.c
-PS5_LAUNCHER_C_OBJS := $(patsubst %.c,$(PS5_BUILD)/%.o,$(PS5_LAUNCHER_C_SRCS))
-PS5_START_OBJS := $(PS5_BUILD)/ps5/launcher_main.o $(PS5_LAUNCHER_C_OBJS)
 PS5_LAUNCHER_OBJS := $(PS5_BUILD)/ps5/installer_main.o
-TILE_DIR := build-title/FAKE42007
 # TLS fuer den Regel-Download (https://) kommt von BearSSL (third_party/bearssl) ueber normale Sockets; keine Systembibliothek noetig
 PS5_HTTP_LIBS :=
 PS5_UI_LIBS := -lSDL2 -lSceSystemService -lSceUserService -lScePad -lSceAudioOut -lsamplerate -lSceVideoOut \
                -lSceKeyboard -lSceImeDialog
 
-.PHONY: native-ui deploy-native ps5-service host test clean ps5-image-probe ps5-update-probe ps5-launch-title ps5 ps5-probe ps5-selftest ps5-ui ps5-start ps5-launcher send-launcher deploy deploy-ui launch-ui preview dist title deploy-title sign-rules publish-rules serve-rules set-update-url check-sources
+.PHONY: native-ui deploy-native ps5-service host test clean ps5-image-probe ps5-update-probe ps5-launch-title ps5 ps5-probe ps5-selftest ps5-ui ps5-launcher send-launcher deploy deploy-ui launch-ui preview dist sign-rules publish-rules serve-rules set-update-url check-sources
 
 # UI-Vorschau am PC: make preview SNAP=<snapshot-ordner> [OUT=build/preview] [PREVIEW_ARGS="--lang en --scale 2"]
 SNAP ?=
@@ -96,11 +87,10 @@ test: host
 	for l in fr it es; do python3 tools/l10n_check.py $$l all || exit 1; done
 
 clean:
-	rm -rf $(BUILD) $(PS5_BUILD) dist build-title
+	rm -rf $(BUILD) $(PS5_BUILD) dist
 
 ps5: $(PS5_ELF)
 ps5-ui: $(PS5_UI_ELF)
-ps5-start: $(PS5_START_ELF)
 ps5-launcher: $(PS5_LAUNCHER_ELF)
 ps5-probe: $(PS5_PROBE_ELF)
 ps5-selftest: $(PS5_SELFTEST_ELF)
@@ -157,7 +147,6 @@ ps5-service: $(PS5_SERVICE_ELF)
 $(PS5_BUILD)/ui/src/splash.o: private PS5_CXXFLAGS += '-DMEDIC_SPLASH_PATH="$(CURDIR)/ui/assets/splash.jpg"' '-DMEDIC_BACKGROUND_PATH="$(CURDIR)/ui/assets/background.jpg"'
 $(PS5_BUILD)/ui/src/splash.o: ui/assets/splash.jpg ui/assets/background.jpg
 
-$(PS5_BUILD)/ps5/launcher_main.o: private PS5_CXXFLAGS += -Ithird_party/websrv-hbldr
 # Installer: die Dateien stecken per .incbin im Objekt. native-ui (phony) baut die App neu, bevor sie eingebunden wird.
 INSTALL_ROOT ?= /data/homebrew
 $(PS5_BUILD)/ps5/installer_main.o: private PS5_CXXFLAGS += '-DMEDIC_INSTALL_ROOT="$(INSTALL_ROOT)"' '-DMEDIC_TILE_DIR="$(CURDIR)/build-native/FAKE42007"' '-DMEDIC_SERVICE_ELF="$(CURDIR)/$(PS5_SERVICE_ELF)"'     '-DMEDIC_RULES_JSON="$(CURDIR)/knowledge/rules.json"' '-DMEDIC_ERROR_CODES_JSON="$(CURDIR)/knowledge/error_codes.json"' '-DMEDIC_FOLDER_ICON="$(CURDIR)/ps5/homebrew/sce_sys/icon0.png"'
@@ -165,13 +154,6 @@ $(PS5_BUILD)/ps5/installer_main.o: private PS5_CXXFLAGS += '-DMEDIC_INSTALL_ROOT
 $(PS5_BUILD)/ps5/installer_main.o: ps5/installer_main.cpp native-ui $(PS5_SERVICE_ELF) knowledge/rules.json knowledge/error_codes.json ps5/homebrew/sce_sys/icon0.png
 	@mkdir -p $(dir $@)
 	$(PS5_CXX) $(PS5_CXXFLAGS) -MMD -MP -c $< -o $@
-
-$(PS5_START_ELF): $(PS5_START_OBJS)
-	$(PS5_CXX) $^ -lkernel_sys -lSceSystemService -lSceUserService -o $@
-
-# Der Starter der Kachel (nativer Titel, eboot.bin) traegt ps5medic-start.elf; build-title/FAKE42007 enthaelt die fertige Ordner-App.
-$(TILE_DIR)/eboot.bin: $(PS5_START_ELF) title/starter.c title/build_title.sh title/title.ld title/symbols.map ps5/homebrew/sce_sys/icon0.png
-	bash title/build_title.sh $(PS5_START_ELF)
 
 # Entwicklungswerkzeug: Image-Leser an allen Images der Konsole pruefen (ps5/image_probe.cpp), Ergebnis /data/ps5medic/image_probe.log
 PS5_IMAGEPROBE_ELF := $(PS5_BUILD)/ps5medic-image-probe.elf
@@ -185,7 +167,7 @@ ps5-update-probe: $(PS5_UPDATEPROBE_ELF)
 $(PS5_UPDATEPROBE_ELF): $(PS5_BUILD)/ps5/update_probe.o $(PS5_BUILD)/ps5/ps5_platform.o $(PS5_BUILD)/ps5/ps5_http.o $(patsubst %.cpp,$(PS5_BUILD)/%.o,$(PS5_CORE_SRCS)) $(patsubst %.c,$(PS5_BUILD)/%.o,$(PS5_C_SRCS))
 	$(PS5_CXX) $^ -lkernel_sys $(PS5_HTTP_LIBS) -o $@
 
-# Entwicklungswerkzeug: startet einen Titel wie ein Druck auf die Kachel (ps5/launch_title.cpp), siehe docs/TITLE.md
+# Entwicklungswerkzeug: startet einen Titel wie ein Druck auf die Kachel (ps5/launch_title.cpp), siehe docs/NATIVE.md
 PS5_LAUNCHTITLE_ELF := $(PS5_BUILD)/ps5medic-launch-title.elf
 ps5-launch-title: $(PS5_LAUNCHTITLE_ELF)
 $(PS5_LAUNCHTITLE_ELF): $(PS5_BUILD)/ps5/launch_title.o
@@ -194,7 +176,7 @@ $(PS5_LAUNCHTITLE_ELF): $(PS5_BUILD)/ps5/launch_title.o
 $(PS5_LAUNCHER_ELF): $(PS5_LAUNCHER_OBJS)
 	$(PS5_CXX) $^ -lkernel_sys -lSceSystemService -lSceUserService -o $@
 
--include $(PS5_OBJS:.o=.d) $(PS5_UI_OBJS:.o=.d) $(PS5_SERVICE_OBJS:.o=.d) $(PS5_START_OBJS:.o=.d) $(PS5_BUILD)/ps5/installer_main.d
+-include $(PS5_OBJS:.o=.d) $(PS5_UI_OBJS:.o=.d) $(PS5_SERVICE_OBJS:.o=.d) $(PS5_BUILD)/ps5/installer_main.d
 
 # Installer an elfldr (Port 9021) senden. Er schreibt FAKE42007 (native App) und PS5MEDIC (Dienst) nach /data/homebrew; die Kachel "PS5 Medic" erscheint,
 # sobald ShadowMount+ den Ordner sieht. Die native App muss dabei geschlossen sein. Protokoll: /data/ps5medic/installer.log
@@ -216,7 +198,7 @@ deploy-ui: $(PS5_UI_ELF)
 	curl --fail --ftp-create-dirs -T ps5/homebrew/sce_sys/icon0.png ftp://$(PS5_HOST):$(PS5_FTP_PORT)/data/homebrew/PS5MEDIC/sce_sys/icon0.png
 	curl --fail --ftp-create-dirs -T knowledge/rules.json ftp://$(PS5_HOST):$(PS5_FTP_PORT)/data/ps5medic/knowledge/rules.json
 	curl --fail --ftp-create-dirs -T knowledge/error_codes.json ftp://$(PS5_HOST):$(PS5_FTP_PORT)/data/ps5medic/knowledge/error_codes.json
-	@echo "Hochgeladen (alter Weg, docs/TITLE.md). Starten: make launch-ui (websrv)."
+	@echo "Hochgeladen (Ausweichweg). Starten: make launch-ui (websrv)."
 
 # Startet die UI ueber websrvs Big-App-Lader (/hbldr): nur so hat der Prozess App-Kontext, und nur dann oeffnet sich das Pad.
 # curl endet mit 28 (Zeitlimit), weil die Ausgabe der laufenden App gestreamt wird -- das ist der Normalfall.
@@ -249,18 +231,6 @@ dist: ps5 ps5-service native-ui ps5-launcher
 	cp $(PS5_LAUNCHER_ELF) dist/ps5medic-launcher.elf
 	cd dist && sha256sum ps5medic-launcher.elf > ps5medic-launcher.elf.sha256
 	@echo "Fertig: dist/$(DIST_ZIP) (Ordner PS5MEDIC und FAKE42007 nach /data/homebrew/ kopieren oder die separate Datei dist/ps5medic-launcher.elf an Port 9021 senden; die Kachel startet die native App, die den Dienst beim ersten Start selbst an den ELF-Lader sendet). Lizenz GPL-3.0-or-later; bei Weitergabe den Quelltext anbieten."
-
-# Kachel unter "Medien": ein winziger Starter-Titel (title/), der den Launcher an den ELF-Lader sendet. Siehe docs/TITLE.md.
-title: $(TILE_DIR)/eboot.bin
-
-TITLE_ID := FAKE42007
-deploy-title: title
-	@test "$(ALLOW_OLD_STARTER)" = "1" || { echo "Der alte Starter traegt dieselbe Kennung FAKE42007 wie die native App und wuerde ihre Kachel ueberschreiben (docs/TITLE.md). Nur mit ALLOW_OLD_STARTER=1 (und nur, wenn die native App nicht installiert ist)."; exit 1; }
-	@test -n "$(PS5_HOST)" || { echo "PS5_HOST=<ip der Konsole> setzen (FTP-Server auf Port $(PS5_FTP_PORT) muss laufen)"; exit 1; }
-	for f in eboot.bin sce_module/libc.prx sce_sys/icon0.png sce_sys/param.json; do \
-	    curl --fail --ftp-create-dirs -T build-title/$(TITLE_ID)/$$f ftp://$(PS5_HOST):$(PS5_FTP_PORT)/data/homebrew/$(TITLE_ID)/$$f || exit 1; \
-	done
-	@echo "Hochgeladen. ShadowMount+ legt die Kachel \"PS5 Medic\" unter Medien innerhalb von Sekunden an. Voraussetzung beim Start: der ELF-Lader (Port 9021) laeuft und der Ordner PS5MEDIC (make deploy-ui) liegt in /data/homebrew/."
 
 # Die Oberflaeche als native App (eigener Titel, siehe docs/NATIVE.md): `make native-ui` baut build-native/<NATIVE_ID>, `make deploy-native` legt sie
 # per FTP nach /data/homebrew/<NATIVE_ID> (ShadowMount+ legt die Kachel an). Standard ist die Kachel FAKE42007 "PS5 Medic" (ersetzt seit 12. Nov. 2026

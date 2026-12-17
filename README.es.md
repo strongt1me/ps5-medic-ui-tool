@@ -183,7 +183,6 @@ Una regla nueva necesita: una entrada en `knowledge/rules.json` con fuente, un f
 | `docs/en/TESTER.md` | Colaborar como probador |
 | `docs/en/COMMUNITY.md` | Enviar informes; cómo se convierten en reglas nuevas y actualizaciones de reglas |
 | `docs/en/NATIVE.md` | La interfaz como aplicación nativa: mosaico, servicio, protocolo, estado |
-| `docs/en/TITLE.md` | Vía anterior (Starter, launcher, websrv), solo como solución de reserva |
 | `knowledge/` | Reglas (`rules.json`), códigos de error (`error_codes.json`), traducciones (`l10n/`) y esquemas JSON |
 
 ## Licencia y agradecimientos

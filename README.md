@@ -185,7 +185,6 @@ The documents are available in English (`docs/en/`) and German (`docs/`); each h
 | `docs/en/TESTER.md` | Taking part as a tester |
 | `docs/en/COMMUNITY.md` | Sending reports, and how they become new rules and rule updates |
 | `docs/en/NATIVE.md` | The interface as a native app: tile, service, protocol, status |
-| `docs/en/TITLE.md` | Older way (starter, launcher, websrv), only kept as a fallback |
 | `knowledge/` | Rules (`rules.json`), error codes (`error_codes.json`), translations (`l10n/`) and JSON schemas |
 
 ## License and acknowledgements
