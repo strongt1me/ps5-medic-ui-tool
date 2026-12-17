@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "db_version": "2026.11.73",
+  "db_version": "2026.11.74",
   "metrics": [
     {
       "id": "cpu_temp",
@@ -3055,8 +3055,8 @@
         ]
       },
       "text": {
-        "de": "Kraken Mount konnte einen neuen Titel nicht anmelden: Die Konsole hat /system_ex schreibgeschützt eingehängt (os error 30), die Meldung steht nur in /data/krakenmount/kraken.log. Der Titel bekommt keine Kachel, früher angemeldete Titel laufen weiter. Vermutlich hilft es, vor Kraken Mount etaHEN oder ShadowMount+ zu starten, die /system_ex beim Start neu einhängen; das ist nicht an dieser Konsole geprüft. Medic ändert hier nichts. Seit Kraken Mount 0.2.0 hängt es /system_ex selbst beschreibbar ein; steht die Meldung im Log, stammt sie von einer älteren Fassung.",
-        "en": "Kraken Mount could not register a new title: the console has mounted /system_ex read-only (os error 30); the message is only in /data/krakenmount/kraken.log. The title gets no tile, titles registered earlier keep running. Starting etaHEN or ShadowMount+ before Kraken Mount probably helps, since they remount /system_ex at start; this was not checked on this console. Medic changes nothing here. Since Kraken Mount 0.2.0 it mounts /system_ex writable itself; if the message is in the log, it comes from an older version."
+        "de": "Kraken Mount konnte einen neuen Titel nicht anmelden: Die Konsole hat /system_ex schreibgeschützt eingehängt (os error 30), die Meldung steht nur in /data/krakenmount/kraken.log. Der Titel bekommt keine Kachel, früher angemeldete Titel laufen weiter. Seit Version 0.2.0 hängt Kraken Mount /system_ex selbst beschreibbar ein; die Meldung stammt also von einer älteren Fassung. Lade Kraken Mount in einer neueren Fassung. Medic ändert hier nichts.",
+        "en": "Kraken Mount could not register a new title: the console has mounted /system_ex read-only (os error 30); the message is only in /data/krakenmount/kraken.log. The title gets no tile, titles registered earlier keep running. Since version 0.2.0 Kraken Mount mounts /system_ex writable itself, so the message comes from an older version. Load a newer version of Kraken Mount. Medic changes nothing here."
       },
       "evidence": "kraken.sysex_readonly[].line",
       "fix": null,
@@ -3066,8 +3066,8 @@
         "level": "low",
         "basis": "community",
         "reason": {
-          "de": "Die Meldung ist aus dem Log gelesen. Dass der Neueinhang durch etaHEN oder ShadowMount+ hilft, steht nur als ungetestete Vermutung im Kraken-Mount-Projekt (PR 22).",
-          "en": "The message is read from the log. That a remount by etaHEN or ShadowMount+ helps is only an untested assumption in the Kraken Mount project (PR 22)."
+          "de": "Die Meldung ist aus dem Log gelesen. Dass neuere Fassungen /system_ex selbst einhängen, steht im Kraken-Mount-Projekt; an einer Konsole nachgestellt ist es nicht.",
+          "en": "The message is read from the log. That newer versions mount /system_ex themselves is stated in the Kraken Mount project; it was not reproduced on a console."
         }
       }
     },
