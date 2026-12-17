@@ -36,7 +36,7 @@ Testhebel im Launcher (nur Diagnose): `/data/ps5medic/no_budget_syscall` (leer) 
 2. Tracer-Prozess wird mitten im ptrace-Tausch beendet (neue Launcher-Instanz) – Phase in einer Sperrdatei führen.
 3. kevent/`NOTE_TRACK` kann ein fremdes Kind von SceSysCore erfassen – Titel vor `pt_attach` prüfen.
 4. Wiederholversuche (3 × 20 s) können doppelte Starts auslösen.
-5. hbldr hängt `/system_ex` beschreibbar ein und legt `FAKE00000` an, wenn es fehlt – das widerspricht „keine Schreibzugriffe auf /system_ex“ in CLAUDE.md (Ausnahme dokumentieren oder Weg entfernen; Entscheidung von Marc).
+5. *(erledigt)* Der eigene hbldr-Lader hängte `/system_ex` beschreibbar ein und legte `FAKE00000` an, wenn es fehlte; das widersprach „keine Schreibzugriffe auf /system_ex“ in CLAUDE.md. Er ist seit dem 17. Dez. 2026 entfernt (Entscheidung von Marc), damit auch die Testhebel `no_budget_syscall` und `raise_skip`.
 6. Kein Sperrmechanismus (`flock`) zwischen Launcher, UI und Payload.
 
 ## Zweite Runde (12. Nov. 2026): Lesefehler und Schreibwege, Host-Tests grün (4668 Prüfungen)

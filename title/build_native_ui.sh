@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Baut die Oberflaeche als native PS5-App (Ordner-App fuer /data/homebrew), in WSL oder Linux, mit dem ps5-payload-sdk 0.50.
-# Gleiche Kette wie title/build_title.sh, aber mit der ganzen UI (ps5/native_ui_main.cpp, ui/src/*) statt des Starters. Die kleine C++-Laufzeit
+# Kette: clang-18, prospero-lld des SDK, ps5-native-tool (Anzeige: ps5/native_ui_main.cpp, ui/src/*). Die kleine C++-Laufzeit
 # (app_crt.cpp, app_cpp_runtime.cpp), das Linkerskript und die Symbolliste stammen aus ps5-native-app-boilerplate (kein libc++-Laufzeitpaket,
 # keine Ausnahmen, kein RTTI).
 # Aufruf: bash title/build_native_ui.sh [TITEL-ID]     (Standard FAKE42007 = die Kachel "PS5 Medic"; andere IDs fuer Testkacheln)

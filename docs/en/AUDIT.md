@@ -36,7 +36,7 @@ Test switches in the launcher (diagnostics only): `/data/ps5medic/no_budget_sysc
 2. Tracer process is ended in the middle of the ptrace exchange (new launcher instance) – keep the phase in a lock file.
 3. kevent/`NOTE_TRACK` can pick up a foreign child of SceSysCore – check the title before `pt_attach`.
 4. Retries (3 × 20 s) can trigger double starts.
-5. hbldr mounts `/system_ex` writable and creates `FAKE00000` if it is missing – this contradicts "no write access to /system_ex" in CLAUDE.md (document the exception or remove the path; Marc's decision).
+5. *(done)* Our own hbldr loader mounted `/system_ex` writable and created `FAKE00000` if it was missing; this contradicted "no write access to /system_ex" in CLAUDE.md. It was removed on 17 Dec 2026 (Marc's decision), and with it the test switches `no_budget_syscall` and `raise_skip`.
 6. No locking mechanism (`flock`) between launcher, UI and payload.
 
 ## Second round (12 Nov 2026): read errors and write paths, host tests green (4668 checks)

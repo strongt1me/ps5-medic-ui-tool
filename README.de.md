@@ -185,7 +185,6 @@ Die Dokumente gibt es auf Deutsch (`docs/`) und Englisch (`docs/en/`); oben steh
 | `docs/TESTER.md` | Mitmachen als Tester |
 | `docs/COMMUNITY.md` | Berichte einsenden, wie daraus neue Regeln und Regel-Updates werden |
 | `docs/NATIVE.md` | Die Oberfläche als native App: Kachel, Dienst, Protokoll, Stand |
-| `docs/TITLE.md` | Älterer Weg (Starter, Launcher, websrv), nur noch als Ausweichweg |
 | `knowledge/` | Regeln (`rules.json`), Fehlercodes (`error_codes.json`), Übersetzungen (`l10n/`) und JSON-Schemas |
 
 ## Lizenz und Danksagung
