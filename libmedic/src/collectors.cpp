@@ -2048,7 +2048,7 @@ bool persist_klog(Platform& p, const Facts& facts) {
 // der Tabelle tbl_contentinfo (nie Namen, Spielzeiten, Konten oder Kaeufe) auf einer Kopie im Speicher und vergleicht mit den Ordnern /user/app und
 // /system_ex/app. Nicht gelesen wird bei offenem Journal, Dateien ueber 32 MiB, wenn sich Datei oder WAL beim zweimaligen Lesen unterscheiden oder die
 // Tabelle fehlt (dann bleibt appdb.registered ungesetzt: nicht geprueft).
-// appdb.registered, appdb.entries[].{titleid,path}, appdb.orphans[].{titleid,path,dir}, appdb.unregistered[].{titleid,path}
+// appdb.registered, appdb.entries[].{titleid,path}, appdb.orphans[].{titleid,path,dir}, appdb.unregistered[].{titleid,path}, appdb.mismatch (eine der beiden Listen hat Eintraege)
 void collect_app_registry(const Platform& p, Facts& f) {
     const IFileSystem& fs = p.fs();
     const std::string path = "/system_data/priv/mms/app.db";
@@ -2086,6 +2086,7 @@ void collect_app_registry(const Platform& p, Facts& f) {
         if (e.is_dir && std::regex_match(e.name, game_id) && !known.count(e.name) && !rows.truncated && unregistered.size() < 100) unregistered.push_back({{"titleid", e.name}, {"path", "/user/app/" + e.name}});
     f.set("appdb.registered", static_cast<long>(rows.rows.size()));
     f.set("appdb.truncated", rows.truncated);
+    f.set("appdb.mismatch", !orphans.empty() || !unregistered.empty());  // ein Wert statt zweier Listen: eine Regel mit einer leeren []-Liste feuert nie
     f.set("appdb.entries", std::move(entries));
     f.set("appdb.orphans", std::move(orphans));
     f.set("appdb.unregistered", std::move(unregistered));

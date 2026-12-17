@@ -1135,11 +1135,13 @@ void hint_tests() {
     // weitere .bin-Programme im Spielordner (Dump Forge signierte sie erst ab 0.6.3): eine reine ELF wird gemeldet, eine signierte nicht
     spit(sb.real(g + "/helper.bin"), elf10);
     spit(sb.real(g + "/signed.bin"), self_sig);
+    spit(sb.real(g + "/sce_module/b.prx"), self_sig);
+    spit(sb.real(g + "/sce_module/b.prx.esbak"), elf10);  // Sicherungskopie neben der signierten Datei: wird nie geladen, also nicht gemeldet
     Facts d = mk(true);
     collect_game_hints(*p, d);
     const json* ue = d.get("games.unsigned_elf");
     CHECK(ue && ue->size() == 1 && (*ue)[0]["files"].size() == 2 && (*ue)[0]["files"][0] == "helper.bin" && (*ue)[0]["files"][1] == "sce_module/a.prx",
-          "Hinweise: reine ELF als weitere .bin im Spielordner gemeldet, signierte .bin nicht");
+          "Hinweise: reine ELF als weitere .bin im Spielordner gemeldet, signierte .bin und Sicherungskopie (.esbak) nicht");
 }
 
 void game_issue_tests() {
