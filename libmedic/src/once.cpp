@@ -74,7 +74,7 @@ SeenMap load_seen(const IFileSystem& fs) {
 
 bool save_seen(Platform& p, const SeenMap& seen) {
     IFileSystemRW* rw = p.fs_rw();
-    if (!rw) return false;
+    if (!rw || !keep_unreadable_json(p.fs(), *rw, kSeenPath)) return false;
     json rules = json::object();
     for (const auto& [id, items] : seen)
         if (!items.empty()) rules[id] = items;

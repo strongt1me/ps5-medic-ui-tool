@@ -459,7 +459,8 @@ void collect_game_runtime(const Platform& p, Facts& f) {
     std::set<std::string> save_error_titles, error_titles;  // error_titles: irgendein Fehlercode fuer den Titel (Beleg fuer game.runtime_old_version)
     if (const json* ep = f.get("errors.pairs"); ep && ep->is_array())
         for (const auto& e : *ep)
-            if (e.is_object() && e.contains("code") && e["code"].is_string() && e.contains("titleid") && e["titleid"].is_string()) {
+            // count 0: nur Meldungen direkt nach einem Neustart von selbst (collect_system_logs), kein Fehler des Titels
+            if (e.is_object() && e.contains("code") && e["code"].is_string() && e.contains("titleid") && e["titleid"].is_string() && e.value("count", 1) > 0) {
                 error_titles.insert(e["titleid"].get<std::string>());
                 if (e["code"] == "CE-108255-1" || e["code"] == "CE-107112-2") save_error_titles.insert(e["titleid"].get<std::string>());
             }
@@ -717,7 +718,7 @@ void collect_game_hints(const Platform& p, Facts& f) {
     std::set<std::string> error_titles, ng_titles, image_paths;
     if (const json* ep = f.get("errors.pairs"); ep && ep->is_array())
         for (const auto& e : *ep)
-            if (e.is_object() && e.contains("titleid") && e["titleid"].is_string()) error_titles.insert(e["titleid"].get<std::string>());
+            if (e.is_object() && e.contains("titleid") && e["titleid"].is_string() && e.value("count", 1) > 0) error_titles.insert(e["titleid"].get<std::string>());
     if (const json* rt = f.get("games.runtime"); rt && rt->is_array())
         for (const auto& r : *rt)
             if (r.is_object() && r.value("lib_kind", std::string()) == "ng" && r.contains("titleid") && r["titleid"].is_string() && !r.value("old_version", false))

@@ -1126,6 +1126,17 @@ void hint_tests() {
     Facts b = mk(false);
     collect_game_hints(*p, b);
     CHECK(n(b, "games.unsigned_elf") == 0 && n(b, "games.flex_small") == 0 && n(b, "games.playgo_missing") == 0 && n(b, "games.trophy_missing") == 1, "Hinweise: ohne Fehlercode nur die Trophaeen-Dateien (S24 braucht keinen)");
+    {  // Meldungen nur direkt nach einem Neustart von selbst (count 0, collect_system_logs) zaehlen nicht als Fehlercode des Titels
+        Facts z = mk(false);
+        z.set("errors.pairs", json::array({json{{"titleid", "PPSA00001"}, {"code", "CE-108262-9"}, {"count", 0}, {"after_restart", 2}}}));
+        collect_game_hints(*p, z);
+        CHECK(n(z, "games.unsigned_elf") == 0 && n(z, "games.flex_small") == 0 && n(z, "games.playgo_missing") == 0, "Hinweise: Fehlercode nur nach Neustart von selbst schaltet S07/S08/S14 nicht frei");
+        const auto infos = collect_game_infos(z, {});
+        bool listed = false;
+        for (const auto& gi : infos)
+            if (!gi.errors.empty()) listed = true;
+        CHECK(!listed, "Spieleliste: Fehlercode nur nach Neustart von selbst erscheint nicht als 0x");
+    }
     spit(sb.real(g + "/sce_module/a.prx"), elf10 + "x");
     spit(sb.real("/data/shadowmount/emus/libScePlayGo.sprx"), "x");
     spit(sb.real(g + "/sce_sys/param.json"), "{\"titleId\":\"PPSA00001\",\"kernel\":{\"flexibleMemorySize\":429916160}}");

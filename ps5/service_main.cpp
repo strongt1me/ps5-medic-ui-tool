@@ -36,6 +36,7 @@
 #include <vector>
 
 #include <ps5/klog.h>
+#include <sys/stat.h>
 
 extern "C" int sceSystemServiceParamGetInt(int param_id, int* value);
 extern "C" int sceKernelLoadStartModule(const char* name, std::size_t args, const void* argp, unsigned flags, const void* opt, int* res);
@@ -234,7 +235,7 @@ int listen_local() {
         sa.sin_family = AF_INET;
         sa.sin_port = htons(proto::kPort);
         sa.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
-        if (bind(s, reinterpret_cast<sockaddr*>(&sa), sizeof sa) == 0 && listen(s, 1) == 0) return s;
+        if (bind(s, reinterpret_cast<sockaddr*>(&sa), sizeof sa) == 0 && listen(s, 4) == 0) return s;  // 4: verlassene Verbindungen frueherer App-Starts fuellen die Warteschlange nicht gleich
         const int err = errno;
         close(s);
         if (err != EADDRINUSE || attempt == 3) {
@@ -544,7 +545,12 @@ int main() {
         }
         return 1;
     }
-    std::rename(kLogPath, "/data/ps5medic/service.log.1");  // das Protokoll des vorigen Laufs bleibt eine Runde erhalten
+    // die Protokolle der beiden vorigen Laeufe bleiben erhalten (bei wiederholten Abbruechen stand die Ursache sonst schon nach zwei Runden nicht mehr da)
+    std::rename("/data/ps5medic/service.log.1", "/data/ps5medic/service.log.2");
+    std::rename(kLogPath, "/data/ps5medic/service.log.1");
+    // Das Protokoll der nativen App waechst sonst ohne Grenze (sie oeffnet es mit "a"); die App selbst darf rename/stat nicht importieren
+    // (title/native_imports.txt). Ueber 256 KiB wird es zu native.log.1; die App schreibt bis zu ihrem Ende in die umbenannte Datei weiter.
+    if (struct stat st{}; stat("/data/ps5medic/native.log", &st) == 0 && st.st_size > (256 << 10)) std::rename("/data/ps5medic/native.log", "/data/ps5medic/native.log.1");
     g_log = std::fopen(kLogPath, "a");  // "a": eine zweite Instanz, die danach noch anhaengt, vermischt sich nicht mit den Zeilen dieser
     if (g_log) {
         for (const auto& l : g_pending) std::fputs((l + "\n").c_str(), g_log);

@@ -461,24 +461,29 @@ int main() {
     bool pad_sent = false;  // zuletzt wurde ein echter Zustand gesendet (nach einem Verlust folgt einmal der Ruhezustand)
     std::uint32_t last_dev_ms = 0;  // letzte Geraete-ID an den Dienst (Akkustand), einmal je Sekunde
     bool dev_logged = false;
+    std::uint32_t absent_wait = 30000;  // Abstand fuer das Neuoeffnen, solange der Controller sich nicht meldet (pad_ok)
+    bool absent_logged = false;         // das steht schon im Protokoll: weitere Neuoeffnungen still
     auto open_pad = [&]() {
         const std::uint32_t t = now_ms();
-        if (pad >= 0 || t < next_pad_try) return;
+        if (pad >= 0 || static_cast<std::int32_t>(t - next_pad_try) < 0) return;  // ueberlaufsicher (Millisekunden in 32 Bit, nach 49,7 Tagen)
         next_pad_try = t + 1000;
         int uid = 0;
         if (sceUserServiceGetInitialUser(&uid) == 0) {
             pad = scePadOpen(uid, 0, 0, nullptr);
-            if (pad >= 0) trace("Pad geoeffnet");
+            if (pad >= 0 && !absent_logged) trace("Pad geoeffnet");
         }
     };
-    // Das Pad wird geschlossen und neu geoeffnet, wenn das Lesen 5 s lang fehlschlaegt (Handle ungueltig, anderer Benutzer) oder es 30 s lang
-    // nur "nicht verbunden" meldet (ein ausgeschalteter oder abgezogener Controller soll nicht dauernd neu geoeffnet werden; meldet er sich
-    // wieder, wird bad_since 0 und nichts geschieht).
+    // Das Pad wird geschlossen und neu geoeffnet, wenn das Lesen 5 s lang fehlschlaegt (Handle ungueltig, anderer Benutzer) oder es lange nur
+    // "nicht verbunden" meldet (Controller aus oder schlafend). Beim zweiten wachsen die Abstaende von 30 s bis 5 min, und ins Protokoll kommt nur
+    // das erste Mal: vorher standen alle 30 s zwei Zeilen darin (Pruefung 18. Dez. 2026, rund 300 KB am Tag). Meldet sich der Controller, beginnt alles neu.
     std::uint32_t bad_since = 0;
     bool bad_is_error = false;
     auto pad_ok = [&](int rc, bool connected) {
         if (rc == 0 && connected) {
             bad_since = 0;
+            if (absent_logged) trace("Controller wieder verbunden");
+            absent_wait = 30000;
+            absent_logged = false;
             return;
         }
         const std::uint32_t t = now_ms();
@@ -487,12 +492,18 @@ int main() {
             bad_since = t ? t : 1;
             bad_is_error = is_error;
         }
-        if (pad >= 0 && t - bad_since >= (bad_is_error ? 5000u : 30000u)) {
+        if (pad >= 0 && t - bad_since >= (bad_is_error ? 5000u : absent_wait)) {
             (void)scePadClose(pad);
             pad = -1;
             next_pad_try = 0;
             bad_since = 0;
-            trace("Pad neu geoeffnet (keine Antwort)");
+            if (bad_is_error) {
+                trace("Pad neu geoeffnet (Lesefehler)");
+            } else {
+                if (!absent_logged) trace("Controller meldet sich nicht, Pad wird seltener neu geoeffnet");
+                absent_logged = true;
+                absent_wait = absent_wait >= 150000u ? 300000u : absent_wait * 2;
+            }
         }
     };
     // Wartet ms Millisekunden, waehrend ein Fehlerbild steht; Kreis beendet die App (sonst ginge das nur ueber die PS-Taste)
@@ -521,7 +532,10 @@ int main() {
         const std::size_t back = static_cast<std::size_t>(frame & 1) ^ 1U;
         copy_to_buffer(pixels, buffers[back].data);
         const int rc = sceVideoOutSubmitFlip(video, static_cast<std::int32_t>(back), 1, frame + 1);
-        if (rc < 0) (void)sceKernelUsleep(4000);
+        if (rc < 0) {  // nicht gewechselt: derselbe Hintergrundpuffer bleibt frei, sonst schriebe das naechste Bild in den angezeigten
+            (void)sceKernelUsleep(4000);
+            return;
+        }
         (void)sceVideoOutWaitVblank(video);
         ++frame;
     };
@@ -550,6 +564,12 @@ int main() {
     std::uint32_t connected_at = 0;  // Zeitpunkt der Verbindung bzw. der letzten Daten des Dienstes: kommt 60 s lang nichts und kein erstes Bild, bedient der Dienst diese Verbindung nicht
     bool build_checked = false;        // die Build-Kennung des Dienstes ist auf dieser Verbindung schon verglichen
     bool restarted_for_build = false;  // den alten Dienst gab es schon einmal zu beenden: kein zweiter Versuch (keine Endlosschleife, falls die Kennungen nie gleich werden)
+    // Stuerzt der Dienst immer gleich nach dem Verbinden ab (etwa bei jedem Check-up beim Start), wuerde die App ihn ohne Pause immer neu senden, und
+    // service.log.1 mit der Ursache waere nach zwei Runden ueberschrieben (Pruefung 18. Dez. 2026): ab dem dritten Verlust kurz nach dem Verbinden
+    // wachsen die Pausen bis eine Minute. Kreis beendet die App auch waehrend der Pause.
+    std::uint32_t session_start = 0;
+    int quick_losses = 0;
+    auto retry_wait_ms = [&]() { return quick_losses < 3 ? 2500 : (quick_losses >= 7 ? 60000 : 2500 << (quick_losses - 2)); };
     std::size_t seen_bytes = 0;      // reader.received beim letzten Blick (Daten zuruecksetzen connected_at: eine App im Hintergrund hat nach der Rueckkehr volle Puffer, keinen haengenden Dienst)
     for (;;) {
         // --- Verbindung herstellen (notfalls den Dienst starten) ---
@@ -572,12 +592,14 @@ int main() {
             }
             if (sock < 0) {
                 trace("Dienst nicht erreichbar");
+                ++quick_losses;
                 const std::string hint = std::string(tr(kMsgLogHint)) + "/data/ps5medic/service.log";
                 show_status(tr(kMsgNoAnswer), hint.c_str());
-                wait_with_circle(3000);
+                wait_with_circle(retry_wait_ms() > 3000 ? retry_wait_ms() : 3000);
                 continue;
             }
             trace("Mit dem Dienst verbunden");
+            session_start = now_ms();
             build_checked = false;
             connected_at = now_ms();
             reader = StreamReader(screen.data());
@@ -669,8 +691,10 @@ int main() {
             trace("Verbindung zum Dienst verloren");
             close(sock);
             sock = -1;
+            quick_losses = now_ms() - session_start < 30000u ? quick_losses + 1 : 0;
+            if (quick_losses == 3) trace("Dienst bricht wiederholt kurz nach dem Start ab: laengere Pausen vor dem naechsten Versuch");
             show_status(tr(kMsgLost), tr(kMsgRetry));
-            wait_with_circle(2500);  // lesbar stehen lassen, bevor der neue Versuch das Bild ersetzt
+            wait_with_circle(retry_wait_ms());  // lesbar stehen lassen, bevor der neue Versuch das Bild ersetzt
             continue;
         }
         // Versionsabgleich: laeuft noch ein Dienst aus einer aelteren Fassung (nach einem Update, App nicht ordentlich beendet), wuerde er bedient und der neue nie geladen

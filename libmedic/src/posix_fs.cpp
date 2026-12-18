@@ -63,10 +63,10 @@ bool slurp(const fs::path& p, std::string& out) {
     return true;
 }
 
-// Ab der dritten Pfadstufe (/data/<Wurzel>/<Unterordner>/...) darf kein Ordner auf dem Weg ein Symlink sein: O_NOFOLLOW und der Test beim Umbenennen
-// schuetzen nur die letzte Komponente; ein Symlink dazwischen (z. B. /data/<Scanwurzel>/x -> /user/app) wuerde Schreiben und Verschieben aus
-// den erlaubten Ordnern hinausfuehren. Die ersten beiden Stufen (/data, /mnt/usb0 ...) bleiben frei, weil sie auf anderen Firmwares Einhaengepunkte
-// sein koennen. `count_all` zaehlt auch die letzte Komponente mit (Ordner, die angelegt werden).
+// Unterhalb von /data bzw. /mnt/<Laufwerk> darf kein Ordner auf dem Weg ein Symlink sein: O_NOFOLLOW und der Test beim Umbenennen
+// schuetzen nur die letzte Komponente; ein Symlink dazwischen (z. B. /data/<Scanwurzel>/x -> /user/app oder /data/shadowmount -> USB) wuerde
+// Schreiben und Verschieben aus den erlaubten Ordnern hinausfuehren. Frei bleiben nur /data und /mnt/<Laufwerk> selbst (/mnt/usb0 ...), weil sie auf
+// anderen Firmwares Einhaengepunkte sein koennen (bis 18. Dez. 2026 blieb auch /data/<Wurzel> frei). `count_all` zaehlt auch die letzte Komponente mit (Ordner, die angelegt werden).
 bool ancestors_clean(const fs::path& base, const std::string& vpath, bool count_all) {
     std::vector<std::string> segs;
     std::stringstream ss(vpath);
@@ -74,11 +74,12 @@ bool ancestors_clean(const fs::path& base, const std::string& vpath, bool count_
     while (std::getline(ss, seg, '/'))
         if (!seg.empty() && seg != ".") segs.push_back(seg);
     const std::size_t last = count_all ? segs.size() : (segs.empty() ? 0 : segs.size() - 1);
+    const std::size_t first = !segs.empty() && segs[0] == "mnt" ? 2 : 1;
     fs::path cur = base;
     std::error_code ec;
     for (std::size_t i = 0; i < last; ++i) {
         cur /= segs[i];
-        if (i >= 2 && fs::is_symlink(cur, ec)) return false;
+        if (i >= first && fs::is_symlink(cur, ec)) return false;
     }
     return true;
 }

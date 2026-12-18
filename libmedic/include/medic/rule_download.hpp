@@ -14,8 +14,10 @@
 #pragma once
 #include "medic/http.hpp"
 #include "medic/platform.hpp"
+#include "medic/signature.hpp"
 
 #include <string>
+#include <vector>
 
 namespace medic {
 
@@ -49,6 +51,10 @@ struct RuleDownloadResult {
     std::string codes_file;
 };
 
-RuleDownloadResult download_rule_update(Platform& p, IHttpClient& http, const std::string& base_url, const std::string& timestamp);
+// verify_keys: wenn gesetzt, wird die Signatur schon im Speicher geprueft. Passt sie nicht (sig_invalid, sig_malformed, sig_unknown_key; bei den
+// Fehlercodes codes_error = sig_invalid), bleibt der Update-Ordner unberuehrt: ein wartendes gueltiges Update wird nicht beiseitegelegt, und
+// eine Fehlerseite (etwa eines WLAN-Portals) landet nicht in replaced/. Angenommen wird ohnehin erst nach check_rule_update.
+RuleDownloadResult download_rule_update(Platform& p, IHttpClient& http, const std::string& base_url, const std::string& timestamp,
+                                        const std::vector<TrustedKey>* verify_keys = nullptr);
 
 }  // namespace medic

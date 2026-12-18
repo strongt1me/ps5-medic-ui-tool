@@ -168,6 +168,7 @@ std::vector<GameInfo> collect_game_infos(const Facts& facts, const std::vector<F
                 if (GameInfo* g = at(str_of(e, "titleid"))) g->runtime_bad = true;
     if (const json* a = arr_of(facts, "errors.pairs"))
         for (const auto& e : *a) {
+            if (!e.is_object() || e.value("count", 1) <= 0) continue;  // nur Meldungen direkt nach einem Neustart von selbst: kein Fehler des Spiels
             GameInfo* g = at(str_of(e, "titleid"));
             if (!g) continue;
             GameError ge;

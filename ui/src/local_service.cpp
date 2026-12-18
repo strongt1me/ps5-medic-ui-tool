@@ -500,7 +500,7 @@ medic::RuleDownloadResult LocalService::download_rule_update() {
         r.error = "no_network";
         return r;
     }
-    return medic::download_rule_update(p_, *http_, rule_update_url(), clock_());
+    return medic::download_rule_update(p_, *http_, rule_update_url(), clock_(), keys_ ? &*keys_ : &medic::trusted_rule_keys());
 }
 
 std::vector<medic::TestResult> LocalService::selftest_last() { return medic::load_last_selftest(p_.fs()); }
