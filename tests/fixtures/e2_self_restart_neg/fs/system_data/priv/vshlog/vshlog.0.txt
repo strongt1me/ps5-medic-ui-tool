@@ -1,0 +1,8 @@
+Sun, 11 Oct 2026 08:19:27 +0000 Boot up (build#1, MAIN_SOC)
+Sun, 11 Oct 2026 09:19:27 +0000 Shutdown for reboot
+Thu, 29 Oct 2026 08:19:27 +0000 Boot up (build#1, MAIN_SOC)
+Sat, 31 Oct 2026 08:19:27 +0000 Boot up (build#1, MAIN_SOC)
+Tue, 03 Nov 2026 08:19:27 +0000 Boot up (build#1, MAIN_SOC)
+Fri, 06 Nov 2026 08:19:27 +0000 Boot up (build#1, MAIN_SOC)
+Mon, 09 Nov 2026 08:19:27 +0000 Boot up (build#1, MAIN_SOC)
+Tue, 10 Nov 2026 08:19:27 +0000 Shutdown

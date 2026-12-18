@@ -412,11 +412,26 @@ static void new_fact_tests() {
         CHECK(num(pos, "boot.unclean_total") == 3 && num(pos, "boot.unclean_14d") == 3, "Startverlauf: drei Neustarts ohne Herunterfahren, alle in 14 Tagen");
         CHECK(str(pos, "boot.log_last") == "2026-11-10T08:19:27Z", "Startverlauf: letzter Eintrag als Zeitbezug");
         const json* u = pos.get("boot.unclean");
-        CHECK(u && u->is_array() && u->size() == 3 && (*u)[0]["ts"] == "2026-11-09T08:19:27Z" && (*u)[0]["cause"] == "MAIN_SOC", "Startverlauf: Zeitpunkt und Startursache (neueste zuerst)");
+        CHECK(u && u->is_array() && u->size() == 3 && (*u)[0]["ts"] == "2026-11-09T08:19:27Z" && (*u)[0]["cause"] == "POWER_BUTTON" && (*u)[0]["self"] == false,
+              "Startverlauf: Zeitpunkt und Startursache (neueste zuerst)");
+        CHECK(num(pos, "boot.unclean_off_14d") == 3, "Startverlauf: von Hand eingeschaltet -> unerwartet aus, zaehlt fuer die Warnung");
         const auto info = facts_of("e2_info");
         CHECK(num(info, "boot.unclean_total") == 2 && num(info, "boot.unclean_14d") == 1, "Startverlauf: ein alter und ein junger Eintrag -> nur einer im Fenster");
         CHECK(num(facts_of("e2_neg_clean"), "boot.unclean_total") == 0 && num(facts_of("e2_neg_clean"), "boot.boots_total") == 3, "Startverlauf: normale Neustarts zaehlen nicht");
         CHECK(!facts_of("a3_neg").get("boot.log_last"), "Startverlauf: ohne Datei kein Fakt");
+        // Neustarts, nach denen die Konsole von selbst hochfuhr (MAIN_SOC, etwa aus einem Werkzeug am PC; Marc, 18. Dez. 2026): kein Fehler
+        const auto self = facts_of("e2_self_restart_neg");
+        CHECK(num(self, "boot.unclean_14d") == 4 && num(self, "boot.unclean_off_14d") == 0, "Startverlauf: vier Neustarts von selbst, keiner unerwartet aus");
+        const json* su = self.get("boot.unclean");
+        CHECK(su && su->size() == 4 && (*su)[0]["self"] == true, "Startverlauf: Neustart von selbst markiert");
+        const json* ep = self.get("errors.pairs");
+        bool after_ok = false, other_ok = false;
+        for (const auto& e : ep ? *ep : json::array()) {
+            if (e["code"] == "CE-108262-9") after_ok = e["count"] == 0 && e["after_restart"] == 4 && e["count_all"] == 4 && e["label"].get<std::string>().find(" - 0x") != std::string::npos;
+            if (e["code"] == "CE-105773-3") other_ok = e["count"] == 3 && e["after_restart"] == 0;
+        }
+        CHECK(after_ok, "Fehlerverlauf: Meldungen direkt nach einem Neustart von selbst zaehlen nicht");
+        CHECK(other_ok, "Fehlerverlauf: andere Meldungen zaehlen weiter");
     }
     {  // Fehlerverlauf: Paare aus Code und Titel
         const auto pos = facts_of("e1_pos");
