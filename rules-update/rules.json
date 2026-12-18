@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "db_version": "2026.11.74",
+  "db_version": "2026.11.75",
   "metrics": [
     {
       "id": "cpu_temp",
@@ -691,8 +691,8 @@
         ]
       },
       "text": {
-        "de": "Der Fehlerverlauf (/system_data/priv/error/history) enthält denselben CE-Fehlercode mehrfach für denselben Titel: Der Titel startet oder läuft nicht stabil. Was der Code bedeutet, steht unter „Fehlercodes“. Bei Titeln aus Ordnern oder Images kommen Backport-Ordner, FakeLib-Einstellungen oder fehlende Dateien infrage; welche, sagt der Verlauf nicht.",
-        "en": "The error history (/system_data/priv/error/history) contains the same CE error code several times for the same title: the title does not start or run reliably. What the code means is under “Error codes”. For titles from folders or images, backport folders, FakeLib settings or missing files are possible causes; the history does not say which."
+        "de": "Der Fehlerverlauf (/system_data/priv/error/history) enthält denselben CE-Fehlercode mehrfach für denselben Titel: Der Titel startet oder läuft nicht stabil. Was der Code bedeutet, steht unter „Fehlercodes“. Bei Titeln aus Ordnern oder Images kommen Backport-Ordner, FakeLib-Einstellungen oder fehlende Dateien infrage; welche, sagt der Verlauf nicht. Meldungen bis zwei Minuten nach einem Neustart, nach dem die Konsole von selbst hochfuhr, zählen nicht mit: Sie berichten nur, dass die vorige Sitzung nicht sauber endete.",
+        "en": "The error history (/system_data/priv/error/history) contains the same CE error code several times for the same title: the title does not start or run reliably. What the code means is under “Error codes”. For titles from folders or images, backport folders, FakeLib settings or missing files are possible causes; the history does not say which. Messages up to two minutes after a restart after which the console came up by itself are not counted: they only report that the previous session did not end cleanly."
       },
       "evidence": "errors.pairs[].label",
       "fix": null,
@@ -728,8 +728,8 @@
         ]
       },
       "text": {
-        "de": "Eine Systemanwendung (Titel NPXS…, meist die Oberfläche) hat im Fehlerverlauf mehrfach denselben CE-Fehlercode gemeldet (Code, Titel und Anzahl im Beleg). Was dahintersteckt, hängt vom Code ab: zum Beispiel ein Verbindungsfehler durch einen DNS-Filter wie nanoDNS, eine Kachel oder ein Spiel, das sich nicht starten lässt, oder ein Fehler der Systemsoftware. Unter „Fehlercodes“ steht, was der Code bedeutet und was hilft. Auf defekte Hardware deutet die Wiederholung allein nicht hin.",
-        "en": "A system application (title NPXS…, usually the user interface) has reported the same CE error code several times in the error history (code, title and count in the evidence). What is behind it depends on the code: for example a connection error caused by a DNS filter such as nanoDNS, a tile or game that cannot be started, or a system software error. Under “Error codes” you find what the code means and what helps. The repetition alone does not point to faulty hardware."
+        "de": "Eine Systemanwendung (Titel NPXS…, meist die Oberfläche) hat im Fehlerverlauf mehrfach denselben CE-Fehlercode gemeldet (Code, Titel und Anzahl im Beleg). Was dahintersteckt, hängt vom Code ab: zum Beispiel ein Verbindungsfehler durch einen DNS-Filter wie nanoDNS, eine Kachel oder ein Spiel, das sich nicht starten lässt, oder ein Fehler der Systemsoftware. Unter „Fehlercodes“ steht, was der Code bedeutet und was hilft. Auf defekte Hardware deutet die Wiederholung allein nicht hin. Meldungen bis zwei Minuten nach einem Neustart, nach dem die Konsole von selbst hochfuhr, zählen nicht mit: Sie berichten nur, dass die vorige Sitzung nicht sauber endete.",
+        "en": "A system application (title NPXS…, usually the user interface) has reported the same CE error code several times in the error history (code, title and count in the evidence). What is behind it depends on the code: for example a connection error caused by a DNS filter such as nanoDNS, a tile or game that cannot be started, or a system software error. Under “Error codes” you find what the code means and what helps. The repetition alone does not point to faulty hardware. Messages up to two minutes after a restart after which the console came up by itself are not counted: they only report that the previous session did not end cleanly."
       },
       "evidence": "errors.pairs[].label",
       "fix": null,
@@ -751,7 +751,7 @@
       "when": {
         "all": [
           {
-            "fact": "boot.unclean_14d",
+            "fact": "boot.unclean_off_14d",
             "gt": "2"
           },
           {
@@ -762,12 +762,17 @@
             "fact": "boot.unclean[].recent",
             "eq": true,
             "default": true
+          },
+          {
+            "fact": "boot.unclean[].self",
+            "eq": false,
+            "default": false
           }
         ]
       },
       "text": {
-        "de": "Der Startverlauf (/system_data/priv/vshlog) zeigt in den letzten 14 Tagen mindestens drei Neustarts, vor denen kein Herunterfahren protokolliert ist (normal wäre „Shutdown for reboot“). Das passt zu Absturz, Watchdog-Neustart oder Stromverlust; die Ursache nennt der Verlauf nicht. Prüfe der Reihe nach: Temperaturen, Laufwerke samt Kabeln, zuletzt gestartete Payloads, Steckdose/Steckerleiste. Zeitpunkte stehen unten.",
-        "en": "The start history (/system_data/priv/vshlog) shows at least three restarts in the last 14 days that are not preceded by a logged shutdown (normally “Shutdown for reboot” appears). That fits a crash, a watchdog restart or a power loss; the history does not name the cause. Check in this order: temperatures, drives and their cables, payloads started most recently, wall socket/power strip. Times are listed below."
+        "de": "Der Startverlauf (/system_data/priv/vshlog) zeigt in den letzten 14 Tagen mindestens drei Starts, vor denen kein Herunterfahren protokolliert ist (normal wäre „Shutdown for reboot“) und nach denen die Konsole von Hand eingeschaltet wurde (Einschalttaste oder Controller): Sie war unerwartet aus. Das passt zu einem Absturz, auch beim Ausschalten, oder zu Stromverlust; die Ursache nennt der Verlauf nicht. Prüfe der Reihe nach: Temperaturen, Laufwerke samt Kabeln, zuletzt gestartete Payloads, Steckdose/Steckerleiste. Zeitpunkte stehen unten. Neustarts, nach denen die Konsole von selbst hochfuhr (zum Beispiel von einem Werkzeug am PC ausgelöst), zählen hier nicht.",
+        "en": "The start history (/system_data/priv/vshlog) shows at least three starts in the last 14 days that are not preceded by a logged shutdown (normally “Shutdown for reboot” appears) and after which the console was switched on by hand (power button or controller): it was off unexpectedly. That fits a crash, also during shutdown, or a power loss; the history does not name the cause. Check in this order: temperatures, drives and their cables, payloads started most recently, wall socket/power strip. Times are listed below. Restarts after which the console came up by itself (for example triggered by a tool on the PC) do not count here."
       },
       "evidence": "boot.unclean[].ts",
       "fix": null,
@@ -777,8 +782,8 @@
         "level": "medium",
         "basis": "observed",
         "reason": {
-          "de": "Das fehlende Herunterfahren steht im Startverlauf (beobachtet: ein normaler Neustart schreibt „Shutdown for reboot“). Die Schwelle von drei Fällen in 14 Tagen ist vorläufig.",
-          "en": "The missing shutdown is shown in the start history (observed: a normal restart writes “Shutdown for reboot”). The threshold of three cases in 14 days is provisional."
+          "de": "Das fehlende Herunterfahren und der Startgrund stehen im Startverlauf (beobachtet: ein normaler Neustart schreibt „Shutdown for reboot“; ein Neustart, den ein Werkzeug auslöst, fährt ohne diese Zeile von selbst hoch). Die Schwelle von drei Fällen in 14 Tagen ist vorläufig.",
+          "en": "The missing shutdown and the start reason are shown in the start history (observed: a normal restart writes “Shutdown for reboot”; a restart triggered by a tool comes up by itself without this line). The threshold of three cases in 14 days is provisional."
         }
       }
     },
@@ -793,8 +798,9 @@
             "gt": "0"
           },
           {
-            "fact": "boot.unclean_14d",
-            "lt": "3"
+            "fact": "boot.unclean_off_14d",
+            "lt": "3",
+            "default": "0"
           },
           {
             "fact": "boot.unclean[].ts",
@@ -803,8 +809,8 @@
         ]
       },
       "text": {
-        "de": "Der Startverlauf (/system_data/priv/vshlog) enthält Neustarts ohne protokolliertes Herunterfahren (z. B. Stromausfall, Absturz, erzwungenes Ausschalten). In den letzten 14 Tagen höchstens zwei: unauffällig; häufen sie sich, warnt Medic.",
-        "en": "The start history (/system_data/priv/vshlog) contains restarts without a logged shutdown (e.g. power cut, crash, forced power-off). At most two in the last 14 days is unremarkable; if they pile up, Medic warns."
+        "de": "Der Startverlauf (/system_data/priv/vshlog) enthält Neustarts ohne protokolliertes Herunterfahren. Fuhr die Konsole danach von selbst hoch, kann ein Werkzeug oder Payload den Neustart ausgelöst haben; das ist kein Fehler. Musste sie von Hand eingeschaltet werden (z. B. nach Stromausfall, Absturz oder erzwungenem Ausschalten), sind höchstens zwei in den letzten 14 Tagen unauffällig; häufen sie sich, warnt Medic.",
+        "en": "The start history (/system_data/priv/vshlog) contains restarts without a logged shutdown. If the console came up by itself afterwards, a tool or payload may have triggered the restart; that is not a fault. If it had to be switched on by hand (e.g. after a power cut, a crash or a forced power-off), at most two in the last 14 days is unremarkable; if they pile up, Medic warns."
       },
       "evidence": "boot.unclean[].ts",
       "fix": null,
@@ -814,8 +820,8 @@
         "level": "low",
         "basis": "observed",
         "reason": {
-          "de": "Der Startverlauf ist gelesen. Einzelne Neustarts ohne Herunterfahren sind unauffällig (Stromausfall, erzwungenes Ausschalten); der Hinweis zeigt nur die Zahl.",
-          "en": "The start history is read. Single restarts without a shutdown are unremarkable (power loss, forced power-off); the notice only shows the count."
+          "de": "Der Startverlauf ist gelesen. Einzelne Neustarts ohne Herunterfahren sind unauffällig (Neustart durch ein Werkzeug, Stromausfall, erzwungenes Ausschalten); der Hinweis zeigt nur die Zahl.",
+          "en": "The start history is read. Single restarts without a shutdown are unremarkable (restart by a tool, power loss, forced power-off); the notice only shows the count."
         }
       }
     },
