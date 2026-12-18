@@ -1,8 +1,13 @@
 # Changelog
 
-## Unveröffentlicht
+## 0.6.5 (2026-12-18)
 
-- **Neustart aus einem Werkzeug ist kein Fehler** (Regeln `2026.11.75`): Fährt die Konsole nach einem Neustart ohne protokolliertes Herunterfahren von selbst hoch (Startgrund `MAIN_SOC`, so sieht ein Neustart aus einem Werkzeug am PC aus), warnt `sys.unclean_boot` nicht mehr; der Neustart erscheint nur im Hinweis `sys.unclean_boot_history`. Gewarnt wird, wenn die Konsole danach von Hand eingeschaltet werden musste. Meldungen im Fehlerverlauf bis zwei Minuten nach einem solchen Neustart (etwa CE-108262-9) zählen für `errors.recurring_system_app` und `errors.recurring_title` nicht mit. Gefunden an der zweiten Test-Konsole.
+- **English:** A restart from a tool is not an error (rules `2026.11.75`). When the console comes back up by itself after a restart without a logged shutdown (start cause `MAIN_SOC`, which is what a restart from a tool on the PC looks like), `sys.unclean_boot` no longer warns; the restart only appears in the note `sys.unclean_boot_history`. The warning remains when the console had to be switched on by hand afterwards. Error history entries up to two minutes after such a restart (such as CE-108262-9) no longer count for `errors.recurring_system_app` and `errors.recurring_title`. Found on the second test console.
+- **Deutsch:** Ein Neustart aus einem Werkzeug ist kein Fehler (Regeln `2026.11.75`). Fährt die Konsole nach einem Neustart ohne protokolliertes Herunterfahren von selbst hoch (Startgrund `MAIN_SOC`, so sieht ein Neustart aus einem Werkzeug am PC aus), warnt `sys.unclean_boot` nicht mehr; der Neustart erscheint nur im Hinweis `sys.unclean_boot_history`. Gewarnt wird weiter, wenn die Konsole danach von Hand eingeschaltet werden musste. Meldungen im Fehlerverlauf bis zwei Minuten nach einem solchen Neustart (etwa CE-108262-9) zählen für `errors.recurring_system_app` und `errors.recurring_title` nicht mehr mit. Gefunden an der zweiten Test-Konsole.
+- **English:** The rules 2026.11.75 are also offered by the rule download. Older app versions that load them no longer show the warning `sys.unclean_boot` at all, only the note; this version tells both cases apart again.
+- **Deutsch:** Die Regeln 2026.11.75 bietet auch der Regel-Download an. Ältere App-Fassungen, die sie laden, zeigen die Warnung `sys.unclean_boot` gar nicht mehr, nur noch den Hinweis; diese Fassung unterscheidet beide Fälle wieder.
+- **State of testing:** 10191 checks on the PC. A new test case recreates the second test console (CFI-2116, FW 12.00) from its logs: four restarts from a tool, each followed by CE-108262-9. This build itself has not been tried on a console yet.
+- **Stand der Prüfung:** 10191 Prüfungen am PC. Ein neuer Testfall bildet die zweite Test-Konsole (CFI-2116, FW 12.00) nach ihren Protokollen nach: vier Neustarts aus einem Werkzeug, nach jedem CE-108262-9. Dieser Build selbst ist noch an keiner Konsole ausprobiert.
 
 ## 0.6.4 (2026-12-17)
 
