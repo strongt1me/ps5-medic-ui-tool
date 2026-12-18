@@ -3,7 +3,7 @@
 
 **Deutsch** · [English](en/RULE_TABLE.md)
 
-Erzeugt von `tools/gen_rule_table.py` aus `knowledge/rules.json` (db_version 2026.11.74, 159 Regeln). Nicht von Hand aendern.
+Erzeugt von `tools/gen_rule_table.py` aus `knowledge/rules.json` (db_version 2026.11.75, 159 Regeln). Nicht von Hand aendern.
 
 | Regel | Stufe | Firmware | Reparatur | Nachweis | Aussage |
 |---|---|---|---|---|---|
@@ -157,8 +157,8 @@ Erzeugt von `tools/gen_rule_table.py` aus `knowledge/rules.json` (db_version 202
 | `sys.clock_implausible` | warning | alle | - | todo | Die Uhr der Konsole geht falsch: Sie steht vor dem Erscheinungsdatum dieser Medic-Version und kann deshalb nicht stimmen (Uhrzeit und Dat... |
 | `sys.temp_above_usual` | info | alle | - | todo | Die Konsole ist wärmer als sonst: CPU oder SoC liegen mehr als 12 °C über dem Median deiner letzten Prüfungen (mindestens fünf). |
 | `sys.temp_high` | info | alle | - | todo | Die Konsole ist gerade sehr heiß (CPU oder SoC über 85 °C). |
-| `sys.unclean_boot` | warning | alle | - | todo | Der Startverlauf (/system_data/priv/vshlog) zeigt in den letzten 14 Tagen mindestens drei Neustarts, vor denen kein Herunterfahren protok... |
-| `sys.unclean_boot_history` | info | alle | - | todo | Der Startverlauf (/system_data/priv/vshlog) enthält Neustarts ohne protokolliertes Herunterfahren (z. |
+| `sys.unclean_boot` | warning | alle | - | todo | Der Startverlauf (/system_data/priv/vshlog) zeigt in den letzten 14 Tagen mindestens drei Starts, vor denen kein Herunterfahren protokoll... |
+| `sys.unclean_boot_history` | info | alle | - | todo | Der Startverlauf (/system_data/priv/vshlog) enthält Neustarts ohne protokolliertes Herunterfahren. |
 | `tools.homehider_folder_tile` | info | alle | - | todo | Auf der Konsole liegen Ordnerkacheln von HomeHider (/user/app/HHFD…). |
 | `tools.homehider_used` | info | alle | - | todo | HomeHider ändert die Datenbank des Startbildschirms (Ausblenden, Ordner, Namen) und schreibt seinen Stand, solange er läuft, alle paar Se... |
 | `tools.tabshifter_old` | warning | alle | - | todo | Eine alte TabShifter-Fassung (vor 1.4.0) liegt bei den Payloads. |

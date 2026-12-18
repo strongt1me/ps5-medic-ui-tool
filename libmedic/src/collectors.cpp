@@ -1484,6 +1484,11 @@ static bool parse_vsh_line(const std::string& line, std::int64_t& epoch, std::st
 
 void collect_system_logs(const Platform& p, Facts& f) {
     const IFileSystem& fs = p.fs();
+    // Neustarts ohne protokolliertes Herunterfahren, nach denen die Konsole von selbst hochfuhr (Startgrund MAIN_SOC). So sieht ein Neustart aus, den ein
+    // Werkzeug oder Payload ausloest: auf der zweiten Test-Konsole 15 von 17 solchen Starts, nach jedem steht 10 s spaeter CE-108262-9 im Fehlerverlauf
+    // (18. Dez. 2026, Marc: die Neustarts kamen aus einem Fenster am PC, kein Fehler). Musste die Konsole danach von Hand eingeschaltet werden
+    // (POWER_BUTTON, BLUETOOTH), war sie unerwartet aus: das zaehlt boot.unclean_off_14d.
+    std::vector<std::int64_t> self_restarts;
     {  // Startverlauf
         std::string text;
         if (read_tail(fs, "/system_data/priv/vshlog/vshlog.0.txt", 1u << 20, text)) {  // juengstes MiB; eine erste angeschnittene Zeile verwirft parse_vsh_line
@@ -1511,20 +1516,24 @@ void collect_system_logs(const Platform& p, Facts& f) {
                 std::int64_t last = evs[0].t;
                 for (const auto& e : evs) last = std::max(last, e.t);
                 json unclean = json::array();
-                int boots = 0, n14 = 0;
+                int boots = 0, n14 = 0, off14 = 0;
                 for (std::size_t i = 0; i < evs.size(); ++i) {
                     if (!evs[i].boot) continue;
                     ++boots;
                     if (i == 0 || !evs[i - 1].boot) continue;
                     const bool recent = evs[i].t >= last - 14 * 86400;
-                    unclean.push_back({{"ts", iso_from_epoch(evs[i].t)}, {"epoch", evs[i].t}, {"cause", evs[i].cause}, {"recent", recent}});
+                    const bool self = evs[i].cause == "MAIN_SOC";
+                    unclean.push_back({{"ts", iso_from_epoch(evs[i].t)}, {"epoch", evs[i].t}, {"cause", evs[i].cause}, {"recent", recent}, {"self", self}});
                     if (recent) ++n14;
+                    if (recent && !self) ++off14;
+                    if (self) self_restarts.push_back(evs[i].t);
                 }
                 f.set("boot.log_last", iso_from_epoch(last));
                 f.set("boot.log_last_epoch", last);
                 f.set("boot.boots_total", boots);
                 f.set("boot.unclean_total", static_cast<int>(unclean.size()));
                 f.set("boot.unclean_14d", n14);
+                f.set("boot.unclean_off_14d", off14);
                 // neueste zuerst: die Belege eines Befunds sind auf 20 begrenzt, ein neuer Neustart darf nicht hinten abgeschnitten werden (Einmal-Hinweise, once.hpp)
                 std::reverse(unclean.begin(), unclean.end());
                 f.set("boot.unclean", std::move(unclean));
@@ -1534,8 +1543,14 @@ void collect_system_logs(const Platform& p, Facts& f) {
     if (fs.is_dir("/system_data/priv/error/history")) {  // Fehlerverlauf (fehlt der Ordner, fehlt der Fakt: nicht "0 Fehler")
         const std::string dir = "/system_data/priv/error/history";
         struct Agg {
-            int count = 0;
-            std::int64_t last = 0;
+            int count = 0;          // ohne Meldungen direkt nach einem Neustart von selbst
+            int after_restart = 0;  // Meldungen bis 120 s nach einem Neustart von selbst: Bericht ueber das Ende der vorigen Sitzung, kein Fehler des Titels
+            std::int64_t last = 0, last_other = 0, last_restart = 0;
+        };
+        auto after_self_restart = [&](std::int64_t when) {
+            for (const auto t : self_restarts)
+                if (when >= t && when <= t + 120) return true;
+            return false;
         };
         std::map<std::pair<std::string, std::string>, Agg> pairs;
         int total = 0, seen = 0, payload_msgs = 0;
@@ -1562,8 +1577,14 @@ void collect_system_logs(const Platform& p, Facts& f) {
             std::int64_t when = 0;
             if (j.contains("tick") && j["tick"].is_number_integer()) when = j["tick"].get<std::int64_t>() / 1000000 - 62135596800LL;
             Agg& a = pairs[{code, title}];
-            ++a.count;
-            a.last = std::max(a.last, when);
+            if (when > 0 && after_self_restart(when)) {
+                ++a.after_restart;
+                a.last_restart = std::max(a.last_restart, when);
+            } else {
+                ++a.count;
+                a.last_other = std::max(a.last_other, when);
+            }
+            a.last = a.count > 0 ? a.last_other : a.last_restart;  // Zeitpunkt im Beleg: die gezaehlten Meldungen, sonst die nach Neustarts
             ++total;
         }
         json arr = json::array();
@@ -1574,7 +1595,8 @@ void collect_system_logs(const Platform& p, Facts& f) {
             const std::string day = a.last > 0 ? iso_from_epoch(a.last).substr(0, 10) : std::string();
             // Im Beleg der Zeitpunkt des letzten Auftretens (nicht nur der Tag): ein neues Auftreten am selben Tag ist ein neues Ereignis (Einmal-Hinweise, once.hpp)
             const std::string when = a.last > 0 ? iso_from_epoch(a.last) : std::string();
-            arr.push_back({{"code", key.first}, {"titleid", key.second}, {"count", a.count}, {"last", day}, {"last_epoch", a.last},
+            arr.push_back({{"code", key.first}, {"titleid", key.second}, {"count", a.count}, {"count_all", a.count + a.after_restart}, {"after_restart", a.after_restart},
+                           {"last", day}, {"last_epoch", a.last}, {"last_other_epoch", a.last_other}, {"last_restart_epoch", a.last_restart},
                            {"label", key.first + " - " + (key.second.empty() ? std::string("System") : key.second) + " - " + std::to_string(a.count) + "x" + (when.empty() ? std::string() : ", " + when)}});
         }
         f.set("errors.total", total);

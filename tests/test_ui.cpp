@@ -3694,7 +3694,7 @@ void once_tests() {
                   "Einmal-Hinweise: auch gegen einen Check-up aus 0.6.1 nicht behoben");
         }
         std::ofstream(t.dir / "fs/system_data/priv/vshlog/vshlog.0.txt", std::ios::app) << "Wed, 11 Nov 2026 06:19:27 +0000 Boot up (build#1, MAIN_SOC)\n"
-                                                                                           "Wed, 11 Nov 2026 08:19:27 +0000 Boot up (build#1, MAIN_SOC)\n";
+                                                                                           "Wed, 11 Nov 2026 08:19:27 +0000 Boot up (build#1, POWER_BUTTON)\n";
         const auto r3 = svc.run_check();
         svc.commit_events();
         const auto u3 = unclean(r3);

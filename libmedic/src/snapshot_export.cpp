@@ -753,12 +753,16 @@ ExportResult export_snapshot(const Platform& p, const Facts& facts, const std::s
         for (const auto& e : *l) {
             if (!e.is_object() || !e.contains("code") || !e["code"].is_string() || !e.contains("count") || !e["count"].is_number_integer()) continue;
             const std::string title = e.contains("titleid") && e["titleid"].is_string() ? e["titleid"].get<std::string>() : std::string();
-            const std::int64_t when = e.contains("last_epoch") && e["last_epoch"].is_number_integer() ? e["last_epoch"].get<std::int64_t>() : 0;
-            const int count = std::min<int>(e["count"].get<int>(), 100);
-            for (int i = 0; i < count && n < 400; ++i, ++n) {
+            auto num = [&](const char* k, std::int64_t d) { return e.contains(k) && e[k].is_number_integer() ? e[k].get<std::int64_t>() : d; };
+            const std::int64_t when = num("last_epoch", 0);
+            // Meldungen direkt nach einem Neustart von selbst (collectors.cpp) zu dessen Zeit, die uebrigen zur Zeit ihres letzten Auftretens
+            const int after = static_cast<int>(std::clamp<std::int64_t>(num("after_restart", 0), 0, 100));
+            const int other = std::min<int>(e["count"].get<int>(), 100);
+            for (int i = 0; i < other + after && n < 400; ++i, ++n) {
+                const std::int64_t t = i < other ? num("last_other_epoch", when) : num("last_restart_epoch", when);
                 char name[32];
                 std::snprintf(name, sizeof name, "%08X.json", n);
-                json j = {{"shortError", e["code"]}, {"titleId", title}, {"tick", (when + 62135596800LL) * 1000000LL}};
+                json j = {{"shortError", e["code"]}, {"titleId", title}, {"tick", (t + 62135596800LL) * 1000000LL}};
                 ex.write(std::string("/system_data/priv/error/history/") + name, dump_safe(j));
             }
         }

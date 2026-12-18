@@ -1,5 +1,9 @@
 # Changelog
 
+## Unveröffentlicht
+
+- **Neustart aus einem Werkzeug ist kein Fehler** (Regeln `2026.11.75`): Fährt die Konsole nach einem Neustart ohne protokolliertes Herunterfahren von selbst hoch (Startgrund `MAIN_SOC`, so sieht ein Neustart aus einem Werkzeug am PC aus), warnt `sys.unclean_boot` nicht mehr; der Neustart erscheint nur im Hinweis `sys.unclean_boot_history`. Gewarnt wird, wenn die Konsole danach von Hand eingeschaltet werden musste. Meldungen im Fehlerverlauf bis zwei Minuten nach einem solchen Neustart (etwa CE-108262-9) zählen für `errors.recurring_system_app` und `errors.recurring_title` nicht mit. Gefunden an der zweiten Test-Konsole.
+
 ## 0.6.4 (2026-12-17)
 
 - **English:** Report screen: □ switches the QR code between the report and the address of the project's issue template on GitHub, so the report can be filed from a phone without typing an address. PS5 Medic never opens the address itself.
