@@ -46,7 +46,7 @@ std::vector<IgnoreEntry> load_ignored(const IFileSystem& fs) {
 
 bool save_ignored(Platform& p, const std::vector<IgnoreEntry>& entries) {
     IFileSystemRW* rw = p.fs_rw();
-    if (!rw) return false;
+    if (!rw || !keep_unreadable_json(p.fs(), *rw, kIgnorePath)) return false;
     json arr = json::array();
     for (const auto& e : entries) arr.push_back({{"rule_id", e.rule_id}, {"severity", to_string(e.severity)}, {"ts", e.ts}, {"active", e.active}});
     return rw->write_file(kIgnorePath, dump_safe(json{{"version", 1}, {"entries", arr}}, 1) + "\n");

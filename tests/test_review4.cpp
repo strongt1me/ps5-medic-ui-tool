@@ -245,6 +245,10 @@ void symlink_tests() {
     stdfs::create_symlink(sb.real("/data/homebrew/real.ini"), sb.real("/data/homebrew/config.ini"), ec);
     CHECK(!rw.write_file("/data/homebrew/config.ini", "neu") && stdfs::is_symlink(sb.real("/data/homebrew/config.ini")) && slurp(sb.real("/data/homebrew/real.ini")) == "real",
           "Symlink: Schreiben auf einen Link wird abgelehnt");
+    // Eine feste Wurzel unter /data als Symlink (etwa /data/shadowmount -> USB): Schreiben dahinter wird abgelehnt (bis 18. Dez. 2026 blieb sie frei)
+    stdfs::create_directories(sb.real("/user/app/smp"));
+    stdfs::create_directory_symlink(sb.real("/user/app/smp"), sb.real("/data/shadowmount"), ec);
+    CHECK(!rw.write_file("/data/shadowmount/config.ini", "neu") && !stdfs::exists(sb.real("/user/app/smp/config.ini")), "Symlink: /data/<Wurzel> als Link wird nicht beschrieben");
 }
 
 void selftest_file_tests() {
@@ -584,6 +588,21 @@ void audit_1201_tests() {
         c.ts = "20261202T100000Z";
         save_check(*p, c);
         CHECK(list_checks(p->fs()).size() == kChecksKeepAuto, "Check-ups: der naechste Check-up mit richtiger Uhr raeumt wieder auf");
+    }
+    {  // ein einzelner Check-up von einer Uhr in der Zukunft schaltet das Aufraeumen nicht fuer immer ab
+        Sandbox sb;
+        auto p = make_snapshot_platform(sb.dir.string(), true);
+        StoredCheck future;
+        future.ts = "20991231T235959Z";
+        save_check(*p, future);
+        for (std::size_t i = 0; i < kChecksKeepAuto + 5; ++i) {
+            StoredCheck c;
+            char ts[32];
+            std::snprintf(ts, sizeof ts, "20261201T10%04dZ", static_cast<int>(i));
+            c.ts = ts;
+            save_check(*p, c);
+        }
+        CHECK(list_checks(p->fs()).size() == kChecksKeepAuto, "Check-ups: ein Check-up mit Zukunftsdatum haelt das Aufraeumen nicht an");
     }
 }
 

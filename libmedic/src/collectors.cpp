@@ -2058,6 +2058,8 @@ bool persist_klog(Platform& p, const Facts& facts) {
         } else {
             return false;  // fremde Datei gleichen Namens: nicht anfassen
         }
+    } else if (p.fs().exists(kKlogBootPath)) {
+        return false;  // da, aber gerade nicht lesbar: nicht ueberschreiben (nie loeschen)
     }
     std::set<std::string> seen(have.begin(), have.end());
     std::string out = header + "\n";

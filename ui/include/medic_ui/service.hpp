@@ -124,7 +124,7 @@ public:
     virtual medic::RuleUpdateResult install_rule_update() = 0;
     virtual medic::RuleUpdateResult rollback_rule_update() = 0;
     // Regel-Download (siehe libmedic/include/medic/rule_download.hpp). rule_update_url() ist die in config.ini eingetragene Adresse
-    // (leer: keine). download_rule_update() legt rules.json und rules.json.sig in den Update-Ordner und prueft nichts; die UI ruft es
+    // (leer: keine). download_rule_update() legt rules.json und rules.json.sig in den Update-Ordner, nur mit gueltiger Signatur; die UI ruft es
     // nur nach ausdruecklicher Bestaetigung auf und danach check_rule_update(). Ohne Netzzugang (PC-Vorschau, Tests) Fehler "no_network".
     virtual std::string rule_update_url() = 0;
     virtual medic::RuleDownloadResult download_rule_update() = 0;

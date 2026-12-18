@@ -172,8 +172,11 @@ bool save_check(Platform& p, const StoredCheck& c, std::string* id) {
     // Verlauf begrenzen (Marc, 28. Nov. 2026); scheitert das, bleibt der Check-up trotzdem gespeichert. Nur wenn der neue auch dem Namen nach der
     // juengste ist: nach einer zurueckgestellten Uhr sortieren die neuen Dateien als die aeltesten, und jeder Check-up haette den vorigen
     // geloescht (Pruefung 1. Dez. 2026). Solange die Uhr zurueck steht, wird nicht aufgeraeumt; danach raeumt der naechste normale Check-up auf.
+    // Hoechstens zwei Check-ups duerfen dem Namen nach juenger sein (Pruefung 18. Dez. 2026): ein einzelner Check-up von einer Uhr in der Zukunft
+    // (etwa 2099) haette das Aufraeumen sonst fuer immer abgeschaltet. Steht die Uhr zurueck, liegen fast alle Check-ups davor, und es bleibt aus.
     const auto ids = all_check_ids(p.fs());
-    if (!ids.empty() && ids.front() == name) delete_checks_except_newest(p, kChecksKeepAuto, name);
+    const auto pos = std::find(ids.begin(), ids.end(), name);
+    if (pos != ids.end() && pos - ids.begin() <= 2) delete_checks_except_newest(p, kChecksKeepAuto, name);
     return true;
 }
 

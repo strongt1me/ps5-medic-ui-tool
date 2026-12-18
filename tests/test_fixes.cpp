@@ -16,6 +16,7 @@
 #include <chrono>
 #include <filesystem>
 #include <fstream>
+#include <iterator>
 #include <map>
 #include <set>
 #include <sstream>
@@ -1165,6 +1166,10 @@ void ignore_tests() {
         std::ofstream(tmp.dir / "fs/data/ps5medic/ignored.json", std::ios::binary) << "{kaputt";
         auto p2 = make_snapshot_platform(tmp.dir.string(), true);
         CHECK(load_ignored(p2->fs()).empty(), "Ausblenden: kaputte Datei blendet nichts aus");
+        CHECK(save_ignored(*p2, e) && load_ignored(p2->fs()).size() == 2, "Ausblenden: Speichern ueber eine kaputte Datei gelingt");
+        std::ifstream kept(tmp.dir / "fs/data/ps5medic/ignored.json.kaputt", std::ios::binary);
+        const std::string old((std::istreambuf_iterator<char>(kept)), std::istreambuf_iterator<char>());
+        CHECK(old == "{kaputt", "Ausblenden: die kaputte Datei liegt vorher als ignored.json.kaputt beiseite (nie loeschen)");
     }
 }
 

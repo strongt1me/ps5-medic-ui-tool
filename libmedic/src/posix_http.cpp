@@ -180,6 +180,8 @@ bool dechunk(const std::string& in, std::size_t max_body, std::string& out, bool
         if (eol == std::string::npos) return false;
         std::string size_text = in.substr(p, eol - p);
         if (const auto semi = size_text.find(';'); semi != std::string::npos) size_text.erase(semi);
+        while (!size_text.empty() && (size_text.back() == ' ' || size_text.back() == '\t')) size_text.pop_back();  // Leerraum vor ';' (RFC 9112, BWS)
+        while (size_text.size() > 1 && size_text[0] == '0') size_text.erase(0, 1);  // fuehrende Nullen
         if (size_text.empty() || size_text.size() > 8 || !std::all_of(size_text.begin(), size_text.end(), [](unsigned char c) { return std::isxdigit(c) != 0; })) return false;
         const std::size_t n = std::strtoul(size_text.c_str(), nullptr, 16);
         p = eol + 2;
@@ -188,7 +190,7 @@ bool dechunk(const std::string& in, std::size_t max_body, std::string& out, bool
             too_large = true;
             return false;
         }
-        if (p + n + 2 > in.size()) return false;
+        if (p + n + 2 > in.size() || in.compare(p + n, 2, "\r\n") != 0) return false;  // ohne CRLF hinter den Daten waere alles danach verschoben
         out.append(in, p, n);
         p += n + 2;  // Daten + CRLF
     }

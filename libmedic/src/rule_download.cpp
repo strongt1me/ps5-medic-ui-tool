@@ -38,6 +38,7 @@ std::string dir_file(const char* name) { return std::string(kRulesUpdateDir) + "
 std::string configured_value(const IFileSystem& fs, const std::string& key) {
     std::string text;
     if (!fs.read_file(kConfigPath, text)) return {};
+    if (text.rfind("\xEF\xBB\xBF", 0) == 0) text.erase(0, 3);  // UTF-8-BOM (Windows-Editor): sonst wuerde der Schluessel der ersten Zeile nicht erkannt
     std::istringstream in(text);
     std::string line, value;
     while (std::getline(in, line)) {
@@ -45,7 +46,10 @@ std::string configured_value(const IFileSystem& fs, const std::string& key) {
         if (line.empty() || line[0] == '#' || line[0] == ';') continue;
         const auto eq = line.find('=');
         if (eq == std::string::npos) continue;
-        if (trim(line.substr(0, eq)) == key) value = trim(line.substr(eq + 1));  // die letzte Zeile gilt
+        if (trim(line.substr(0, eq)) == key) {  // die letzte Zeile gilt
+            value = trim(line.substr(eq + 1));
+            if (value.size() >= 2 && (value[0] == '"' || value[0] == '\'') && value.back() == value[0]) value = trim(value.substr(1, value.size() - 2));  // update_url="http://..."
+        }
     }
     return value;
 }
@@ -81,7 +85,8 @@ bool set_config_value(Platform& p, const std::string& key, const std::string& va
     return rw->write_file(kConfigPath, out);
 }
 
-RuleDownloadResult download_rule_update(Platform& p, IHttpClient& http, const std::string& base_url, const std::string& timestamp) {
+RuleDownloadResult download_rule_update(Platform& p, IHttpClient& http, const std::string& base_url, const std::string& timestamp,
+                                        const std::vector<TrustedKey>* verify_keys) {
     RuleDownloadResult r;
     if (base_url.empty()) {
         r.error = "no_url";
@@ -135,6 +140,14 @@ RuleDownloadResult download_rule_update(Platform& p, IHttpClient& http, const st
     }
     r.file.clear();
     r.http_status = 0;
+    if (verify_keys) {  // Signatur vor jedem Schreiben pruefen (siehe rule_download.hpp)
+        switch (verify_rules_signature(items[0].body, items[1].body, *verify_keys).result) {
+            case SigResult::Valid: break;
+            case SigResult::Malformed: r.error = "sig_malformed"; return r;
+            case SigResult::UnknownKey: r.error = "sig_unknown_key"; return r;
+            case SigResult::BadSignature: r.error = "sig_invalid"; return r;
+        }
+    }
 
     // 2. Was schon im Update-Ordner liegt, beiseite legen (nie loeschen), damit die neue Datei nicht mit alten Resten gemischt wird.
     const std::string aside = dir_file("replaced") + "/" + timestamp;
@@ -203,6 +216,11 @@ RuleDownloadResult download_rule_update(Platform& p, IHttpClient& http, const st
         it.body = resp.body;
     }
     if (!offered) return r;
+    if (verify_keys && verify_rules_signature(codes[0].body, codes[1].body, *verify_keys).result != SigResult::Valid) {
+        r.codes_error = "sig_invalid";
+        r.codes_file = codes[0].name;
+        return r;
+    }
     const bool same_codes = unchanged(codes[0].name, codes[0].body) && unchanged(codes[1].name, codes[1].body) && !p.fs().exists(dir_file("error_codes.json.sha256"));
     if (!same_codes) {
         for (const char* name : {"error_codes.json", "error_codes.json.sha256", "error_codes.json.sig"})

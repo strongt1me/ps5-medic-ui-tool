@@ -1344,7 +1344,8 @@ void rules_download_service_tests() {
         app.update();
         app.render(cv);
         const auto offer = svc.check_rule_update();
-        CHECK(offer.state == RuleUpdateOffer::State::Rejected && offer.reason == "sig_invalid", "Download-E2E: veraenderte Datei wird abgelehnt");
+        CHECK(offer.state != RuleUpdateOffer::State::Ready && !fs::exists(t.dir / "fs/data/ps5medic/knowledge/update/rules.json"),
+              "Download-E2E: veraenderte Datei wird schon beim Herunterladen abgelehnt, nichts liegt im Update-Ordner");
         press(app, {Button::Cross});
         CHECK(!fs::exists(t.dir / "fs/data/ps5medic/knowledge/rules.json") && svc.run_check().rules_version == rules.db_version && !svc.install_rule_update().ok,
               "Download-E2E: abgelehnte Datei laesst sich nicht installieren, alte Regeln gelten");
@@ -2970,7 +2971,8 @@ void codes_update_service_tests() {
         a.render(cv);
         a.update();
         a.render(cv);
-        CHECK(svc.check_codes_update().state == RuleUpdateOffer::State::Rejected && svc.check_codes_update().reason == "sig_unknown_key", "Codes-E2E: Fehlercodes mit fremdem Schluessel werden abgelehnt");
+        CHECK(svc.check_codes_update().state != RuleUpdateOffer::State::Ready && !fs::exists(t.dir / "fs/data/ps5medic/knowledge/update/error_codes.json"),
+              "Codes-E2E: Fehlercodes mit fremdem Schluessel werden schon beim Herunterladen abgelehnt");
         CHECK(svc.check_rule_update().state == RuleUpdateOffer::State::Ready, "Codes-E2E: die gueltig signierten Regeln bleiben angeboten");
         press(a, {Button::Cross});
         a.render(cv);

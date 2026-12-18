@@ -340,6 +340,8 @@ static void download_tests() {
         CHECK(configured_update_url(p->fs()) == "http://10.0.0.5:8000/regeln/", "Download: update_url aus config.ini, Leerraum und Kommentare ignoriert");
         spit(sb.real(kConfigPath), "update_url=http://a/\nupdate_url=http://b/\n");
         CHECK(configured_update_url(p->fs()) == "http://b/" && effective_update_url(p->fs()) == "http://b/", "Download: die letzte update_url-Zeile gilt, auch vor der Standardadresse");
+        spit(sb.real(kConfigPath), "\xEF\xBB\xBFupdate_url = \"http://c/\"\n");
+        CHECK(configured_update_url(p->fs()) == "http://c/", "Download: BOM am Dateianfang und Anfuehrungszeichen um den Wert stoeren nicht");
     }
     {  // Erfolg: beide Dateien, danach prueft check_rule_update und nimmt sie an
         Sandbox sb;
@@ -359,6 +361,23 @@ static void download_tests() {
         CHECK(!fs::exists(sb.real(kRulesPath)), "Download: aktive Regeldatei bleibt unberuehrt");
         // Das Protokoll mit dem Download stoert den Rollback nicht: es gibt nichts zurueckzunehmen.
         CHECK(!o.can_rollback, "Download: allein noch nichts zum Zuruecknehmen");
+    }
+    {  // Mit Pruefschluesseln: eine falsche Signatur aendert nichts im Update-Ordner, ein wartendes Update bleibt liegen
+        Sandbox sb;
+        put(sb, "rules.json", "wartet");
+        put(sb, "rules.json.sig", "wartet-sig");
+        auto p = make_snapshot_platform(sb.dir.string(), true);
+        FakeHttp http;
+        http.answers[base + "/rules.json"] = reply200("<html>WLAN-Anmeldung</html>");
+        http.answers[base + "/rules.json.sig"] = reply200(sigtext);
+        const auto r = download_rule_update(*p, http, base, ts, &keys);
+        CHECK(!r.ok && r.error == "sig_invalid" && slurp(sb.real(std::string(kRulesUpdateDir) + "/rules.json")) == "wartet" &&
+                  !fs::exists(sb.real(std::string(kRulesUpdateDir) + "/replaced")),
+              "Download: falsche Signatur wird vor dem Schreiben erkannt, nichts wird beiseitegelegt");
+        FakeHttp ok;
+        ok.answers[base + "/rules.json"] = reply200(text);
+        ok.answers[base + "/rules.json.sig"] = reply200(sigtext);
+        CHECK(download_rule_update(*p, ok, base, ts, &keys).ok && slurp(sb.real(std::string(kRulesUpdateDir) + "/rules.json")) == text, "Download: mit gueltiger Signatur wird geschrieben");
     }
     {  // Basisadresse mit Schraegstrich am Ende
         Sandbox sb;
@@ -493,6 +512,16 @@ static void http_client_tests() {
         TestServer srv({{"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n3\r\nabc\r\n2;ext=1\r\nde\r\n0\r\n\r\n"}});
         const auto r = client->get(srv.url(), 1000, 3000);
         CHECK(r.error.empty() && r.body == "abcde", "HTTP: chunked");
+    }
+    {  // fuehrende Nullen und Leerraum vor ';' in der Groessenzeile
+        TestServer srv({{"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n000000003 ;x\r\nabc\r\n0\r\n\r\n"}});
+        const auto r = client->get(srv.url(), 1000, 3000);
+        CHECK(r.error.empty() && r.body == "abc", "HTTP: chunked mit fuehrenden Nullen und Leerraum");
+    }
+    {  // hinter den Daten fehlt das CRLF: nicht still verschoben weiterlesen
+        TestServer srv({{"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n3\r\nabcXY2\r\nde\r\n0\r\n\r\n"}});
+        const auto r = client->get(srv.url(), 1000, 3000);
+        CHECK(!r.error.empty(), "HTTP: chunked ohne CRLF hinter den Daten wird abgelehnt");
     }
     {  // Schluss-Chunk da, Verbindung bleibt offen (Proxy): sofort fertig, nicht erst nach dem Zeitlimit
         TestServer srv({{"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n3\r\nabc\r\n2\r\nde\r\n0\r\n\r\n", 3000}});
