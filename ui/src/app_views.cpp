@@ -445,10 +445,12 @@ void App::draw_checklist(Canvas& c) const {
         c.fill_round_rect(0, 0, W, H, 0, rgba(0, 0, 0, 150));
         glass_panel(c, px, py, pw, ph, 24);
         draw_icon_badge(c, Icon::Warning, px + 40, py + 40, 72, kWarn);
-        title().draw(c, px + 140, py + 48, S(chk_confirm_ == 1 ? "checks.confirm_one_title" : "checks.confirm_older_title"), kText);
+        title().draw(c, px + 140, py + 48, S(chk_confirm_ == 1 ? "checks.confirm_one_title" : chk_confirm_ == 3 ? "checks.confirm_all_title" : "checks.confirm_older_title"), kText);
         std::string msg;
         if (chk_confirm_ == 1 && chk_del_index_ >= 0 && chk_del_index_ < n)
             msg = S.fmt("checks.confirm_one", {{"ts", pretty_ts(chk_[static_cast<std::size_t>(chk_del_index_)].ts, lang_)}});
+        else if (chk_confirm_ == 3)
+            msg = S.fmt("checks.confirm_all", {{"n", std::to_string(n)}});
         else
             msg = S.fmt("checks.confirm_older", {{"n", std::to_string(medic::kChecksKeepManual)}, {"k", std::to_string(n - static_cast<int>(medic::kChecksKeepManual))}});
         int ty = py + 140;
@@ -456,7 +458,10 @@ void App::draw_checklist(Canvas& c) const {
             body().draw(c, px + 40, ty, l, kText);
             ty += body().line_height() + 4;
         }
-        draw_hints(c, {{PadGlyph::Cross, S("checks.delete")}, {PadGlyph::Circle, S("common.cancel")}});
+        std::vector<std::pair<PadGlyph, std::string>> ask = {{PadGlyph::Cross, S(chk_confirm_ == 3 ? "checks.delete_all" : "checks.delete")}};
+        if (chk_confirm_ == 1 && n > 1) ask.emplace_back(PadGlyph::Square, S("checks.delete_all"));
+        ask.emplace_back(PadGlyph::Circle, S("common.cancel"));
+        draw_hints(c, ask);
         return;
     }
     std::vector<std::pair<PadGlyph, std::string>> hints = {{PadGlyph::UpDown, S("common.select")}};
