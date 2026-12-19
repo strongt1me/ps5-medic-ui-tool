@@ -883,6 +883,11 @@ void collect_two_mounters(const Platform& p, Facts& f, const std::map<std::strin
             ps4.push_back({{"titleid", tid}, {"path", path}});
         if (!tid.empty()) kraken.emplace(tid, path);
     };
+    // Als Datei haengt Kraken Mount nur ".pkg" ein (Endung ohne Gross-/Kleinschreibung, kraken-mount scan.rs); eine abgeschaltete "….pkg.off" oder
+    // andere Dateien mit Title-ID im Namen zaehlen nicht (an der .52 am 19. Dez. 2026: Warnung blieb, obwohl Kraken das Spiel nicht mehr fuehrte).
+    auto is_pkg = [](const std::string& name) {
+        return name.size() > 4 && std::equal(name.end() - 4, name.end(), ".pkg", [](char a, char b) { return std::tolower(static_cast<unsigned char>(a)) == b; });
+    };
     auto sfo_only = [&](const std::string& dir) { return !p.fs().exists(dir + "/sce_sys/param.json") && p.fs().exists(dir + "/sce_sys/param.sfo"); };
     for (const auto& base : bases) {
         const std::string r = base + "/Kraken-Games";
@@ -895,7 +900,7 @@ void collect_two_mounters(const Platform& p, Facts& f, const std::map<std::strin
             const std::string path = r + "/" + e.name;
             std::smatch m;
             if (!e.is_dir) {
-                if (std::regex_search(e.name, m, tid_re)) note(m[1].str(), path, false);
+                if (is_pkg(e.name) && std::regex_search(e.name, m, tid_re)) note(m[1].str(), path, false);
                 continue;
             }
             if (std::string t = tid_of_dir(path); !t.empty() || sfo_only(path)) {
@@ -909,7 +914,7 @@ void collect_two_mounters(const Platform& p, Facts& f, const std::map<std::strin
                     std::string t = tid_of_dir(sub);
                     if (t.empty() && sfo_only(sub) && std::regex_search(c.name, m, tid_re)) t = m[1].str();
                     if (!t.empty() || sfo_only(sub)) note(t, sub, sfo_only(sub));
-                } else if (std::regex_search(c.name, m, tid_re)) {
+                } else if (is_pkg(c.name) && std::regex_search(c.name, m, tid_re)) {
                     note(m[1].str(), sub, false);
                 }
             }
