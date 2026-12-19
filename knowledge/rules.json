@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "db_version": "2026.11.75",
+  "db_version": "2026.11.76",
   "metrics": [
     {
       "id": "cpu_temp",
@@ -1780,6 +1780,12 @@
           {
             "fact": "games.two_mounters[].titleid",
             "exists": true
+          },
+          {
+            "not": {
+              "fact": "fan.cooling.port",
+              "eq": "open"
+            }
           }
         ]
       },
