@@ -3981,13 +3981,26 @@ void checks_archive_tests() {
         const std::size_t n_before = s2.checks().size();
         press(app, {Button::Options});
         app.render(cv);
-        press(app, {Button::Down, Button::Triangle, Button::Square});  // waehrend der Rueckfrage tun andere Tasten nichts
+        press(app, {Button::Down, Button::Triangle, Button::L1});  // waehrend der Rueckfrage tun andere Tasten nichts
         CHECK(app.screen() == App::Screen::CheckList && s2.checks().size() == n_before, "Check-up-Verlauf: Rueckfrage vor dem Loeschen, andere Tasten tun nichts");
         press(app, {Button::Circle});
         CHECK(app.screen() == App::Screen::CheckList && s2.checks().size() == n_before, "Check-up-Verlauf: Kreis bricht das Loeschen ab");
         press(app, {Button::Options, Button::Cross});
         app.render(cv);
         CHECK(app.screen() == App::Screen::CheckList && s2.checks().size() + 1 == n_before, "Check-up-Verlauf: Kreuz loescht den gewaehlten Check-up");
+        // Alle auf einmal (Marc, 19. Dez. 2026): in der Rueckfrage wechselt Quadrat zu "Alle loeschen", Kreis bricht auch dort ab, Kreuz loescht alle
+        CHECK(s2.checks().size() > 1, "Check-up-Verlauf: fuer 'Alle loeschen' liegen mehrere Check-ups");
+        press(app, {Button::Options, Button::Square});
+        app.render(cv);
+        write_png((std::filesystem::temp_directory_path() / "medic_checks_delete_all.png").string(), cv, 2);  // Sichtpruefung der Rueckfrage
+        press(app, {Button::Circle});
+        CHECK(s2.checks().size() + 1 == n_before, "Check-up-Verlauf: Kreis bricht auch 'Alle loeschen' ab");
+        press(app, {Button::Options, Button::Square, Button::Cross});
+        app.render(cv);
+        CHECK(app.screen() == App::Screen::CheckList && s2.checks().empty(), "Check-up-Verlauf: Quadrat und Kreuz loeschen alle Check-ups");
+        press(app, {Button::Down, Button::Cross, Button::Options, Button::Triangle});
+        app.render(cv);
+        CHECK(app.screen() == App::Screen::CheckList, "Check-up-Verlauf: nach dem Loeschen aller bleibt die leere Liste bedienbar");
         press(app, {Button::Circle});
     }
     // leere Liste und unlesbarer Eintrag
