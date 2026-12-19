@@ -171,6 +171,19 @@ void update_tests() {
               "Rollback: ein zweites Mal ist nichts mehr zurueckzunehmen");
         CHECK(slurp(sb.real(kRulesPath)) == old_text, "Rollback: der Versuch eines zweiten Rollbacks aendert nichts");
     }
+    {  // Rollback nach Ersetzen der aktiven Datei (etwa per FTP): abgelehnt, nichts veraendert
+        Sandbox sb;
+        spit(sb.real(kRulesPath), old_text);
+        put_update(sb, new_text, good_sum(new_text));
+        auto p = make_snapshot_platform(sb.dir.string(), /*writable=*/true);
+        CHECK(install_rule_update(*p, old_ver, ts).ok, "Rollback-Schutz: Installation gelingt");
+        const std::string foreign = new_text + "\n";
+        spit(sb.real(kRulesPath), foreign);
+        const auto before = sb.tree();
+        const auto rb = rollback_rule_update(*p, "20261109T110000Z");
+        CHECK(!rb.ok && rb.error == "changed_since_install" && slurp(sb.real(kRulesPath)) == foreign && sb.tree() == before,
+              "Rollback: eine nach der Installation ersetzte Datei bleibt aktiv, nichts wird bewegt");
+    }
     {  // Erstinstallation ohne aktive Datei (es galten die mitgelieferten Regeln)
         Sandbox sb;
         put_update(sb, new_text, good_sum(new_text));

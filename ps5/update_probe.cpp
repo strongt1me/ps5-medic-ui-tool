@@ -48,8 +48,17 @@ int main() {
                  o.old_version.c_str(), o.new_version.c_str(), o.new_rule_count, o.auth.c_str(), o.signed_by.c_str());
     std::fflush(log);
 
+    // Mindeststand wie in der App (local_service.cpp): nie aelter als die mitgelieferten Regeln
+    std::string shipped;
+    try {
+        shipped = medic::load_rules_from_file("/data/homebrew/PS5MEDIC/rules.json").db_version;
+    } catch (const std::exception&) {
+    }
+    const bool below = !shipped.empty() && !o.new_version.empty() && medic::compare_versions(o.new_version, shipped) < 0;
+    if (below) std::fprintf(log, "Unter dem Mindeststand (mitgeliefert %s): keine Installation\n", shipped.c_str());
+
     struct stat st;
-    if (o.state == medic::RuleUpdateOffer::State::Ready && ::stat("/data/ps5medic/update_probe_install", &st) == 0) {
+    if (!below && o.state == medic::RuleUpdateOffer::State::Ready && ::stat("/data/ps5medic/update_probe_install", &st) == 0) {
         const medic::RuleUpdateResult r = medic::install_rule_update(*platform, current, ts);
         std::fprintf(log, "Installation: ok=%d Fehler='%s' neue Version=%s Backup='%s'\n", r.ok ? 1 : 0, r.error.c_str(), r.new_version.c_str(), r.backup_path.c_str());
     } else {

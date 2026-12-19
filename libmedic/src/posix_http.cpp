@@ -25,6 +25,7 @@
 #include <condition_variable>
 #include <memory>
 #include <mutex>
+#include <atomic>
 #include <thread>
 
 #include "bearssl/inc/bearssl.h"
@@ -114,9 +115,13 @@ bool resolve_blocking(const HttpUrl& u, struct sockaddr_in& out) {
 
 // Namensaufloesung mit dem gemeinsamen Zeitlimit: getaddrinfo selbst kennt keins und blockiert bei einem toten Resolver lange. Es laeuft in einem
 // eigenen Thread; laeuft die Zeit ab, wird er losgelassen (er endet allein, der Zustand gehoert ihm gemeinsam). 1 = ok, 0 = nicht aufloesbar, -1 = Zeit.
+// Hoechstens zwei Aufloesungen gleichzeitig: ein toter Resolver haelt jeden losgelassenen Thread fest, und wiederholte Downloads haeuften sie sonst an.
+std::atomic<int> g_resolvers{0};
+
 int resolve(const HttpUrl& u, struct sockaddr_in& out, Clock::time_point deadline) {
     struct in_addr literal;
     if (inet_pton(AF_INET, u.host.c_str(), &literal) == 1) return resolve_blocking(u, out) ? 1 : 0;  // IP-Adresse: kein DNS noetig
+    if (g_resolvers.load() >= 2) return -1;  // die vorigen haengen noch: wie abgelaufene Zeit melden
     struct Shared {
         std::mutex m;
         std::condition_variable cv;
@@ -126,6 +131,7 @@ int resolve(const HttpUrl& u, struct sockaddr_in& out, Clock::time_point deadlin
     auto st = std::make_shared<Shared>();
     std::memset(&st->addr, 0, sizeof st->addr);
     try {
+        ++g_resolvers;
         std::thread([st, u]() {
             struct sockaddr_in a;
             const bool ok = resolve_blocking(u, a);
@@ -134,8 +140,10 @@ int resolve(const HttpUrl& u, struct sockaddr_in& out, Clock::time_point deadlin
             if (ok) st->addr = a;
             st->done = true;
             st->cv.notify_all();
+            --g_resolvers;
         }).detach();
     } catch (...) {
+        --g_resolvers;
         return resolve_blocking(u, out) ? 1 : 0;  // kein Thread moeglich: wie bisher blockierend
     }
     std::unique_lock<std::mutex> lk(st->m);
@@ -344,11 +352,25 @@ public:
         sock.deadline = deadline;
         std::unique_ptr<TlsSession> tls;
         if (u.tls) {
+            // Ein Zertifikat gehoert zu einem Namen: bei einer IP-Adresse wuerde BearSSL sie als Servernamen (SNI) senden und gegen den Namen im
+            // Zertifikat pruefen; das scheitert immer. Klar ablehnen (Durchsicht 18. Dez. 2026).
+            struct in_addr ip_literal;
+            if (inet_pton(AF_INET, u.host.c_str(), &ip_literal) == 1) {
+                r.error = "tls";
+                r.detail = "https mit IP-Adresse nicht moeglich: Namen verwenden oder http://";
+                return r;
+            }
             tls = std::make_unique<TlsSession>();
             size_t n_anchors = 0;
             const br_x509_trust_anchor* anchors = medic_tls_anchors(&n_anchors);
             br_ssl_client_init_full(&tls->sc, &tls->xc, anchors, n_anchors);
             br_ssl_engine_set_versions(&tls->sc.eng, BR_TLS12, BR_TLS12);
+            // Nur Schluesseltausch mit Vorwaertsgeheimnis und AEAD-Verfahren (GitHub bietet alle); init_full liess auch CBC und 3DES zu.
+            static const uint16_t kSuites[] = {
+                BR_TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256, BR_TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256,       BR_TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384,
+                BR_TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384,   BR_TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256, BR_TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256,
+            };
+            br_ssl_engine_set_suites(&tls->sc.eng, kSuites, sizeof kSuites / sizeof kSuites[0]);
             br_ssl_engine_set_buffer(&tls->sc.eng, tls->iobuf, sizeof tls->iobuf, 1);
             unsigned char seed[48];
             if (!fill_random(seed, sizeof seed)) {
@@ -399,6 +421,7 @@ public:
         std::size_t head_end = std::string::npos;
         long content_length = -1;
         bool chunked = false;
+        bool tls_unclean_end = false;
         int tail_tries = 0;  // Versuche, den Koerper am Schluss-Chunk als vollstaendig zu erkennen
         char buf[8192];
         for (;;) {
@@ -414,7 +437,11 @@ public:
                     // Sauberes Ende (close_notify) oder Abbruch der Verbindung nach dem Handshake zaehlt als Ende der Daten; ob die Antwort
                     // vollstaendig ist, entscheidet die Laenge weiter unten.
                     const int err = br_ssl_engine_last_error(&tls->sc.eng);
-                    if (err == BR_ERR_OK || (err == BR_ERR_IO && sock.eof)) break;
+                    if (err == BR_ERR_OK) break;
+                    if (err == BR_ERR_IO && sock.eof) {
+                        tls_unclean_end = true;  // ohne close_notify: nur mit Laengenangabe oder Chunks vollstaendig (unten)
+                        break;
+                    }
                     fail_io();
                     return r;
                 }
@@ -497,6 +524,10 @@ public:
                 return r;
             }
             body_raw.resize(static_cast<std::size_t>(content_length));
+        } else if (tls_unclean_end) {  // weder Laenge noch Chunks, und die Verbindung endete ohne close_notify: die Antwort kann abgeschnitten sein
+            r.error = "bad_response";
+            r.detail = "TLS-Verbindung ohne Abschluss beendet";
+            return r;
         }
         if (body_raw.size() > max_body) {
             r.error = "too_large";

@@ -58,7 +58,7 @@ RuleUpdateOffer check_rule_update(const IFileSystem& fs, const std::string& curr
 
 struct RuleUpdateResult {
     bool ok = false;
-    std::string error;        // Kennung: no_write | bad_timestamp | nothing_to_roll_back | backup_failed | write_failed | verify_failed
+    std::string error;        // Kennung: no_write | bad_timestamp | nothing_to_roll_back | changed_since_install | backup_failed | write_failed | verify_failed
                               // oder die reason aus RuleUpdateOffer
     std::string new_version;  // bei Erfolg: nach der Installation aktive Version
     std::string backup_path;  // gesicherte bisherige Datei (leer, wenn es keine gab)

@@ -35,10 +35,16 @@ std::string base_of(const std::string& p) {
 
 // Freier Zielname: der gewuenschte, sonst mit Zaehler (".2", ".3" ...). Ohne das scheiterte jede weitere Verschiebung in einen Quarantaeneordner,
 // sobald dort schon eine Datei gleichen Namens liegt (der Fix liesse sich nie wieder ausfuehren). Leer, wenn alle Namen belegt sind.
+// Auch leer, wenn der Name zu lang waere (FreeBSD: NAME_MAX 255 Byte je Name, PATH_MAX 1024 Byte mit Abschluss): rename() scheiterte sonst bei jedem
+// Versuch, und der ganze Plan wuerde zurueckgenommen. Der Eintrag faellt dann aus dem Plan wie einer ohne freien Namen.
+bool name_fits(const std::string& p) { return base_of(p).size() <= 255 && p.size() < 1024; }
+
 std::string free_target(const IFileSystem& fs, const std::set<std::string>& taken, const std::string& to) {
+    if (!name_fits(to)) return {};
     if (!fs.exists(to) && !taken.count(to)) return to;
     for (int n = 2; n < 100; ++n) {
         const std::string c = to + "." + std::to_string(n);
+        if (!name_fits(c)) return {};
         if (!fs.exists(c) && !taken.count(c)) return c;
     }
     return {};

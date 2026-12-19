@@ -332,8 +332,26 @@ bool PosixRw::rename(const std::string& from, const std::string& to) {
             return false;
         }
     } else {
-        fs::rename(a, b, ec);
-        if (ec) return false;
+        // Ein Ziel, das zwischen der Pruefung oben und dem Umbenennen auftaucht (FTP-Upload, ShadowMount+), wuerde rename() still ersetzen. Fuer Dateien
+        // daher erst ein zweiter Name per link() (scheitert mit EEXIST, wenn das Ziel schon da ist), dann der alte Name weg; die Daten bleiben dieselben.
+        // Kann das Dateisystem keine harten Verweise (exFAT, FAT), bleibt es beim rename() mit der Pruefung oben.
+        struct stat sa;
+        bool done = false;
+        if (::lstat(a.c_str(), &sa) == 0 && S_ISREG(sa.st_mode) && sa.st_nlink == 1) {
+            if (::link(a.c_str(), b.c_str()) == 0) {
+                if (::unlink(a.c_str()) != 0) {
+                    (void)::unlink(b.c_str());  // derselbe Inhalt bleibt unter dem alten Namen: nichts verloren
+                    return false;
+                }
+                done = true;
+            } else if (errno == EEXIST) {
+                return false;
+            }
+        }
+        if (!done) {
+            fs::rename(a, b, ec);
+            if (ec) return false;
+        }
     }
     sync_dir(b.parent_path());
     if (a.parent_path() != b.parent_path()) sync_dir(a.parent_path());
