@@ -449,8 +449,9 @@ ApplyResult apply_impl(const FixPlan& plan, Platform& p, const PathPolicy& polic
 
     // 3. Ausfuehren, jede Aenderung erst als "intent", dann als "op" ins Journal.
     std::vector<json> done;
-    auto abort_all = [&](const std::string& msg) {
-        std::string e2;
+    // left_over: etwas liegt nach einem Fehlschlag nicht mehr dort, wo es war (Rollback kann es nicht holen): der Abbruch gilt dann als unvollstaendig.
+    auto abort_all = [&](const std::string& msg, const std::string& left_over = std::string()) {
+        std::string e2 = left_over;
         for (auto it = done.rbegin(); it != done.rend(); ++it) {
             std::string e;
             if (!revert_op(p, policy, txn, *it, e)) e2 = e;
@@ -497,13 +498,19 @@ ApplyResult apply_impl(const FixPlan& plan, Platform& p, const PathPolicy& polic
             intent["sha_before"] = before;
             if (!append_journal(p, intent, err)) return abort_all(err);
 
-            if (!p.fs_rw()->rename(c.path, c.to)) return abort_all("Umbenennen fehlgeschlagen: " + c.path + " -> " + c.to);
+            const bool case_only = is_case_only_rename(c.path, c.to);
+            if (!p.fs_rw()->rename(c.path, c.to)) {
+                // Scheiterte eine Umbenennung nur der Schreibweise im zweiten Schritt UND der Weg zurueck, liegt die Datei unter dem Zwischennamen
+                // (.mc<pid>-<name>, posix_fs.cpp). Dann ist nichts "sauber zurueckgenommen": unvollstaendig melden, damit es im Verlauf auffaellt.
+                const bool src_left = case_only ? dir_has_name(p.fs(), c.path) : p.fs().exists(c.path);
+                return abort_all("Umbenennen fehlgeschlagen: " + c.path + " -> " + c.to,
+                                 src_left ? std::string() : "Quelle nach dem Fehlschlag nicht mehr unter ihrem Namen (Zwischenname .mc*-" + c.path.substr(c.path.rfind('/') + 1) + " im selben Ordner?): " + c.path);
+            }
             rec["kind"] = st.is_dir ? "dir" : "file";
             rec["size"] = st.size;
             // Ab hier ist die Operation passiert -> fuer Rollback vormerken, bevor weiter geprueft wird.
             rec["sha_before"] = before;
             done.push_back(rec);
-            const bool case_only = is_case_only_rename(c.path, c.to);
             const bool there = case_only ? dir_has_name(p.fs(), c.to) : p.fs().exists(c.to);
             const bool gone = case_only ? !dir_has_name(p.fs(), c.path) : !p.fs().exists(c.path);
             if (!there || !gone) return abort_all("Nachprüfung fehlgeschlagen: " + c.path);

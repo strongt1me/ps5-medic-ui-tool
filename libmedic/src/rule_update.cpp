@@ -297,6 +297,12 @@ RuleUpdateResult rollback_rule_update(Platform& p, const std::string& timestamp,
         }
         current.clear();
     }
+    // Wurde die aktive Datei seit der Installation ersetzt (etwa per FTP eine neuere), nimmt der Rollback nichts zurueck, was er installiert hat:
+    // ablehnen statt eine fremde Datei durch das alte Backup zu ersetzen (Durchsicht 18. Dez. 2026).
+    if (!current.empty() && !str_of(open, "sha256").empty() && sha256_hex(current) != str_of(open, "sha256")) {
+        r.error = "changed_since_install";
+        return r;
+    }
 
     if (backup.empty()) {
         // Vor dem Update gab es keine Datei im Wissensordner (es galten die mitgelieferten Regeln): beiseite legen.

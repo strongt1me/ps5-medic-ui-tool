@@ -2,6 +2,11 @@
 // Oberflaeche: Zustand, Tastenlogik, Ablauf (update) und Auswahl des Bildschirms (render). Gezeichnet wird in app_*.cpp.
 #include "app_internal.hpp"
 
+#include <atomic>
+#include <chrono>
+#include <exception>
+#include <thread>
+
 namespace medic::ui {
 
 using namespace app_detail;
@@ -525,8 +530,10 @@ void App::open_rules_update() {
 void App::install_updates() {
     rules_attempted_ = offer_.state == medic::RuleUpdateOffer::State::Ready;
     codes_attempted_ = codes_offer_.state == medic::RuleUpdateOffer::State::Ready;
-    update_result_ = rules_attempted_ ? svc_.install_rule_update() : medic::RuleUpdateResult{};
-    codes_result_ = codes_attempted_ ? svc_.install_codes_update() : medic::RuleUpdateResult{};
+    run_busy([&] {
+        update_result_ = rules_attempted_ ? svc_.install_rule_update() : medic::RuleUpdateResult{};
+        codes_result_ = codes_attempted_ ? svc_.install_codes_update() : medic::RuleUpdateResult{};
+    });
     update_was_rollback_ = false;
     finish_updates();
 }
@@ -728,7 +735,8 @@ void App::handle_impl(Button b) {
             } else if (b == Button::Down || b == Button::R1) {
                 prev_top_ = std::min(std::max(static_cast<int>(plan_.changes.size()) - 1, 0), prev_top_ + (b == Button::R1 ? prev_page_ : 1));
             } else if (b == Button::Cross && !plan_.empty()) {
-                const medic::ApplyResult r = svc_.apply_fix(plan_);
+                medic::ApplyResult r;
+                run_busy([&] { r = svc_.apply_fix(plan_); });
                 detail_from_game_ = false;
                 done_kind_ = DoneKind::Fix;
                 done_ok_ = r.ok;
@@ -874,7 +882,8 @@ void App::handle_impl(Button b) {
             break;
         case Screen::UndoConfirm:
             if (b == Button::Cross) {
-                const medic::UndoResult r = svc_.undo(undo_target_.txn);
+                medic::UndoResult r;
+                run_busy([&] { r = svc_.undo(undo_target_.txn); });
                 if (r.ok && !viewing_old_) has_result_ = false;  // der letzte Check-up zeigt den Stand vor dem Rueckgaengig: neu pruefen lassen
                 done_kind_ = DoneKind::Undo;
                 done_ok_ = r.ok;
@@ -1043,6 +1052,37 @@ void App::show_splash(const Canvas& image) {
     screen_ = Screen::Splash;
 }
 
+void App::run_busy(const std::function<void()>& work) {
+    if (!redraw_) {
+        work();
+        return;
+    }
+    busy_ = true;
+    std::atomic<bool> done{false};
+    std::exception_ptr err;
+    std::thread worker([&] {
+        try {
+            work();
+        } catch (...) {
+            err = std::current_exception();
+        }
+        done = true;
+    });
+    redraw_();  // "Bitte warten" sofort zeigen
+    auto last = std::chrono::steady_clock::now();
+    while (!done) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(20));
+        if (std::chrono::steady_clock::now() - last >= std::chrono::milliseconds(300) && !done) {
+            ++tick_;  // die Punkte hinter "Bitte warten" laufen mit
+            redraw_();
+            last = std::chrono::steady_clock::now();
+        }
+    }
+    worker.join();
+    busy_ = false;
+    if (err) std::rethrow_exception(err);
+}
+
 CheckResult App::run_check_with_progress() {
     check_progress_ = 0;
     svc_.set_progress([this](double v) {
@@ -1089,7 +1129,9 @@ void App::update() {
     }
     if (screen_ == Screen::SelfTest && st_state_ == StState::Running && st_rendered_) step_selftest();
     if (verify_ == Verify::Pending && verify_rendered_ && screen_ == Screen::FixDone) {  // Re-Detect nach der Reparatur
-        result_ = svc_.run_recheck();  // Ereignis-Hinweise des Check-ups davor bleiben stehen
+        CheckResult rechecked;
+        run_busy([&] { rechecked = svc_.run_recheck(); });
+        result_ = std::move(rechecked);  // Ereignis-Hinweise des Check-ups davor bleiben stehen
         svc_.commit_events();
         has_result_ = true;
         ++check_runs_;
@@ -1101,7 +1143,9 @@ void App::update() {
     }
     if (pending_download_ && download_rendered_) {  // erst ausfuehren, wenn "Lade herunter ..." sichtbar war
         pending_download_ = false;
-        download_result_ = svc_.download_rule_update();
+        medic::RuleDownloadResult dl;
+        run_busy([&] { dl = svc_.download_rule_update(); });
+        download_result_ = std::move(dl);
         if (download_result_.ok) {
             offer_ = svc_.check_rule_update();  // Echtheit, Schema und Version prueft der Kern, nicht der Download
             codes_offer_ = svc_.check_codes_update();
@@ -1159,6 +1203,13 @@ void App::render(Canvas& c) const {
             break;
         case Screen::UserTest: draw_usertest(c); break;
         case Screen::PadTest: draw_padtest(c); break;
+    }
+    if (busy_) {  // lange Arbeit laeuft (run_busy): Hinweis ueber dem Bildschirm, die Punkte zeigen, dass der Dienst lebt
+        const auto& S = Strings::get(lang_);
+        const int w = 760, h = 150, x = (c.width() - w) / 2, y = (c.height() - h) / 2;
+        c.fill_rect(0, 0, c.width(), c.height(), rgba(0, 0, 0, 110));
+        glass_panel(c, x, y, w, h, 24);
+        title().draw(c, x + 48, y + 46, S("common.busy") + std::string(static_cast<std::size_t>(tick_ % 4), '.'), kText);
     }
 }
 

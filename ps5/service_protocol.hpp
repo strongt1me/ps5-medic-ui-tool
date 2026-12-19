@@ -20,8 +20,10 @@
 #include <cstdint>
 #include <cstring>
 
+#include <fcntl.h>
 #include <netinet/in.h>
 #include <netinet/tcp.h>
+#include <poll.h>
 #include <sys/socket.h>
 #include <sys/time.h>
 #include <unistd.h>
@@ -78,6 +80,8 @@ inline void set_send_timeout(int s, int seconds) {
 }
 
 // Verbindung zu 127.0.0.1:port; -1 bei Fehler. Das Sendezeitlimit verhindert endloses Warten. big_buffers: grosse Puffer fuer den Bildstrom (set_stream_buffers).
+// Der Aufbau selbst ist auf send_timeout_s begrenzt (nicht blockierend mit poll): ein blockierendes connect() kennt unter FreeBSD kein Zeitlimit und
+// haengt, wenn die Warteschlange des Dienstes voll ist (Durchsicht 18. Dez. 2026).
 inline int connect_local(int port, int send_timeout_s = 5, bool big_buffers = false) {
     sockaddr_in sa;
     std::memset(&sa, 0, sizeof sa);
@@ -90,7 +94,22 @@ inline int connect_local(int port, int send_timeout_s = 5, bool big_buffers = fa
     set_send_timeout(s, send_timeout_s);
     set_nodelay(s);
     if (big_buffers) set_stream_buffers(s);  // vor connect(): erst dann richtet sich das Empfangsfenster danach
+    const int fl = fcntl(s, F_GETFL, 0);
+    const bool nb = fl >= 0 && fcntl(s, F_SETFL, fl | O_NONBLOCK) == 0;
     if (connect(s, reinterpret_cast<const sockaddr*>(&sa), sizeof sa) < 0) {
+        if (!nb || errno != EINPROGRESS) {
+            close(s);
+            return -1;
+        }
+        pollfd pfd{s, POLLOUT, 0};
+        int err = 0;
+        socklen_t len = sizeof err;
+        if (poll(&pfd, 1, send_timeout_s * 1000) != 1 || getsockopt(s, SOL_SOCKET, SO_ERROR, &err, &len) != 0 || err != 0) {
+            close(s);
+            return -1;
+        }
+    }
+    if (nb && fcntl(s, F_SETFL, fl) != 0) {  // wieder blockierend: Senden und Lesen der Aufrufer erwarten das
         close(s);
         return -1;
     }
