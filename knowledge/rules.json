@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "db_version": "2026.11.76",
+  "db_version": "2026.11.77",
   "metrics": [
     {
       "id": "cpu_temp",
@@ -1785,6 +1785,12 @@
             "not": {
               "fact": "fan.cooling.port",
               "eq": "open"
+            }
+          },
+          {
+            "not": {
+              "fact": "kraken.cc_managed",
+              "eq": true
             }
           }
         ]
@@ -3623,6 +3629,12 @@
           {
             "fact": "kraken.waiting_for_smp",
             "eq": true
+          },
+          {
+            "not": {
+              "fact": "kraken.cc_managed",
+              "eq": true
+            }
           }
         ]
       },

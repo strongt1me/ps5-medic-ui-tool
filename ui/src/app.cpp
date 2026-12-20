@@ -7,6 +7,8 @@
 #include <exception>
 #include <thread>
 
+#include <pthread.h>
+
 namespace medic::ui {
 
 using namespace app_detail;
@@ -1058,16 +1060,36 @@ void App::run_busy(const std::function<void()>& work) {
         return;
     }
     busy_ = true;
-    std::atomic<bool> done{false};
-    std::exception_ptr err;
-    std::thread worker([&] {
+    struct Job {
+        const std::function<void()>* work;
+        std::atomic<bool> done{false};
+        std::exception_ptr err;
+    } job;
+    job.work = &work;
+    // Eigener Stapel von 8 MB: Auf der PS5 ist der Standardstapel neuer Threads klein; der Regel-Download (TLS, Signatur, Pruefung der Texte)
+    // brachte den Dienst dort zum Absturz (an der .52 am 20. Dez. 2026), auf dem Hauptthread lief er.
+    auto body = [](void* arg) -> void* {
+        Job& j = *static_cast<Job*>(arg);
         try {
-            work();
+            (*j.work)();
         } catch (...) {
-            err = std::current_exception();
+            j.err = std::current_exception();
         }
-        done = true;
-    });
+        j.done = true;
+        return nullptr;
+    };
+    pthread_attr_t attr;
+    pthread_attr_init(&attr);
+    pthread_attr_setstacksize(&attr, 8u << 20);
+    pthread_t worker;
+    const bool started = pthread_create(&worker, &attr, body, &job) == 0;
+    pthread_attr_destroy(&attr);
+    if (!started) {  // kein Thread: wie frueher auf dem Hauptthread, ohne laufende Anzeige
+        busy_ = false;
+        work();
+        return;
+    }
+    std::atomic<bool>& done = job.done;
     redraw_();  // "Bitte warten" sofort zeigen
     auto last = std::chrono::steady_clock::now();
     while (!done) {
@@ -1078,9 +1100,9 @@ void App::run_busy(const std::function<void()>& work) {
             last = std::chrono::steady_clock::now();
         }
     }
-    worker.join();
+    pthread_join(worker, nullptr);
     busy_ = false;
-    if (err) std::rethrow_exception(err);
+    if (job.err) std::rethrow_exception(job.err);
 }
 
 CheckResult App::run_check_with_progress() {
