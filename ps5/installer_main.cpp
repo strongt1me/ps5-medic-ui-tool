@@ -3,7 +3,7 @@
 //
 // Die ELF steckt voll mit den Dateien der beiden Ordner und schreibt sie nach /data/homebrew (dorthin, wo alle Apps und Spiele liegen):
 //   /data/homebrew/FAKE42007/   eboot.bin (die native App), sce_module/libc.prx, sce_sys/icon0.png, sce_sys/param.json
-//   /data/homebrew/PS5MEDIC/    ps5medicservice.elf (der Dienst), rules.json, error_codes.json, sce_sys/icon0.png
+//   /data/homebrew/PS5MEDIC/    ps5medicservice.elf (der Dienst), rules.json, error_codes.json, titles.bin, sce_sys/icon0.png
 // ShadowMount+ erkennt den Ordner FAKE42007 und legt die Kachel "PS5 Medic" unter "Medien" an. Die Kachel startet die App, die den Dienst
 // beim ersten Start selbst an den ELF-Lader (Port 9021) sendet (docs/NATIVE.md). Dieser Installer startet nichts und braucht keine
 // erhoehten Rechte (Lesen und Schreiben unter /data geht aus einem elfldr-Payload heraus, docs/PHASE3.md).
@@ -38,9 +38,10 @@ MEDIC_INCBIN(app_param, MEDIC_TILE_DIR "/sce_sys/param.json");
 MEDIC_INCBIN(svc_elf, MEDIC_SERVICE_ELF);
 MEDIC_INCBIN(svc_rules, MEDIC_RULES_JSON);
 MEDIC_INCBIN(svc_codes, MEDIC_ERROR_CODES_JSON);
+MEDIC_INCBIN(svc_titles, MEDIC_TITLES_BIN);
 MEDIC_INCBIN(svc_icon, MEDIC_FOLDER_ICON);
 extern "C" const unsigned char app_eboot[], app_eboot_end[], app_libc[], app_libc_end[], app_icon[], app_icon_end[], app_param[], app_param_end[],
-    svc_elf[], svc_elf_end[], svc_rules[], svc_rules_end[], svc_codes[], svc_codes_end[], svc_icon[], svc_icon_end[];
+    svc_elf[], svc_elf_end[], svc_rules[], svc_rules_end[], svc_codes[], svc_codes_end[], svc_titles[], svc_titles_end[], svc_icon[], svc_icon_end[];
 
 namespace fs = std::filesystem;
 
@@ -164,6 +165,7 @@ int main() {
         {kSvcDir, "/ps5medicservice.elf", svc_elf, sz(svc_elf, svc_elf_end)},
         {kSvcDir, "/rules.json", svc_rules, sz(svc_rules, svc_rules_end)},
         {kSvcDir, "/error_codes.json", svc_codes, sz(svc_codes, svc_codes_end)},
+        {kSvcDir, "/titles.bin", svc_titles, sz(svc_titles, svc_titles_end)},
         {kSvcDir, "/sce_sys/icon0.png", svc_icon, sz(svc_icon, svc_icon_end)},
         {kAppDir, "/sce_module/libc.prx", app_libc, sz(app_libc, app_libc_end)},
         {kAppDir, "/eboot.bin", app_eboot, sz(app_eboot, app_eboot_end)},

@@ -726,6 +726,27 @@ ExportResult export_snapshot(const Platform& p, const Facts& facts, const std::s
             ex.write("/user/app/" + e["titleid"].get<std::string>() + "/" + (kind == "image" ? "mount_img.lnk" : "mount.lnk"), e["path"].get<std::string>());
         }
 
+    // Geisterkacheln: nur die Link-Datei (die Quelle fehlt ja gerade); die Speicherliste steht schon in system.json.
+    // Die uebrigen Link-Dateien (oben) zeigen oft auf Ziele, die der Export nicht mitnimmt (Ordner unter /data, Images): Damit daraus am PC
+    // keine Geisterkachel wird, bekommen diese Titel die Marke "gerade eingehaengt" (/system_ex/app/<ID>/eboot.bin, leer), die collect_ghost_tiles ueberspringt.
+    std::set<std::string> ghost_ids;
+    if (const auto* g = facts.get("tiles.ghost"); g && g->is_array())
+        for (const auto& e : *g)
+            if (e.is_object() && e.contains("titleid") && e["titleid"].is_string()) ghost_ids.insert(e["titleid"].get<std::string>());
+    if (const auto* l = facts.get("smp.mount_links"); l && l->is_array())
+        for (const auto& e : *l)
+            if (e.is_object() && e.contains("titleid") && e["titleid"].is_string()) {
+                const std::string id = e["titleid"].get<std::string>();
+                if (safe_name(id) && !ghost_ids.count(id)) ex.write("/system_ex/app/" + id + "/eboot.bin", "");
+            }
+    if (const auto* g = facts.get("tiles.ghost"); g && g->is_array())
+        for (const auto& e : *g) {
+            if (!e.is_object() || !e.contains("titleid") || !e["titleid"].is_string() || !e.contains("kind") || !e["kind"].is_string() || !e.contains("source") || !e["source"].is_string()) continue;
+            const std::string id = e["titleid"].get<std::string>(), kind = e["kind"].get<std::string>();
+            if (!safe_name(id) || (kind != "image" && kind != "folder")) continue;
+            ex.write("/user/app/" + id + "/" + (kind == "image" ? "mount_img.lnk" : "mount.lnk"), e["source"].get<std::string>());
+        }
+
     // Spielstaende mit fremder Konto-ID (Befund savedata.foreign_account): nur die kleinen Metadaten (PSF), mit Platzhalter statt der
     // echten Konto-IDs (Konto-IDs gehoeren nicht in einen Export); das Ergebnis am PC bleibt dasselbe, weil nur "gleich/verschieden" zaehlt.
     if (const auto* l = facts.get("savedata.foreign"); l && l->is_array()) {

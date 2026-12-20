@@ -1315,6 +1315,47 @@ void collect_content_leftovers(const Platform& p, Facts& f) {
     f.set("content.download_tasks", std::move(tasks));
 }
 
+// Geisterkacheln (20. Dez. 2026): ShadowMount+ legt je Titel /user/app/<ID>/mount_img.lnk (Image) bzw. mount.lnk (Ordner) an. Zeigt die Datei auf ein
+// Image oder einen Ordner, den es nicht mehr gibt, bleibt die Kachel stehen, startet aber nicht mehr. An der .52 am 20. Dez. 2026 gelesen: 26 Kacheln
+// mit Link-Datei, davon 25 gerade nicht eingehaengt (normal, eingehaengt wird erst beim Start) und 3 mit fehlender Quelle.
+// Gemeldet wird nur, wenn das Laufwerk der Quelle sicher da ist: /data und /user immer, /mnt/usbN und /mnt/extN nur mit einem echten Eintrag in der
+// Speicherliste (kein tmpfs-Platzhalter). Ein abgezogenes Laufwerk ist kein Geist (dafuer gibt es smp.missing_drive_paths). Ist der Titel gerade
+// eingehaengt (/system_ex/app/<ID>/eboot.bin), zaehlt er nicht. Nur Namen und die kleinen Link-Dateien werden gelesen (D17).
+// tiles.ghost[].{titleid,kind,source,desc}
+void collect_ghost_tiles(const Platform& p, Facts& f) {
+    const IFileSystem& fs = p.fs();
+    static const std::regex game_id(R"(^(PPSA|CUSA)[0-9]{5}$)");
+    static const std::regex drive_re(R"(^/mnt/(usb|ext)[0-9]+(/|$))");
+    const std::vector<StorageInfo> storage = p.sys().storage();
+    auto drive_present = [&](const std::string& path) {
+        if (path.rfind("/data/", 0) == 0 || path.rfind("/user/", 0) == 0) return true;
+        std::smatch m;
+        if (!std::regex_search(path, m, drive_re)) return false;  // anderer Ort: nicht sicher genug
+        const std::string drive = path.substr(0, path.find('/', 5));
+        const auto it = std::find_if(storage.begin(), storage.end(), [&](const StorageInfo& s) { return s.mount == drive; });
+        return it != storage.end() && it->fstype != "tmpfs" && !it->fstype.empty();
+    };
+    json ghosts = json::array();
+    for (const auto& app : fs.list_dir("/user/app")) {
+        if (!app.is_dir || !std::regex_match(app.name, game_id) || ghosts.size() >= 100) continue;
+        if (fs.exists("/system_ex/app/" + app.name + "/eboot.bin")) continue;  // gerade eingehaengt
+        for (const char* kind : {"image", "folder"}) {
+            std::string text;
+            if (!fs.read_file("/user/app/" + app.name + "/" + (std::string(kind) == "image" ? "mount_img.lnk" : "mount.lnk"), text) || text.size() > 1024) continue;
+            const auto nl = text.find_first_of("\r\n");
+            if (nl != std::string::npos) text.erase(nl);
+            while (!text.empty() && (text.back() == '\0' || text.back() == ' ')) text.pop_back();
+            while (!text.empty() && text.front() == ' ') text.erase(0, 1);
+            if (text.size() < 2 || text[0] != '/' || text.find("/../") != std::string::npos) break;
+            if (std::string(kind) == "folder" && text.rfind("/mnt/shadowmnt", 0) == 0) break;  // Einhaengepunkt eines Images, keine Quelle
+            if (!fs.exists(text) && drive_present(text))
+                ghosts.push_back({{"titleid", app.name}, {"kind", kind}, {"source", text}, {"desc", app.name + ": " + text}});
+            break;  // je Titel nur die erste Link-Datei (das Image hat Vorrang)
+        }
+    }
+    f.set("tiles.ghost", std::move(ghosts));
+}
+
 // ---------------------------------------------------------------------------------------------------------------------------------------------------------------
 // Runde 2 (28. Nov. 2026): Spuren weiterer Werkzeuge, nur Namen, Logzeilen und kleine Dateien (Quellen je Fakt; Marc: belegte Vorschlaege bauen, D17 bleibt).
 // ---------------------------------------------------------------------------------------------------------------------------------------------------------------

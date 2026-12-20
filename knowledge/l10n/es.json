@@ -607,6 +607,10 @@
   "jb.entry_seen": {
    "text": "Medic ha reconocido un punto de entrada de jailbreak (ver lista: Y2JB a través de la app de YouTube o LiteJB). No es un error. Importante con Y2JB: no actualices la app de YouTube; de lo contrario, el archivo download0.dat desaparece.",
    "confidence_reason": "Reconocido por el archivo download0.dat de la app de YouTube o por el icono LITE00001."
+  },
+  "tiles.ghost": {
+   "text": "Icono fantasma: estos iconos apuntan a una imagen o carpeta que ya no existe (ver lista), aunque la unidad está conectada. El icono sigue ahí, pero el juego no arranca. Si el archivo se movió o se renombró, vuelve a ponerlo en su sitio anterior con su nombre anterior. Si no, el icono se puede quitar con Opciones → Eliminar; eso solo quita el icono, porque la imagen ya no está. Medic no cambia nada.",
+   "confidence_reason": "Medic lee el archivo de enlace de ShadowMount+ (mount_img.lnk o mount.lnk) y comprueba si su destino sigue existiendo. Solo avisa si la unidad está conectada con seguridad (/data, /user o una unidad USB o de almacenamiento ampliado real) y el título no está montado en este momento. Una unidad desconectada no cuenta."
   }
  },
  "coverage": {

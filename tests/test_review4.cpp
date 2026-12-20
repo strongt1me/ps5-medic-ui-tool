@@ -17,6 +17,7 @@
 #include "medic/selftest.hpp"
 #include "medic/snapshot_export.hpp"
 #include "medic/text_policy.hpp"
+#include "medic/title_catalog.hpp"
 #include "testutil.hpp"
 
 #include <nlohmann/json.hpp>
@@ -615,10 +616,37 @@ void update_leftover_tests() {
           "Update-Reste: nur der Ordner mit ausschliesslich Update-Dateien zaehlt (nicht mit sce_sys, nicht mit Unterordner)");
 }
 
+void title_catalog_tests() {
+    TitleCatalog c;
+    CHECK(c.load_text("# Kopf\nPPSA09902\tZweites Spiel\nCUSA09901\tErstes Spiel \r\nkaputt\n"), "Titelliste: Text wird geladen");
+    CHECK(c.size() == 2 && c.find("CUSA09901") == "Erstes Spiel" && c.find("PPSA09902") == "Zweites Spiel", "Titelliste: Namen werden gefunden (auch unsortiert)");
+    CHECK(c.find("PPSA09903").empty() && c.find("").empty() && c.find("# Kopf").empty(), "Titelliste: unbekannte Kennung liefert nichts");
+    CHECK(!c.load_packed("MTL1") && !c.load_packed("XXXX12345678") && !c.load_packed(std::string("MTL1\x05\0\0\0abcde", 13)), "Titelliste: kaputte gepackte Daten werden abgelehnt");
+
+    CHECK(load_title_catalog_file(std::string(MEDIC_SOURCE_DIR) + "/knowledge/titles.bin"), "Titelliste: knowledge/titles.bin laesst sich laden");
+    const auto real = title_catalog();
+    CHECK(real && real->size() > 50000 && !real->find("CUSA00001").empty(), "Titelliste: mitgelieferte Liste hat PS4- und PS5-Titel");
+
+    auto mine = std::make_shared<TitleCatalog>();
+    mine->load_text("PPSA09901\tTestspiel Eins\n");
+    set_title_catalog(mine);
+    const Facts f = collect_all(*make_snapshot_platform(std::string(MEDIC_SOURCE_DIR) + "/tests/fixtures/ghost_tile_pos"));
+    set_title_catalog(nullptr);  // die Fixture-Tests laufen ohne Titelliste
+    const json* g = f.get("tiles.ghost");
+    CHECK(g && g->is_array() && g->size() == 2, "Geisterkacheln: Image unter /data und Ordner auf angeschlossenem USB-Laufwerk fehlen");
+    bool named = false;
+    if (g && g->is_array())
+        for (const auto& e : *g)
+            if (e.value("titleid", "") == "PPSA09901")
+                named = e.value("name", "") == "Testspiel Eins" && e.value("desc", "") == "PPSA09901: /data/images/Spiel_A.exfat - Testspiel Eins";
+    CHECK(named, "Geisterkacheln: Name aus der Titelliste steht in der Beschreibung");
+}
+
 }  // namespace
 
 void review4_tests() {
     update_leftover_tests();
+    title_catalog_tests();
     unreadable_procs_tests();
     read_tail_tests();
     dump_safe_tests();

@@ -9,6 +9,7 @@
 #include "medic/report.hpp"
 #include "medic/rules.hpp"
 #include "medic/sqlite_check.hpp"
+#include "medic/title_catalog.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -2153,10 +2154,35 @@ void collect_app_registry(const Platform& p, Facts& f) {
     f.set("appdb.unregistered", std::move(unregistered));
 }
 
+// Namen fuer Reste ohne Kachel (20. Dez. 2026): Eintraege mit titleid und desc bekommen "name" und " - <Name>" am Ende von desc.
+// Zuerst der Name aus den Metadaten der Konsole (titles.names), sonst aus der mitgelieferten Titelliste (title_catalog.hpp, andshrew, MIT).
+static void apply_title_names(Facts& f) {
+    const json* console_names = f.get("titles.names");
+    const auto catalog = title_catalog();
+    auto lookup = [&](const std::string& id) {
+        if (console_names && console_names->is_object() && console_names->contains(id) && (*console_names)[id].is_string()) return (*console_names)[id].get<std::string>();
+        return catalog ? catalog->find(id) : std::string();
+    };
+    static const std::pair<const char*, const char*> kLists[] = {{"content", "dlc_without_game"}, {"content", "license_without_game"}, {"content", "download_tasks"},
+                                                                 {"apps", "update_leftover"}, {"tiles", "ghost"}};
+    json& root = f.root();
+    for (const auto& [group, list] : kLists) {
+        if (!root.contains(group) || !root[group].is_object() || !root[group].contains(list) || !root[group][list].is_array()) continue;
+        for (auto& e : root[group][list]) {
+            if (!e.is_object() || !e.contains("titleid") || !e["titleid"].is_string() || !e.contains("desc") || !e["desc"].is_string()) continue;
+            std::string name = lookup(e["titleid"].get<std::string>());
+            if (name.size() > 120) name.resize(120);
+            if (name.empty() || name == e["titleid"].get<std::string>()) continue;
+            e["name"] = name;
+            e["desc"] = e["desc"].get<std::string>() + " - " + name;
+        }
+    }
+}
+
 Facts collect_all(const Platform& p, const std::function<void(int, int)>& progress) {
     Facts f;
     json failed = json::array();
-    constexpr int kSteps = 40;  // 39 Collectors + Gateway (nur fuer die Fortschrittsanzeige; Abweichungen schaden nicht)
+    constexpr int kSteps = 42;  // 40 Collectors + Namen + Gateway (nur fuer die Fortschrittsanzeige; Abweichungen schaden nicht)
     int done = 0;
     // Jeder Collector einzeln: ein Fehler (z. B. beschaedigtes JSON in einer von Hand bearbeiteten Datei) beendet nicht den ganzen Check-up,
     // sondern wird als collector.failed vermerkt; die uebrigen Fakten bleiben gueltig (Audit 12. Nov. 2026)
@@ -2210,7 +2236,9 @@ Facts collect_all(const Platform& p, const std::function<void(int, int)>& progre
     MEDIC_RUN(collect_klog);
     MEDIC_RUN(collect_app_registry);
     MEDIC_RUN(collect_content_leftovers);
+    MEDIC_RUN(collect_ghost_tiles);
 #undef MEDIC_RUN
+    run("titles.apply", [&] { apply_title_names(f); });
     run("net.gateway", [&] {
         if (const std::string gw = p.sys().default_gateway(); !gw.empty()) f.set("net.gateway", gw);  // fuer den lokalen Netztest des Selbsttests
     });

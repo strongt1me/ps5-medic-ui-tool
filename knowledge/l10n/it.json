@@ -607,6 +607,10 @@
   "jb.entry_seen": {
    "text": "Medic ha riconosciuto un punto di accesso al jailbreak (vedi elenco: Y2JB tramite l'app YouTube o LiteJB). Non è un errore. Importante con Y2JB: non aggiornare l'app YouTube, altrimenti il file download0.dat sparisce.",
    "confidence_reason": "Riconosciuto dal file download0.dat dell'app YouTube o dal riquadro LITE00001."
+  },
+  "tiles.ghost": {
+   "text": "Riquadro fantasma: questi riquadri rimandano a un'immagine o a una cartella che non esiste più (vedi elenco), anche se l'unità è collegata. Il riquadro resta, ma il gioco non si avvia. Se il file è stato spostato o rinominato, rimettilo nella posizione precedente con il nome precedente. Altrimenti il riquadro può essere eliminato con Opzioni → Elimina; questo rimuove solo il riquadro, perché l'immagine manca già. Medic non modifica nulla.",
+   "confidence_reason": "Medic legge il file di collegamento di ShadowMount+ (mount_img.lnk o mount.lnk) e verifica se la sua destinazione esiste ancora. Segnala solo se l'unità è sicuramente collegata (/data, /user o una vera unità USB o di archiviazione estesa) e il titolo non è montato in questo momento. Un'unità scollegata non conta."
   }
  },
  "coverage": {

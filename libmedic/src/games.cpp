@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "medic/games.hpp"
+#include "medic/title_catalog.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -226,6 +227,10 @@ std::vector<GameInfo> collect_game_infos(const Facts& facts, const std::vector<F
     if (const json* names = facts.get("titles.names"); names && names->is_object())
         for (auto& [id, g] : games)
             if (g.name.empty() && names->contains(id) && (*names)[id].is_string()) g.name = (*names)[id].get<std::string>();
+    // Sonst aus der mitgelieferten Titelliste (andshrew, MIT; nur wenn geladen), z. B. fuer Eintraege der App-Datenbank ohne Ordner
+    if (const auto catalog = title_catalog())
+        for (auto& [id, g] : games)
+            if (g.name.empty()) g.name = catalog->find(id);
 
     // ™ und ® stehen nicht in der eingebauten Schrift (es erschiene ein "?"): aus den Namen entfernen
     for (auto& [id, g] : games)

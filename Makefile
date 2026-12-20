@@ -57,7 +57,7 @@ PS5_SERVICE_ELF := $(PS5_BUILD)/ps5medicservice.elf
 PS5_SERVICE_OBJS := $(patsubst %.cpp,$(PS5_BUILD)/%.o,$(PS5_CORE_SRCS) $(PS5_UI_SRCS) ps5/ps5_http.cpp ps5/service_main.cpp) $(patsubst %.c,$(PS5_BUILD)/%.o,$(PS5_C_SRCS))
 # Installer zum Senden an den ELF-Lader (docs/NATIVE.md):
 #   ps5medic-launcher.elf  der Installer zum Senden (ps5/installer_main.cpp): schreibt die native App FAKE42007 (build-native/FAKE42007) und den Dienst
-#                          PS5MEDIC (ps5medicservice.elf, rules.json, error_codes.json, Icon) nach /data/homebrew; braucht weder Lader noch Rechte
+#                          PS5MEDIC (ps5medicservice.elf, rules.json, error_codes.json, titles.bin, Icon) nach /data/homebrew; braucht weder Lader noch Rechte
 PS5_LAUNCHER_ELF := $(PS5_BUILD)/ps5medic-launcher.elf
 PS5_LAUNCHER_OBJS := $(PS5_BUILD)/ps5/installer_main.o
 # TLS fuer den Regel-Download (https://) kommt von BearSSL (third_party/bearssl) ueber normale Sockets; keine Systembibliothek noetig
@@ -149,9 +149,9 @@ $(PS5_BUILD)/ui/src/splash.o: ui/assets/splash.jpg ui/assets/background.jpg
 
 # Installer: die Dateien stecken per .incbin im Objekt. native-ui (phony) baut die App neu, bevor sie eingebunden wird.
 INSTALL_ROOT ?= /data/homebrew
-$(PS5_BUILD)/ps5/installer_main.o: private PS5_CXXFLAGS += '-DMEDIC_INSTALL_ROOT="$(INSTALL_ROOT)"' '-DMEDIC_TILE_DIR="$(CURDIR)/build-native/FAKE42007"' '-DMEDIC_SERVICE_ELF="$(CURDIR)/$(PS5_SERVICE_ELF)"'     '-DMEDIC_RULES_JSON="$(CURDIR)/knowledge/rules.json"' '-DMEDIC_ERROR_CODES_JSON="$(CURDIR)/knowledge/error_codes.json"' '-DMEDIC_FOLDER_ICON="$(CURDIR)/ps5/homebrew/sce_sys/icon0.png"'
+$(PS5_BUILD)/ps5/installer_main.o: private PS5_CXXFLAGS += '-DMEDIC_INSTALL_ROOT="$(INSTALL_ROOT)"' '-DMEDIC_TILE_DIR="$(CURDIR)/build-native/FAKE42007"' '-DMEDIC_SERVICE_ELF="$(CURDIR)/$(PS5_SERVICE_ELF)"'     '-DMEDIC_RULES_JSON="$(CURDIR)/knowledge/rules.json"' '-DMEDIC_ERROR_CODES_JSON="$(CURDIR)/knowledge/error_codes.json"' '-DMEDIC_TITLES_BIN="$(CURDIR)/knowledge/titles.bin"' '-DMEDIC_FOLDER_ICON="$(CURDIR)/ps5/homebrew/sce_sys/icon0.png"'
 
-$(PS5_BUILD)/ps5/installer_main.o: ps5/installer_main.cpp native-ui $(PS5_SERVICE_ELF) knowledge/rules.json knowledge/error_codes.json ps5/homebrew/sce_sys/icon0.png
+$(PS5_BUILD)/ps5/installer_main.o: ps5/installer_main.cpp native-ui $(PS5_SERVICE_ELF) knowledge/rules.json knowledge/error_codes.json knowledge/titles.bin ps5/homebrew/sce_sys/icon0.png
 	@mkdir -p $(dir $@)
 	$(PS5_CXX) $(PS5_CXXFLAGS) -MMD -MP -c $< -o $@
 
@@ -221,6 +221,7 @@ dist: ps5 ps5-service native-ui ps5-launcher
 	cp $(PS5_ELF) $(DIST_DIR)/PS5MEDIC/ps5medic.elf
 	cp knowledge/rules.json $(DIST_DIR)/PS5MEDIC/rules.json
 	cp knowledge/error_codes.json $(DIST_DIR)/PS5MEDIC/error_codes.json
+	cp knowledge/titles.bin $(DIST_DIR)/PS5MEDIC/titles.bin
 	cp ps5/homebrew/sce_sys/icon0.png $(DIST_DIR)/PS5MEDIC/sce_sys/icon0.png
 	cp -r build-native/$(NATIVE_ID) $(DIST_DIR)/$(NATIVE_ID)
 	cp LICENSE README.md README.de.md README.fr.md README.it.md README.es.md THIRD_PARTY.md $(DIST_DIR)/
