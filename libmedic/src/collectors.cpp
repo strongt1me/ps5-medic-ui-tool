@@ -662,12 +662,39 @@ void collect_plugins(const Platform& p, Facts& f) {
 
 // apps.oversized[]: installierte Apps, die laut param.json (downloadDataSize in MiB) mehrere GiB reservieren, obwohl
 // ihre Dateien zusammen unter 1 GiB bleiben. Gepruft wird nur dann, wenn die Reservierung gross genug ist.
+//
+// apps.update_leftover[].{titleid,path,files,desc}: Spielordner unter /user/app, in denen nur Arbeitsdateien einer Update-Installation liegen (delta.pkg,
+// latest.pbm, latest.pbm.backup, patch_disc.relocinfo, latest_deltasource.map) und sonst nichts: kein Spiel (kein eboot.bin, kein sce_sys). Nach PS5 Cleanup
+// 1.8 (rest_ordner.h, GPL-3.0-or-later, da_Chris86; an einer Konsole: nur diese Dateien, 12 MB, Titel nicht mehr im Menue). Streng: genau diese Namen, nur
+// Dateien; ein Unterordner oder eine andere Datei, und der Ordner zaehlt nicht.
 void collect_apps(const Platform& p, Facts& f) {
     const IFileSystem& fs = p.fs();
-    json arr = json::array();
+    json arr = json::array(), leftover = json::array();
+    static const std::set<std::string> update_files = {"delta.pkg", "latest.pbm", "latest.pbm.backup", "patch_disc.relocinfo", "latest_deltasource.map"};
+    static const std::regex game_id(R"(^(PPSA|CUSA)[0-9]{5}$)");
     for (const auto& app : fs.list_dir("/user/app")) {
         if (!app.is_dir) continue;
         const std::string dir = join_path("/user/app", app.name);
+        if (std::regex_match(app.name, game_id) && leftover.size() < 50) {
+            const auto entries = fs.list_dir(dir);
+            std::uint64_t bytes = 0;
+            json names = json::array();
+            bool only_update = !entries.empty();
+            for (const auto& e : entries) {
+                if (e.is_dir || !update_files.count(e.name)) {
+                    only_update = false;
+                    break;
+                }
+                bytes += e.size;
+                names.push_back(e.name);
+            }
+            if (only_update) {
+                std::string list;
+                for (const auto& n : names) list += (list.empty() ? "" : ", ") + n.get<std::string>();
+                leftover.push_back({{"titleid", app.name}, {"path", dir}, {"files", names}, {"bytes", bytes}, {"desc", dir + ": " + list}});
+                continue;
+            }
+        }
         std::string text;
         if (!fs.read_file(join_path(dir, "sce_sys/param.json"), text)) continue;
         const json param = json::parse(text, nullptr, false);
@@ -683,6 +710,7 @@ void collect_apps(const Platform& p, Facts& f) {
         arr.push_back({{"titleid", app.name}, {"name", app_title_name(param, app.name)}, {"reserved_mib", mib}, {"content_bytes", sum}});
     }
     f.set("apps.oversized", std::move(arr));
+    f.set("apps.update_leftover", std::move(leftover));
 }
 
 namespace {

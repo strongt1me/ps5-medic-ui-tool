@@ -3,7 +3,7 @@
 
 **Deutsch** · [English](en/RULE_TABLE.md)
 
-Erzeugt von `tools/gen_rule_table.py` aus `knowledge/rules.json` (db_version 2026.11.77, 159 Regeln). Nicht von Hand aendern.
+Erzeugt von `tools/gen_rule_table.py` aus `knowledge/rules.json` (db_version 2026.11.77, 165 Regeln). Nicht von Hand aendern.
 
 | Regel | Stufe | Firmware | Reparatur | Nachweis | Aussage |
 |---|---|---|---|---|---|
@@ -12,6 +12,7 @@ Erzeugt von `tools/gen_rule_table.py` aus `knowledge/rules.json` (db_version 202
 | `ampr.trace_problem` | warning | alle | - | todo | Das Debug-Protokoll von ampr-emu-ng (/data/ampr_emu_trace.txt, letzter Spielstart) meldet einen Fehler: Index abgelehnt, Packs nicht verb... |
 | `appdb.orphan_entry` | warning | alle | - | todo | Die Datenbank der Systemsoftware (app.db) führt einen Titel, dessen Ordner unter /user/app oder /system_ex/app fehlt (Evidenz: Titel-ID):... |
 | `appdb.unregistered_folder` | info | alle | - | todo | Unter /user/app liegt ein Titelordner (PPSA/CUSA), den die Datenbank der Konsole nicht kennt; das Spiel fehlt in der Bibliothek. |
+| `apps.update_leftover` | info | alle | - | doc | Unter /user/app liegt ein Spielordner, in dem nur Arbeitsdateien einer Update-Installation liegen (delta.pkg, latest.pbm, latest.pbm.back... |
 | `apr.updater_present` | info | alle | - | todo | APR Emu Updater ist installiert (/data/apr-emu-updater). |
 | `autoload.elfldr_without_delay` | warning | alle | `autoload_insert_delay` | doc | In der Autoload-Liste folgt auf den Loader (elfldr) sofort der nächste Eintrag. |
 | `autoload.entry_duplicate` | info | alle | `autoload_remove_duplicates` | doc | Ein Eintrag steht mehrfach in der Autoload-Liste und wird jedes Mal gesendet (die Loader entfernen Doppelte nicht). |
@@ -76,6 +77,8 @@ Erzeugt von `tools/gen_rule_table.py` aus `knowledge/rules.json` (db_version 202
 | `hen.etahen_game_rest_kill` | info | alle | - | doc | In etaHEN ist 'Game_rest_kill' (oder 'Util_rest_kill') eingeschaltet: Beim Ruhemodus beendet etaHEN das offene Spiel bzw. |
 | `hen.etahen_with_kstufflite_latest_fw` | critical | >=13.60 | - | community | etaHEN und kstuff (kstuff-lite oder kstuff-ng) laufen gleichzeitig. |
 | `hen.jb_too_early` | info | alle | - | community | Der erste Prozess der Jailbreak-Kette startete weniger als 60 Sekunden nach dem Einschalten. |
+| `hen.variant_seen` | info | alle | - | doc | Medic hat eine HEN-Variante erkannt, die es noch nicht im Einzelnen prüft (siehe Liste: OnionHEN, nexHEN oder HyperHEN). |
+| `jb.entry_seen` | info | alle | - | doc | Medic hat einen Jailbreak-Einstieg erkannt (siehe Liste: Y2JB über die YouTube-App oder LiteJB). |
 | `kraken.ampr_foreign` | info | alle | - | community | Im Ordner /data/krakenmount/ampr/ liegt eine von Hand abgelegte Datei („is not a bundled ampr-emu-ng: kept“). |
 | `kraken.api_ampr_hand` | info | alle | - | todo | Kraken Mount nutzt eine von Hand eingelegte ampr-emu-ng-Laufzeit (Zustand „hand“) statt der mitgelieferten oder heruntergeladenen. |
 | `kraken.api_ampr_missing` | warning | alle | - | todo | Kraken Mount hat keine brauchbare ampr-emu-ng-Laufzeit (Zustand „missing“ oder „error“). |
@@ -131,6 +134,7 @@ Erzeugt von `tools/gen_rule_table.py` aus `knowledge/rules.json` (db_version 202
 | `smp.image_mount_0x60` | warning | alle | - | community | ShadowMount+ kann ein Image nicht einhängen (Fehler 0x00000060): Das Image ist angehängt, aber sein Dateisystem lässt sich nicht öffnen. |
 | `smp.image_sector_autotune` | info | alle | - | doc | ShadowMount+ hat die Sektorgröße eines Images automatisch angepasst (ab 1.7beta12 steht der Wert in der profiles.ini unter [image:DATEI],... |
 | `smp.image_truncated` | warning | alle | - | doc | Ein Image (.exfat, .ffpfs oder .ffpfsc) ist kleiner, als sein Kopf angibt (VolumeLength bzw. |
+| `smp.kraken_build_with_kraken` | warning | alle | - | doc | ShadowMount+ mit eingebautem Kraken (Cache unter /data/shadowmount/kraken) und zusätzlich das eigenständige Kraken Mount laufen: Zwei Pro... |
 | `smp.kstuff_min_version` | critical | alle | - | doc | ShadowMount+ benötigt kstuff-lite ab Version 1.07. |
 | `smp.kstuff_wait` | warning | alle | - | doc | ShadowMount+ wartet auf kstuff und startet bis dahin keine Dienste (kein Scan, keine Mounts). |
 | `smp.launch_busy` | warning | alle | - | community | Spiele starten nicht mehr: ShadowMount+ meldet mehrfach 'launch mount unavailable … status=16 (Device busy)'. |
@@ -159,8 +163,10 @@ Erzeugt von `tools/gen_rule_table.py` aus `knowledge/rules.json` (db_version 202
 | `sys.temp_high` | info | alle | - | todo | Die Konsole ist gerade sehr heiß (CPU oder SoC über 85 °C). |
 | `sys.unclean_boot` | warning | alle | - | todo | Der Startverlauf (/system_data/priv/vshlog) zeigt in den letzten 14 Tagen mindestens drei Starts, vor denen kein Herunterfahren protokoll... |
 | `sys.unclean_boot_history` | info | alle | - | todo | Der Startverlauf (/system_data/priv/vshlog) enthält Neustarts ohne protokolliertes Herunterfahren. |
+| `tools.debugger_seen` | info | alle | - | doc | Ein Debugger ist installiert (siehe Liste). |
 | `tools.homehider_folder_tile` | info | alle | - | todo | Auf der Konsole liegen Ordnerkacheln von HomeHider (/user/app/HHFD…). |
 | `tools.homehider_used` | info | alle | - | todo | HomeHider ändert die Datenbank des Startbildschirms (Ausblenden, Ordner, Namen) und schreibt seinen Stand, solange er läuft, alle paar Se... |
+| `tools.seen_info` | info | alle | - | doc | Medic hat Hilfsprogramme erkannt (siehe Liste). |
 | `tools.tabshifter_old` | warning | alle | - | todo | Eine alte TabShifter-Fassung (vor 1.4.0) liegt bei den Payloads. |
 | `tools.tabshifter_used` | info | alle | - | todo | TabShifter hat die Datenbank des Startbildschirms geändert (Tabs, Ausblenden, Anheften). |
 | `tools.youtube_blocker_write_failed` | warning | alle | - | todo | Der YouTube-Blocker konnte appinfo.db zuletzt nicht sauber schreiben (/data/appinfo-block.log). |

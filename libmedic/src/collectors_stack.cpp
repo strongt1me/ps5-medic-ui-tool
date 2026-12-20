@@ -396,11 +396,61 @@ void collect_autoload(const Platform& p, Facts& f) {
 void collect_payload_files(const Platform& p, Facts& f) { collect_elfs(p.fs(), f); }
 
 // nanodns.log.*, etahen.*
+// Werkzeuge der Szene, die Medic nur erkennt und nennt (Recherche 20. Dez. 2026, Quellen in docs/RULES.md "Szene-Werkzeuge"). Nur Datei-Merkmale und
+// Prozessnamen, keine Ports. Je Liste {name, desc}; desc nennt das Merkmal.
+//   hen.variants[]       OnionHEN, nexHEN, HyperHEN (Medic prueft bisher nur etaHEN)
+//   smp.kraken_build     ShadowMount+ mit eingebautem Kraken (Vov4k957/shadowmountplus-kraken): Cache /data/shadowmount/kraken/<ID>/.smp-kraken-*
+//   tools.seen[]         Hilfsprogramme ohne Fehlerbild (App Title, Discord-RPC, PlayTime, WelcomeHubActivator, temps-bundle)
+//   tools.debuggers[]    Debugger (ps5-remote-debugger)
+//   jb.entries[]         Jailbreak-Einstiege mit Spuren auf der Konsole (Y2JB, LiteJB)
+static void collect_scene_tools(const Platform& p, Facts& f) {
+    const IFileSystem& fs = p.fs();
+    std::set<std::string> procs;
+    if (const json* r = f.get("proc.running"); r && r->is_array())
+        for (const auto& n : *r)
+            if (n.is_string()) procs.insert(n.get<std::string>());
+    auto any_file = [&](std::initializer_list<const char*> paths) -> std::string {
+        for (const char* q : paths)
+            if (fs.exists(q)) return q;
+        return {};
+    };
+    auto add = [](json& arr, const std::string& name, const std::string& mark) {
+        if (!mark.empty()) arr.push_back({{"name", name}, {"desc", name + ": " + mark}});
+    };
+    json hens = json::array(), tools = json::array(), dbg = json::array(), jb = json::array();
+    add(hens, "OnionHEN", any_file({"/data/OnionHEN/config.ini", "/data/OnionHEN/OnionHEN.log", "/user/data/OnionHEN/config.ini"}));
+    {
+        std::string m = procs.count("nexhen daemon") ? std::string("Prozess nexHEN Daemon") : any_file({"/data/nexHEN/config.ini", "/data/nexHEN/logs/daemon.txt"});
+        add(hens, "nexHEN", m);
+    }
+    add(hens, "HyperHEN", any_file({"/data/HyperHEN/config.ini", "/data/HyperHEN/HyperHEN.log", "/user/data/HyperHEN/config.ini"}));
+    bool kraken_build = false;
+    for (const auto& e : fs.list_dir("/data/shadowmount/kraken"))
+        if (e.is_dir && (fs.exists("/data/shadowmount/kraken/" + e.name + "/.smp-kraken-source") || fs.exists("/data/shadowmount/kraken/" + e.name + "/.smp-kraken-built"))) {
+            kraken_build = true;
+            break;
+        }
+    f.set("smp.kraken_build", kraken_build);
+    add(tools, "App Title", procs.count("app title") ? std::string("Prozess App Title") : any_file({"/data/AppTitle/config.ini"}));
+    add(tools, "PS5 Discord RPC", any_file({"/data/ps5-discord-rpc/config.ini"}));
+    add(tools, "PlayTime", any_file({"/data/playtime_app.db.bak"}));
+    add(tools, "WelcomeHubActivator", any_file({"/system_data/priv/mms/app.bckdb"}));
+    add(tools, "temps-bundle", any_file({"/data/temps-bundle.cfg"}));
+    add(dbg, "ps5-remote-debugger", any_file({"/data/ps5-remote-debugger/nids.csv", "/data/ps5-remote-debugger/dumps"}));
+    add(jb, "Y2JB", any_file({"/user/download/PPSA01650/download0.dat", "/user/download/PPSA01651/download0.dat", "/user/download/PPSA01652/download0.dat"}));
+    add(jb, "LiteJB", fs.is_dir("/user/app/LITE00001") ? std::string("/user/app/LITE00001") : std::string());
+    f.set("hen.variants", std::move(hens));
+    f.set("tools.seen", std::move(tools));
+    f.set("tools.debuggers", std::move(dbg));
+    f.set("jb.entries", std::move(jb));
+}
+
 void collect_helpers(const Platform& p, Facts& f) {
     collect_nanodns(p.fs(), f);
     collect_etahen(p, f);
     collect_update_files(p.fs(), f);
     collect_placeholder_files(p, f);
+    collect_scene_tools(p, f);
 }
 
 }  // namespace medic
