@@ -606,9 +606,19 @@ void audit_1201_tests() {
     }
 }
 
+// Spielordner nur mit Update-Resten (nach PS5 Cleanup 1.8): nur genau die fuenf Namen, nur Dateien
+void update_leftover_tests() {
+    auto p = make_snapshot_platform(std::string(MEDIC_SOURCE_DIR) + "/tests/fixtures/update_leftover_pos");
+    const Facts f = collect_all(*p);
+    const json* u = f.get("apps.update_leftover");
+    CHECK(u && u->is_array() && u->size() == 1 && (*u)[0]["titleid"] == "PPSA09999" && (*u)[0]["files"].size() == 2,
+          "Update-Reste: nur der Ordner mit ausschliesslich Update-Dateien zaehlt (nicht mit sce_sys, nicht mit Unterordner)");
+}
+
 }  // namespace
 
 void review4_tests() {
+    update_leftover_tests();
     unreadable_procs_tests();
     read_tail_tests();
     dump_safe_tests();

@@ -508,7 +508,9 @@ bool live_only(const std::string& rule) {
                                                 "kstuff.a53_ppr_failed", "game.autokstuff_delay_invalid", "game.playgo_stub_log_build", "game.playgo_stub_dat_example",
                                                 "smp.emulator_update_apr_updater",
                                                 // Runde 3: Startprotokoll von kstuff-a53, ELF von autokstuff und /data/autokstuff gehoeren nicht in den Export
-                                                "stack.autokstuff_fakelib_conflict", "stack.kstuff_a53_fakelib_conflict", "payload.autokstuff_unsupported_fw"};
+                                                "stack.autokstuff_fakelib_conflict", "stack.kstuff_a53_fakelib_conflict", "payload.autokstuff_unsupported_fw",
+                                                // 20. Dez. 2026: braucht die Antwort der Kraken-API (siehe oben)
+                                                "smp.kraken_build_with_kraken"};
     return rules.count(rule) != 0;
 }
 

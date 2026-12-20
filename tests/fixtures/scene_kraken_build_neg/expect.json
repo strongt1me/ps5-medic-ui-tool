@@ -1,0 +1,1 @@
+{"expect": [], "neg_for": ["smp.kraken_build_with_kraken", "games.two_mounters", "kraken.waiting_for_smp", "hen.variant_seen", "tools.seen_info", "jb.entry_seen", "tools.debugger_seen"]}
