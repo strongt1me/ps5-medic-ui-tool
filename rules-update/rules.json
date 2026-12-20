@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "db_version": "2026.11.75",
+  "db_version": "2026.11.77",
   "metrics": [
     {
       "id": "cpu_temp",
@@ -1780,6 +1780,18 @@
           {
             "fact": "games.two_mounters[].titleid",
             "exists": true
+          },
+          {
+            "not": {
+              "fact": "fan.cooling.port",
+              "eq": "open"
+            }
+          },
+          {
+            "not": {
+              "fact": "kraken.cc_managed",
+              "eq": true
+            }
           }
         ]
       },
@@ -3590,6 +3602,194 @@
       }
     },
     {
+      "id": "apps.update_leftover",
+      "severity": "info",
+      "when": {
+        "all": [
+          {
+            "fact": "apps.update_leftover[].titleid",
+            "exists": true
+          }
+        ]
+      },
+      "text": {
+        "de": "Unter /user/app liegt ein Spielordner, in dem nur Arbeitsdateien einer Update-Installation liegen (delta.pkg, latest.pbm, latest.pbm.backup, patch_disc.relocinfo, latest_deltasource.map), aber kein Spiel (siehe Liste). Das Spiel ist nicht mehr installiert; die Dateien sind ein Rest einer abgebrochenen oder alten Update-Einspielung und belegen nur Platz. Medic ändert nichts.",
+        "en": "Under /user/app there is a game folder that only holds the work files of an update installation (delta.pkg, latest.pbm, latest.pbm.backup, patch_disc.relocinfo, latest_deltasource.map), but no game (see list). The game is no longer installed; the files are left over from an aborted or old update installation and only take up space. Medic changes nothing."
+      },
+      "evidence": "apps.update_leftover[].desc",
+      "fix": null,
+      "source": "https://github.com/xXBneutzerNameXx/PS5-Cleanup",
+      "verified": "doc",
+      "confidence": {
+        "level": "medium",
+        "basis": "derived",
+        "reason": {
+          "de": "Gezählt wird nur ein Ordner, in dem ausschließlich diese fünf Dateinamen liegen (nach PS5 Cleanup 1.8, an einer Konsole beobachtet). Ob gerade ein Update läuft, sieht Medic nicht: Während einer Einspielung kann der Befund kurz auftreten.",
+          "en": "Only a folder that holds nothing but these five file names counts (after PS5 Cleanup 1.8, observed on a console). Medic cannot see whether an update is running right now: during an installation the finding can appear briefly."
+        }
+      }
+    },
+    {
+      "id": "jb.entry_seen",
+      "severity": "info",
+      "when": {
+        "all": [
+          {
+            "fact": "jb.entries[].name",
+            "exists": true
+          }
+        ]
+      },
+      "text": {
+        "de": "Medic hat einen Jailbreak-Einstieg erkannt (siehe Liste: Y2JB über die YouTube-App oder LiteJB). Das ist kein Fehler. Wichtig bei Y2JB: Die YouTube-App nicht aktualisieren, sonst ist die Datei download0.dat weg.",
+        "en": "Medic found a jailbreak entry point (see list: Y2JB through the YouTube app or LiteJB). This is not an error. Important with Y2JB: do not update the YouTube app, otherwise the file download0.dat is gone."
+      },
+      "evidence": "jb.entries[].desc",
+      "fix": null,
+      "source": "https://github.com/Gezine/Y2JB",
+      "verified": "doc",
+      "confidence": {
+        "level": "high",
+        "basis": "observed",
+        "reason": {
+          "de": "Erkannt an der Datei download0.dat der YouTube-App bzw. an der Kachel LITE00001.",
+          "en": "Recognised by the YouTube app's file download0.dat or by the tile LITE00001."
+        }
+      },
+      "once": true
+    },
+    {
+      "id": "tools.debugger_seen",
+      "severity": "info",
+      "when": {
+        "all": [
+          {
+            "fact": "tools.debuggers[].name",
+            "exists": true
+          }
+        ]
+      },
+      "text": {
+        "de": "Ein Debugger ist installiert (siehe Liste). Er kann Systemprozesse wie SceShellCore anhalten; stürzt er ab, während er angehängt ist, startet die Konsole oft neu. Bei unerklärlichen Abstürzen erst ohne ihn testen. Kein Fehler, nur ein Hinweis.",
+        "en": "A debugger is installed (see list). It can halt system processes such as SceShellCore; if it crashes while attached, the console often restarts. With unexplained crashes, test without it first. Not an error, only a note."
+      },
+      "evidence": "tools.debuggers[].desc",
+      "fix": null,
+      "source": "https://github.com/Gl0ttis/ps5-remote-debugger",
+      "verified": "doc",
+      "confidence": {
+        "level": "medium",
+        "basis": "observed",
+        "reason": {
+          "de": "Erkannt an seinem Datenordner. Ob er gerade läuft oder angehängt ist, sieht Medic nicht.",
+          "en": "Recognised by its data folder. Whether it is running or attached right now, Medic cannot see."
+        }
+      },
+      "once": true
+    },
+    {
+      "id": "tools.seen_info",
+      "severity": "info",
+      "when": {
+        "all": [
+          {
+            "fact": "tools.seen[].name",
+            "exists": true
+          }
+        ]
+      },
+      "text": {
+        "de": "Medic hat Hilfsprogramme erkannt (siehe Liste). Das ist kein Fehler. Gut zu wissen: PlayTime und WelcomeHubActivator schreiben selbst in die Datenbank der Konsole (app.db); Auffälligkeiten dort können von ihnen kommen. temps-bundle startet kstuff-ng, BackPork und OnionHEN und überschreibt dabei die config.ini von OnionHEN.",
+        "en": "Medic found helper programs (see list). This is not an error. Good to know: PlayTime and WelcomeHubActivator write to the console's database (app.db) themselves; oddities there can come from them. temps-bundle starts kstuff-ng, BackPork and OnionHEN and overwrites OnionHEN's config.ini while doing so."
+      },
+      "evidence": "tools.seen[].desc",
+      "fix": null,
+      "source": "https://github.com/ghost1372/PlayTime",
+      "verified": "doc",
+      "confidence": {
+        "level": "high",
+        "basis": "observed",
+        "reason": {
+          "de": "Erkannt an eigenen Dateien der Programme (bei App Title auch am Prozess). Was sie tun, steht in ihrem Quelltext.",
+          "en": "Recognised by the programs' own files (for App Title also by the process). What they do is in their source code."
+        }
+      },
+      "once": true
+    },
+    {
+      "id": "smp.kraken_build_with_kraken",
+      "severity": "warning",
+      "when": {
+        "all": [
+          {
+            "fact": "smp.kraken_build",
+            "eq": true
+          },
+          {
+            "fact": "kraken.api.present",
+            "eq": true
+          },
+          {
+            "not": {
+              "fact": "kraken.cc_managed",
+              "eq": true
+            }
+          },
+          {
+            "not": {
+              "fact": "fan.cooling.port",
+              "eq": "open"
+            }
+          }
+        ]
+      },
+      "text": {
+        "de": "ShadowMount+ mit eingebautem Kraken (Cache unter /data/shadowmount/kraken) und zusätzlich das eigenständige Kraken Mount laufen: Zwei Programme hängen dieselbe Art Spiele ein und kommen sich in die Quere. Eines von beiden aus dem Autoload nehmen. Medic ändert nichts.",
+        "en": "ShadowMount+ with built-in Kraken (cache under /data/shadowmount/kraken) and the separate Kraken Mount are both running: two programs mount the same kind of games and get in each other's way. Take one of them out of the autoload. Medic changes nothing."
+      },
+      "evidence": "kraken.api.version",
+      "fix": null,
+      "source": "https://github.com/Vov4k957/shadowmountplus-kraken",
+      "verified": "doc",
+      "confidence": {
+        "level": "medium",
+        "basis": "derived",
+        "reason": {
+          "de": "Das Kraken-Build von ShadowMount+ ist an seinem Cache erkannt, das eigenständige Kraken Mount an seiner lokalen Schnittstelle (Port 8097). Dass beide sich stören, folgt aus dem Quelltext, an einer Konsole ist es nicht gemessen.",
+          "en": "The Kraken build of ShadowMount+ is recognised by its cache, the separate Kraken Mount by its local interface (port 8097). That they interfere follows from the source code; it has not been measured on a console."
+        }
+      }
+    },
+    {
+      "id": "hen.variant_seen",
+      "severity": "info",
+      "when": {
+        "all": [
+          {
+            "fact": "hen.variants[].name",
+            "exists": true
+          }
+        ]
+      },
+      "text": {
+        "de": "Medic hat eine HEN-Variante erkannt, die es noch nicht im Einzelnen prüft (siehe Liste: OnionHEN, nexHEN oder HyperHEN). Die Prüfungen zu etaHEN gelten dafür nicht; Einstellungen und Protokolle dieser Variante wertet Medic noch nicht aus. HyperHEN bringt ein eigenes ShadowMount+ mit („HyperHEN Automount“): Läuft daneben noch ShadowMount+, hängen zwei Programme Spiele ein. Das ist kein Fehler, nur ein Hinweis.",
+        "en": "Medic found a HEN variant that it does not check in detail yet (see list: OnionHEN, nexHEN or HyperHEN). The etaHEN checks do not apply to it; Medic does not read the settings and logs of this variant yet. HyperHEN brings its own ShadowMount+ (“HyperHEN Automount”): if ShadowMount+ runs next to it, two programs mount games. This is not an error, only a note."
+      },
+      "evidence": "hen.variants[].desc",
+      "fix": null,
+      "source": "https://github.com/ItsJokerZz/nexHEN",
+      "verified": "doc",
+      "confidence": {
+        "level": "medium",
+        "basis": "observed",
+        "reason": {
+          "de": "Erkannt an Konfigurations- oder Protokolldateien (bei nexHEN auch am Prozess). Eine Datei zeigt nur, dass die Variante installiert war, nicht dass sie läuft.",
+          "en": "Recognised by configuration or log files (for nexHEN also by the process). A file only shows that the variant was installed, not that it is running."
+        }
+      },
+      "once": true
+    },
+    {
       "id": "update.pup_on_usb",
       "severity": "warning",
       "when": {
@@ -3617,6 +3817,12 @@
           {
             "fact": "kraken.waiting_for_smp",
             "eq": true
+          },
+          {
+            "not": {
+              "fact": "kraken.cc_managed",
+              "eq": true
+            }
           }
         ]
       },
