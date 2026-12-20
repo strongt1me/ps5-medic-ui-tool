@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "db_version": "2026.11.77",
+  "db_version": "2026.11.78",
   "metrics": [
     {
       "id": "cpu_temp",
@@ -1453,6 +1453,34 @@
         "reason": {
           "de": "Ein Ordner unter /user/bgft/task ist ein Auftrag der Systemsoftware (nach dem Orphan-Scanner von ps5-tools, MIT). Ob er hängt, sieht Medic nicht: ein laufender Auftrag sieht genauso aus.",
           "en": "A folder under /user/bgft/task is a task of the system software (after the orphan scanner of ps5-tools, MIT). Whether it is stuck, Medic cannot see: a running task looks the same."
+        }
+      }
+    },
+    {
+      "id": "tiles.ghost",
+      "severity": "warning",
+      "when": {
+        "all": [
+          {
+            "fact": "tiles.ghost[].titleid",
+            "exists": true
+          }
+        ]
+      },
+      "text": {
+        "de": "Geisterkachel: Diese Kacheln verweisen auf ein Image oder einen Ordner, den es nicht mehr gibt (siehe Liste), obwohl das Laufwerk angeschlossen ist. Die Kachel bleibt stehen, das Spiel startet aber nicht. Wurde die Datei verschoben oder umbenannt, an den alten Ort mit altem Namen zurücklegen. Sonst kann die Kachel über Optionen → Löschen weg; das entfernt nur die Kachel, denn das Image fehlt ja schon. Medic ändert nichts.",
+        "en": "Ghost tile: these tiles point to an image or folder that no longer exists (see list), although the drive is connected. The tile stays, but the game does not start. If the file was moved or renamed, put it back in the old place with the old name. Otherwise the tile can be removed with Options → Delete; that only removes the tile, because the image is already gone. Medic changes nothing."
+      },
+      "evidence": "tiles.ghost[].desc",
+      "fix": null,
+      "source": "https://github.com/drakmor/ShadowMountPlus",
+      "verified": "todo",
+      "confidence": {
+        "level": "medium",
+        "basis": "observed",
+        "reason": {
+          "de": "Gelesen wird die Link-Datei von ShadowMount+ (mount_img.lnk bzw. mount.lnk) und geprüft, ob ihr Ziel noch da ist. Gemeldet wird nur, wenn das Laufwerk sicher angeschlossen ist (/data, /user oder ein echtes USB- bzw. Erweiterungslaufwerk) und der Titel gerade nicht eingehängt ist. Ein abgezogenes Laufwerk zählt nicht.",
+          "en": "Medic reads the ShadowMount+ link file (mount_img.lnk or mount.lnk) and checks whether its target still exists. It reports only when the drive is surely connected (/data, /user or a real USB or extended storage drive) and the title is not mounted right now. A disconnected drive does not count."
         }
       }
     },
