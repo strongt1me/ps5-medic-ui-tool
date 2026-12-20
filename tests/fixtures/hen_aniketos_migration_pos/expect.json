@@ -1,0 +1,1 @@
+{"expect": ["hen.variant_seen", "hen.aniketos_migration_failed"], "neg_for": ["hen.aniketos_config_rejected"]}

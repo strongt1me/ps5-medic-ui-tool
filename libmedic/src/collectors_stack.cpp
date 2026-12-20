@@ -395,10 +395,44 @@ void collect_autoload(const Platform& p, Facts& f) {
 // payload.elf_files[].{path,state,size}, payload.broken_elfs[].{path,reason}
 void collect_payload_files(const Platform& p, Facts& f) { collect_elfs(p.fs(), f); }
 
+// AniketosHEN uebernimmt beim ersten Start die Daten von OnionHEN und schreibt je Versuch eine Zeile nach migration.log
+// ("time=... status=<s> attempt=<n> from=... config=<c> ... [error=\"...\" detail=...]"; source/libonion_platform/source/migrate.c). Medic liest nur die
+// letzte Zeile, und nur solange die Marke fuer den fertigen Umzug fehlt.
+//   aniketoshen.migration_status   failed | gave-up | completed | busy | skipped | ...
+//   aniketoshen.migration_config   none | kept-existing | migrated | rejected | failed
+//   aniketoshen.migration_desc     "<Pfad>: <Zeile>" (Zeile hoechstens 400 Zeichen)
+static void collect_aniketos_migration(const IFileSystem& fs, Facts& f) {
+    for (const char* path : {"/data/AniketosHEN/migration.log", "/user/data/AniketosHEN/migration.log"}) {
+        std::string tail;
+        if (!read_tail(fs, path, 4096, tail)) continue;
+        std::string line;
+        std::istringstream in(tail);
+        for (std::string l; std::getline(in, l);) {
+            if (!l.empty() && l.back() == '\r') l.pop_back();
+            if (l.rfind("time=", 0) == 0) line = l;
+        }
+        if (line.empty()) continue;
+        if (line.size() > 400) line.resize(400);
+        auto field = [&](const char* key) -> std::string {
+            const std::string k = std::string(" ") + key + "=";
+            const auto at = line.find(k);
+            if (at == std::string::npos) return {};
+            const auto b = at + k.size();
+            return line.substr(b, line.find(' ', b) - b);
+        };
+        const std::string status = field("status");
+        if (status.empty()) continue;
+        f.set("aniketoshen.migration_status", status);
+        if (const std::string c = field("config"); !c.empty()) f.set("aniketoshen.migration_config", c);
+        f.set("aniketoshen.migration_desc", std::string(path) + ": " + line);
+        return;
+    }
+}
+
 // nanodns.log.*, etahen.*
 // Werkzeuge der Szene, die Medic nur erkennt und nennt (Recherche 20. Dez. 2026, Quellen in docs/RULES.md "Szene-Werkzeuge"). Nur Datei-Merkmale und
-// Prozessnamen, keine Ports. Je Liste {name, desc}; desc nennt das Merkmal.
-//   hen.variants[]       OnionHEN, nexHEN, HyperHEN (Medic prueft bisher nur etaHEN)
+// Prozessnamen (bei BBHEN eine Protokollzeile), keine Ports. Je Liste {name, desc}; desc nennt das Merkmal.
+//   hen.variants[]       OnionHEN (bzw. BBHEN), AniketosHEN, nexHEN, HyperHEN (Medic prueft bisher nur etaHEN)
 //   smp.kraken_build     ShadowMount+ mit eingebautem Kraken (Vov4k957/shadowmountplus-kraken): Cache /data/shadowmount/kraken/<ID>/.smp-kraken-*
 //   tools.seen[]         Hilfsprogramme ohne Fehlerbild (App Title, Discord-RPC, PlayTime, WelcomeHubActivator, temps-bundle)
 //   tools.debuggers[]    Debugger (ps5-remote-debugger)
@@ -418,7 +452,19 @@ static void collect_scene_tools(const Platform& p, Facts& f) {
         if (!mark.empty()) arr.push_back({{"name", name}, {"desc", name + ": " + mark}});
     };
     json hens = json::array(), tools = json::array(), dbg = json::array(), jb = json::array();
-    add(hens, "OnionHEN", any_file({"/data/OnionHEN/config.ini", "/data/OnionHEN/OnionHEN.log", "/user/data/OnionHEN/config.ini"}));
+    // AniketosHEN (xS3Cx/AniketosHEN, Abwandlung von OnionHEN): eigener Ordner. Nach dem Umzug bleibt /data/OnionHEN absichtlich als Sicherung liegen
+    // (docs/aniketoshen-migration.md); mit der Marke .migrated_from_OnionHEN gilt er nicht mehr als eigene Installation.
+    const std::string aniketos = any_file({"/data/AniketosHEN/config.ini", "/data/AniketosHEN/AniketosHEN.log", "/data/AniketosHEN/migration.log", "/user/data/AniketosHEN/config.ini"});
+    const bool onion_migrated = !any_file({"/data/AniketosHEN/.migrated_from_OnionHEN", "/user/data/AniketosHEN/.migrated_from_OnionHEN"}).empty();
+    if (!onion_migrated) {
+        // BBHEN (ibmk15uchiha-dev/BBHEN) nutzt dieselben Pfade wie OnionHEN. Unterscheidbar nur an einer eigenen Protokollzeile seiner Ladesperre
+        // (HomeReloadGuard, nur bei eingeschaltetem Protokoll); ohne sie steht es als OnionHEN in der Liste.
+        std::string log, mark = any_file({"/data/OnionHEN/config.ini", "/data/OnionHEN/OnionHEN.log", "/user/data/OnionHEN/config.ini"});
+        const bool bb = read_tail(fs, "/data/OnionHEN/OnionHEN.log", 256 * 1024, log) && log.find("waiting for input quiescence") != std::string::npos;
+        add(hens, bb ? "BBHEN" : "OnionHEN", bb ? std::string("/data/OnionHEN/OnionHEN.log") : mark);
+    }
+    add(hens, "AniketosHEN", aniketos);
+    if (!aniketos.empty() && !onion_migrated) collect_aniketos_migration(fs, f);
     {
         std::string m = procs.count("nexhen daemon") ? std::string("Prozess nexHEN Daemon") : any_file({"/data/nexHEN/config.ini", "/data/nexHEN/logs/daemon.txt"});
         add(hens, "nexHEN", m);
