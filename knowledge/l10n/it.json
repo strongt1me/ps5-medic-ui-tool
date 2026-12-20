@@ -589,8 +589,8 @@
    "confidence_reason": "Conta solo una cartella che contiene esclusivamente questi cinque nomi di file (secondo PS5 Cleanup 1.8, osservato su una console). Medic non vede se un aggiornamento è in corso: durante un'installazione il risultato può comparire brevemente."
   },
   "hen.variant_seen": {
-   "text": "Medic ha riconosciuto una variante di HEN che non controlla ancora nel dettaglio (vedi elenco: OnionHEN, nexHEN o HyperHEN). I controlli di etaHEN non valgono per essa; Medic non analizza ancora impostazioni e registri di questa variante. HyperHEN include un proprio ShadowMount+ («HyperHEN Automount»): se accanto gira anche ShadowMount+, due programmi montano i giochi. Non è un errore, solo un'indicazione.",
-   "confidence_reason": "Riconosciuto da file di configurazione o di registro (per nexHEN anche dal processo). Un file mostra solo che la variante è stata installata, non che è in esecuzione."
+   "text": "Medic ha riconosciuto una variante di HEN che non controlla ancora nel dettaglio (vedi elenco: OnionHEN, BBHEN, AniketosHEN, nexHEN o HyperHEN). I controlli di etaHEN non valgono per essa; Medic non analizza ancora impostazioni e registri di questa variante. HyperHEN include un proprio ShadowMount+ («HyperHEN Automount»): se accanto gira anche ShadowMount+, due programmi montano i giochi. AniketosHEN e BBHEN sono varianti di OnionHEN: caricarne uno mentre un altro è in esecuzione sostituisce quello attivo (stesse porte 9020 e 9048). Dopo il trasferimento ad AniketosHEN, /data/OnionHEN resta apposta come copia di sicurezza. BBHEN usa le cartelle di OnionHEN e appare come BBHEN solo se il suo registro lo rivela. Non è un errore, solo un'indicazione.",
+   "confidence_reason": "Riconosciuto da file di configurazione o di registro (per nexHEN anche dal processo, per BBHEN da una riga del registro). Un file mostra solo che la variante è stata installata, non che è in esecuzione."
   },
   "smp.kraken_build_with_kraken": {
    "text": "ShadowMount+ con Kraken integrato (cache in /data/shadowmount/kraken) e in più il Kraken Mount autonomo sono in esecuzione: due programmi montano lo stesso tipo di giochi e si ostacolano. Togli uno dei due dall'autoload. Medic non modifica nulla.",
@@ -615,6 +615,14 @@
   "unimount.ledger_stale": {
    "text": "L'ultima volta UniMount non si è chiuso correttamente: il suo file /data/shadowmount/owner.json è ancora presente, ma UniMount non è in esecuzione, oppure il file risale a un avvio precedente della console. Resta quando UniMount è stato terminato forzatamente o la console si è bloccata. Al prossimo avvio UniMount riprende i vecchi montaggi e li ripulisce da solo. Secondo UniMount: se è in esecuzione un gioco da un file .pkg, ricarica prima UniMount e poi chiudi il gioco, altrimenti la console può bloccarsi. Medic non modifica nulla.",
    "confidence_reason": "Vengono letti owner.json, l'elenco dei processi e l'ora di avvio della console. Che una chiusura corretta cancelli il file è scritto nella documentazione di UniMount 0.1.4; non è stato verificato su una console con UniMount."
+  },
+  "hen.aniketos_migration_failed": {
+   "text": "AniketosHEN non è riuscito a riprendere i dati di OnionHEN (impostazioni, payload, plugin, cheat). Finché non riesce, AniketosHEN legge solo le impostazioni da /data/OnionHEN/config.ini; payload, plugin e cheat mancano nel menu. La riga di migration.log (prova) indica il motivo, spesso poco spazio libero: AniketosHEN vuole ancora 2 GB liberi dopo la copia. Con «failed» AniketosHEN riprova al prossimo avvio. Con «gave-up» ha rinunciato dopo tre tentativi o per le dimensioni (oltre 30.000 file o 1 GB); per un nuovo tentativo risolvi la causa e sposta il file .migration_attempts fuori da /data/AniketosHEN (senza cancellarlo). /data/OnionHEN resta intatto.",
+   "confidence_reason": "AniketosHEN scrive da sé il risultato di ogni tentativo in migration.log; Medic legge l'ultima riga finché manca il segno del trasferimento concluso."
+  },
+  "hen.aniketos_config_rejected": {
+   "text": "AniketosHEN ha rifiutato il file di impostazioni di OnionHEN (/data/OnionHEN/config.ini) durante il trasferimento, perché danneggiato o troppo grande. AniketosHEN usa quindi le impostazioni predefinite; reimposta le opzioni volute nel menu di AniketosHEN. Payload, plugin e cheat non ne sono toccati.",
+   "confidence_reason": "Lo dice l'ultima riga di migration.log («config=rejected»)."
   }
  },
  "coverage": {

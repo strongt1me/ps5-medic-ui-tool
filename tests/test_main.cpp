@@ -340,6 +340,27 @@ static void new_fact_tests() {
         CHECK(!old.get("unimount.present") && old.get("unimount.ledger_desc")->get<std::string>().find("frueheren Start") != std::string::npos,
               "UniMount: Ledger aus einem frueheren Start der Konsole ist veraltet, auch wenn shadowmountplus laeuft");
     }
+    {  // AniketosHEN und BBHEN (20. Dez. 2026): Abwandlungen von OnionHEN
+        auto names = [](const auto& f) {
+            std::string s;
+            if (const json* v = f.get("hen.variants"); v && v->is_array())
+                for (const auto& e : *v) s += e["name"].get<std::string>() + ";";
+            return s;
+        };
+        const auto fail = facts_of("hen_aniketos_migration_pos");
+        CHECK(names(fail) == "OnionHEN;AniketosHEN;", "AniketosHEN: ohne Umzugsmarke stehen OnionHEN und AniketosHEN in der Liste");
+        CHECK(fail.get("aniketoshen.migration_status")->get<std::string>() == "failed" && fail.get("aniketoshen.migration_config")->get<std::string>() == "migrated" &&
+                  fail.get("aniketoshen.migration_desc")->get<std::string>().rfind("/data/AniketosHEN/migration.log: time=1797400000 status=failed", 0) == 0,
+              "AniketosHEN: letzte Zeile von migration.log gelesen");
+        const auto gave = facts_of("hen_aniketos_gaveup_pos");
+        CHECK(gave.get("aniketoshen.migration_status")->get<std::string>() == "gave-up" && gave.get("aniketoshen.migration_config")->get<std::string>() == "rejected",
+              "AniketosHEN: nur die letzte Zeile zaehlt (gave-up, config=rejected)");
+        const auto done = facts_of("hen_aniketos_migrated_neg");
+        CHECK(names(done) == "AniketosHEN;" && !done.get("aniketoshen.migration_status"),
+              "AniketosHEN: nach dem Umzug ist /data/OnionHEN nur Sicherung, migration.log wird nicht mehr gelesen");
+        CHECK(names(facts_of("hen_bbhen_pos")) == "BBHEN;", "BBHEN: an der Protokollzeile der Ladesperre erkannt");
+        CHECK(names(facts_of("scene_tools_pos")).find("OnionHEN;") != std::string::npos, "OnionHEN ohne BBHEN-Zeile bleibt OnionHEN");
+    }
     {  // C2: nur Apps mit grosser Reservierung und kleinem Inhalt
         auto f = facts_of("c2_pos");
         const json* v = f.get("apps.oversized");

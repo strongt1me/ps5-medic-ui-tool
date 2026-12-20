@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "db_version": "2026.11.79",
+  "db_version": "2026.11.80",
   "metrics": [
     {
       "id": "cpu_temp",
@@ -3812,8 +3812,8 @@
         ]
       },
       "text": {
-        "de": "Medic hat eine HEN-Variante erkannt, die es noch nicht im Einzelnen prüft (siehe Liste: OnionHEN, nexHEN oder HyperHEN). Die Prüfungen zu etaHEN gelten dafür nicht; Einstellungen und Protokolle dieser Variante wertet Medic noch nicht aus. HyperHEN bringt ein eigenes ShadowMount+ mit („HyperHEN Automount“): Läuft daneben noch ShadowMount+, hängen zwei Programme Spiele ein. Das ist kein Fehler, nur ein Hinweis.",
-        "en": "Medic found a HEN variant that it does not check in detail yet (see list: OnionHEN, nexHEN or HyperHEN). The etaHEN checks do not apply to it; Medic does not read the settings and logs of this variant yet. HyperHEN brings its own ShadowMount+ (“HyperHEN Automount”): if ShadowMount+ runs next to it, two programs mount games. This is not an error, only a note."
+        "de": "Medic hat eine HEN-Variante erkannt, die es noch nicht im Einzelnen prüft (siehe Liste: OnionHEN, BBHEN, AniketosHEN, nexHEN oder HyperHEN). Die Prüfungen zu etaHEN gelten dafür nicht; Einstellungen und Protokolle dieser Variante wertet Medic noch nicht aus. HyperHEN bringt ein eigenes ShadowMount+ mit („HyperHEN Automount“): Läuft daneben noch ShadowMount+, hängen zwei Programme Spiele ein. AniketosHEN und BBHEN sind Abwandlungen von OnionHEN: Lädt man eines davon, während ein anderes läuft, ersetzt es das laufende (gleiche Ports 9020 und 9048). Nach dem Umzug zu AniketosHEN bleibt /data/OnionHEN absichtlich als Sicherung liegen. BBHEN nutzt die Ordner von OnionHEN und steht nur dann als BBHEN in der Liste, wenn sein Protokoll es verrät. Das ist kein Fehler, nur ein Hinweis.",
+        "en": "Medic found a HEN variant that it does not check in detail yet (see list: OnionHEN, BBHEN, AniketosHEN, nexHEN or HyperHEN). The etaHEN checks do not apply to it; Medic does not read the settings and logs of this variant yet. HyperHEN brings its own ShadowMount+ (“HyperHEN Automount”): if ShadowMount+ runs next to it, two programs mount games. AniketosHEN and BBHEN are variants of OnionHEN: loading one of them while another runs replaces the running one (same ports 9020 and 9048). After the move to AniketosHEN, /data/OnionHEN stays on purpose as a backup. BBHEN uses the OnionHEN folders and shows as BBHEN in the list only when its log gives it away. This is not an error, only a note."
       },
       "evidence": "hen.variants[].desc",
       "fix": null,
@@ -3823,8 +3823,69 @@
         "level": "medium",
         "basis": "observed",
         "reason": {
-          "de": "Erkannt an Konfigurations- oder Protokolldateien (bei nexHEN auch am Prozess). Eine Datei zeigt nur, dass die Variante installiert war, nicht dass sie läuft.",
-          "en": "Recognised by configuration or log files (for nexHEN also by the process). A file only shows that the variant was installed, not that it is running."
+          "de": "Erkannt an Konfigurations- oder Protokolldateien (bei nexHEN auch am Prozess, bei BBHEN an einer Zeile im Protokoll). Eine Datei zeigt nur, dass die Variante installiert war, nicht dass sie läuft.",
+          "en": "Recognised by configuration or log files (for nexHEN also by the process, for BBHEN by a line in the log). A file only shows that the variant was installed, not that it is running."
+        }
+      },
+      "once": true
+    },
+    {
+      "id": "hen.aniketos_migration_failed",
+      "severity": "warning",
+      "when": {
+        "any": [
+          {
+            "fact": "aniketoshen.migration_status",
+            "eq": "failed"
+          },
+          {
+            "fact": "aniketoshen.migration_status",
+            "eq": "gave-up"
+          }
+        ]
+      },
+      "text": {
+        "de": "AniketosHEN konnte die Daten von OnionHEN nicht übernehmen (Einstellungen, Payloads, Plugins, Cheats). Bis das klappt, liest AniketosHEN nur die Einstellungen aus /data/OnionHEN/config.ini; deine Payloads, Plugins und Cheats fehlen im Menü. Den Grund nennt die Zeile aus migration.log (Beleg), oft ist zu wenig Platz frei: AniketosHEN verlangt nach dem Kopieren noch 2 GB freien Speicher. Bei „failed“ versucht AniketosHEN es beim nächsten Start erneut. Bei „gave-up“ hat es nach drei Versuchen oder wegen der Größe (über 30 000 Dateien oder 1 GB) aufgegeben; für einen neuen Versuch die Ursache beheben und die Datei .migration_attempts im Ordner /data/AniketosHEN wegschieben (nicht löschen). /data/OnionHEN bleibt dabei unberührt.",
+        "en": "AniketosHEN could not take over the OnionHEN data (settings, payloads, plugins, cheats). Until it does, AniketosHEN only reads the settings from /data/OnionHEN/config.ini; your payloads, plugins and cheats are missing from the menu. The line from migration.log (evidence) gives the reason, often too little free space: AniketosHEN wants 2 GB still free after copying. With “failed” AniketosHEN tries again at the next start. With “gave-up” it stopped after three attempts or because of the size (over 30,000 files or 1 GB); for a new attempt fix the cause and move the file .migration_attempts out of /data/AniketosHEN (do not delete it). /data/OnionHEN stays untouched."
+      },
+      "evidence": "aniketoshen.migration_desc",
+      "fix": null,
+      "source": "https://github.com/xS3Cx/AniketosHEN/blob/main/docs/aniketoshen-migration.md",
+      "verified": "todo",
+      "confidence": {
+        "level": "medium",
+        "basis": "observed",
+        "reason": {
+          "de": "AniketosHEN schreibt das Ergebnis jedes Versuchs selbst nach migration.log; Medic liest die letzte Zeile, solange die Marke für den fertigen Umzug fehlt.",
+          "en": "AniketosHEN writes the result of every attempt to migration.log itself; Medic reads the last line as long as the marker for a finished move is missing."
+        }
+      }
+    },
+    {
+      "id": "hen.aniketos_config_rejected",
+      "severity": "info",
+      "when": {
+        "all": [
+          {
+            "fact": "aniketoshen.migration_config",
+            "eq": "rejected"
+          }
+        ]
+      },
+      "text": {
+        "de": "AniketosHEN hat die Einstellungsdatei von OnionHEN (/data/OnionHEN/config.ini) beim Umzug abgelehnt, weil sie beschädigt oder zu groß ist. AniketosHEN läuft deshalb mit seinen Grundeinstellungen; stelle die gewünschten Optionen im Menü von AniketosHEN neu ein. Payloads, Plugins und Cheats sind davon nicht betroffen.",
+        "en": "AniketosHEN rejected the OnionHEN settings file (/data/OnionHEN/config.ini) during the move because it is damaged or too large. AniketosHEN therefore runs with its default settings; set the options you want again in the AniketosHEN menu. Payloads, plugins and cheats are not affected."
+      },
+      "evidence": "aniketoshen.migration_desc",
+      "fix": null,
+      "source": "https://github.com/xS3Cx/AniketosHEN/blob/main/docs/aniketoshen-migration.md",
+      "verified": "todo",
+      "confidence": {
+        "level": "medium",
+        "basis": "observed",
+        "reason": {
+          "de": "Steht so in der letzten Zeile von migration.log („config=rejected“).",
+          "en": "Stated in the last line of migration.log (“config=rejected”)."
         }
       },
       "once": true

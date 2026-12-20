@@ -715,3 +715,14 @@ Nicht übernommen: Prism5 (kein Quelltext, keine Dateispur belegt), Port-Proben 
 - `games.two_mounters`, `kraken.waiting_for_smp` und `smp.kraken_build_with_kraken` schweigen, solange UniMount läuft (Fixture `unimount_neg`). UniMount hängt selbst alles ein; ein echtes Kraken Mount, das daneben startet, zieht sich zurück.
 - `unimount.ledger_stale` (Hinweis, einmal): `owner.json` liegt noch da, UniMount läuft aber nicht, oder die Datei stammt aus einem früheren Start der Konsole. Ein sauberes Ende löscht die Datei; sie bleibt nach einem harten Beenden oder Absturz (Fixtures `unimount_ledger_pos`, `unimount_ledger_oldboot_pos`).
 - An einer Konsole mit UniMount ist nichts davon geprüft; Marcs Konsolen nutzen ShadowMount+ und Kraken Mount.
+
+## Nachtrag: AniketosHEN und BBHEN (20. Dez. 2026, Regeln 2026.11.80)
+
+Zwei Abwandlungen von OnionHEN, beide GPL-3.0, Quelltext gelesen (nicht an einer Konsole geprüft):
+
+- [AniketosHEN](https://github.com/xS3Cx/AniketosHEN) hat einen eigenen Ordner `/data/AniketosHEN` (`config.ini`, `AniketosHEN.log`, `migration.log`). Beim ersten Start kopiert es Einstellungen, Payloads, Plugins und Cheats aus `/data/OnionHEN` und schreibt danach die Marke `.migrated_from_OnionHEN`; `/data/OnionHEN` bleibt absichtlich als Sicherung liegen ([docs/aniketoshen-migration.md](https://github.com/xS3Cx/AniketosHEN/blob/main/docs/aniketoshen-migration.md)). Mit dieser Marke führt Medic OnionHEN nicht mehr als eigene Installation. Prozessnamen (`onion_daemon.elf` usw.) und Ports (9020, 9048) teilen sich beide; wer eines lädt, ersetzt das andere. Das ist gewollt und keine eigene Regel.
+- `collect_aniketos_migration` (`collectors_stack.cpp`): Ohne Marke liest Medic die letzte Zeile von `migration.log` (`time=… status=… config=…`) und setzt `aniketoshen.migration_status`, `aniketoshen.migration_config` und `aniketoshen.migration_desc`.
+- `hen.aniketos_migration_failed` (Warnung): `status` ist `failed` (nächster Start versucht es erneut) oder `gave-up` (nach drei Versuchen oder über 30 000 Dateien bzw. 1 GB). Häufigster Grund: zu wenig Platz, AniketosHEN verlangt nach dem Kopieren noch 2 GB frei. Fixtures `hen_aniketos_migration_pos`, `hen_aniketos_gaveup_pos`, Gegenprobe `hen_aniketos_migrated_neg`.
+- `hen.aniketos_config_rejected` (Hinweis, einmal): `config=rejected`, die alte `config.ini` war beschädigt oder zu groß; AniketosHEN läuft mit Grundeinstellungen.
+- [BBHEN](https://github.com/ibmk15uchiha-dev/BBHEN) nutzt dieselben Pfade wie OnionHEN und schreibt keine eigene Datei. Medic nennt es nur dann BBHEN, wenn `OnionHEN.log` die Zeile seiner Ladesperre enthält („waiting for input quiescence“, nur bei eingeschaltetem Protokoll; Fixture `hen_bbhen_pos`); sonst steht es als OnionHEN in der Liste.
+- `hen.variant_seen` nennt jetzt OnionHEN, BBHEN, AniketosHEN, nexHEN und HyperHEN.

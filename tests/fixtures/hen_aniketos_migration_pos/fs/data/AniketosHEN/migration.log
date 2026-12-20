@@ -1,0 +1,1 @@
+time=1797400000 status=failed attempt=1 from=/data/OnionHEN config=migrated files_copied=12 files_present=0 skipped=0 too_large=0 dirs_created=3 bytes=40960 to_copy=480/91234567 available=1048576 error="No space left on device" detail=need 2239528960 bytes free, 1048576 available

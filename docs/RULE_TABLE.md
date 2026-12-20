@@ -3,7 +3,7 @@
 
 **Deutsch** · [English](en/RULE_TABLE.md)
 
-Erzeugt von `tools/gen_rule_table.py` aus `knowledge/rules.json` (db_version 2026.11.79, 167 Regeln). Nicht von Hand aendern.
+Erzeugt von `tools/gen_rule_table.py` aus `knowledge/rules.json` (db_version 2026.11.80, 169 Regeln). Nicht von Hand aendern.
 
 | Regel | Stufe | Firmware | Reparatur | Nachweis | Aussage |
 |---|---|---|---|---|---|
@@ -72,12 +72,14 @@ Erzeugt von `tools/gen_rule_table.py` aus `knowledge/rules.json` (db_version 202
 | `gc.destructive_interrupted` | critical | alle | - | todo | Eine Komprimierung von Game Compressor im zerstörenden Modus wurde abgebrochen (Datei .gc-compress.tmp.stream-journal). |
 | `gc.hidden_original` | warning | alle | - | todo | Game Compressor hat ein Original versteckt (Name mit .gc-hide-, .__gc_remount_, .gc-uncompress- oder Endung .original), meist weil ein Au... |
 | `gc.smp17_remount_failed` | warning | alle | - | todo | Game Compressor meldet, dass ShadowMount+ ein Spiel nach Prüfen oder Umwandeln nicht wieder eingehängt hat. |
+| `hen.aniketos_config_rejected` | info | alle | - | todo | AniketosHEN hat die Einstellungsdatei von OnionHEN (/data/OnionHEN/config.ini) beim Umzug abgelehnt, weil sie beschädigt oder zu groß ist. |
+| `hen.aniketos_migration_failed` | warning | alle | - | todo | AniketosHEN konnte die Daten von OnionHEN nicht übernehmen (Einstellungen, Payloads, Plugins, Cheats). |
 | `hen.etahen_crashed` | warning | alle | - | doc | etaHEN meldet einen Absturz seines Hauptdienstes ('main etaHEN has crashed'); Toolbox und Plugins fehlen danach. |
 | `hen.etahen_double_load` | warning | alle | - | doc | Es laufen mehrere etaHEN-Prozesse. |
 | `hen.etahen_game_rest_kill` | info | alle | - | doc | In etaHEN ist 'Game_rest_kill' (oder 'Util_rest_kill') eingeschaltet: Beim Ruhemodus beendet etaHEN das offene Spiel bzw. |
 | `hen.etahen_with_kstufflite_latest_fw` | critical | >=13.60 | - | community | etaHEN und kstuff (kstuff-lite oder kstuff-ng) laufen gleichzeitig. |
 | `hen.jb_too_early` | info | alle | - | community | Der erste Prozess der Jailbreak-Kette startete weniger als 60 Sekunden nach dem Einschalten. |
-| `hen.variant_seen` | info | alle | - | doc | Medic hat eine HEN-Variante erkannt, die es noch nicht im Einzelnen prüft (siehe Liste: OnionHEN, nexHEN oder HyperHEN). |
+| `hen.variant_seen` | info | alle | - | doc | Medic hat eine HEN-Variante erkannt, die es noch nicht im Einzelnen prüft (siehe Liste: OnionHEN, BBHEN, AniketosHEN, nexHEN oder HyperHEN). |
 | `jb.entry_seen` | info | alle | - | doc | Medic hat einen Jailbreak-Einstieg erkannt (siehe Liste: Y2JB über die YouTube-App oder LiteJB). |
 | `kraken.ampr_foreign` | info | alle | - | community | Im Ordner /data/krakenmount/ampr/ liegt eine von Hand abgelegte Datei („is not a bundled ampr-emu-ng: kept“). |
 | `kraken.api_ampr_hand` | info | alle | - | todo | Kraken Mount nutzt eine von Hand eingelegte ampr-emu-ng-Laufzeit (Zustand „hand“) statt der mitgelieferten oder heruntergeladenen. |
