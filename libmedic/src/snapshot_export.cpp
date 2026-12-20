@@ -693,6 +693,20 @@ ExportResult export_snapshot(const Platform& p, const Facts& facts, const std::s
                 ex.write(path == "/user/app/LITE00001" || path == "/data/ps5-remote-debugger/dumps" ? path + "/medic_export" : path, "");
             }
     if (const auto* kb = facts.get("smp.kraken_build"); kb && kb->is_boolean() && kb->get<bool>()) ex.write("/data/shadowmount/kraken/PPSA00000/.smp-kraken-source", "");
+    // UniMount (collect_kraken_api): Ledger mit Produkt, Fassung und Startzeit. Laeuft es, gilt die Startzeit dieser Sitzung; ein Ledger aus einem frueheren
+    // Start der Konsole bekommt die Startzeit 1. Die Antwort auf 8097 schreibt der Export nicht, der Ledger traegt die Erkennung allein.
+    {
+        const auto* um = facts.get("unimount.present");
+        const auto* st = facts.get("unimount.ledger_stale");
+        const bool present = um && um->is_boolean() && um->get<bool>(), stale = st && st->is_boolean() && st->get<bool>();
+        if (present || stale) {
+            const auto* d = facts.get("unimount.ledger_desc");
+            const bool old_boot = stale && d && d->is_string() && d->get<std::string>().find("frueheren Start") != std::string::npos;
+            json o = {{"product", "UniMount"}, {"boot_time", old_boot ? std::int64_t{1} : p.sys().boot_epoch()}};
+            if (const auto* v = facts.get(present ? "unimount.version" : "unimount.ledger_version"); v && v->is_string()) o["version"] = v->get<std::string>();
+            ex.write("/data/shadowmount/owner.json", o.dump());
+        }
+    }
     // Verwaiste Inhalte (collect_content_leftovers liest nur Namen): installierte Titel und bekannte Quellen als leere Platzhalter, dazu die Funde selbst
     if (const auto* ids = facts.get("content.installed_ids"); ids && ids->is_array())
         for (const auto& e : *ids)

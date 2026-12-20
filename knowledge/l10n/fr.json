@@ -611,6 +611,10 @@
   "tiles.ghost": {
    "text": "Vignette fantôme : ces vignettes renvoient à une image ou un dossier qui n'existe plus (voir la liste), alors que le lecteur est branché. La vignette reste, mais le jeu ne démarre pas. Si le fichier a été déplacé ou renommé, remettez-le à son ancien emplacement avec son ancien nom. Sinon, la vignette peut être supprimée via Options → Supprimer ; cela n'enlève que la vignette, car l'image a déjà disparu. Medic ne modifie rien.",
    "confidence_reason": "Medic lit le fichier de lien de ShadowMount+ (mount_img.lnk ou mount.lnk) et vérifie si sa cible existe encore. Il ne signale rien si le lecteur n'est pas sûrement branché (/data, /user ou un vrai lecteur USB ou de stockage étendu) ou si le titre est monté en ce moment. Un lecteur débranché ne compte pas."
+  },
+  "unimount.ledger_stale": {
+   "text": "UniMount ne s'est pas arrêté proprement la dernière fois : son fichier /data/shadowmount/owner.json est toujours là, mais UniMount ne tourne pas, ou le fichier date d'un démarrage antérieur de la console. Il reste quand UniMount a été arrêté de force ou que la console a planté. Au prochain démarrage, UniMount reprend les anciens montages et les nettoie lui-même. Selon UniMount : si un jeu issu d'un fichier .pkg tourne, rechargez d'abord UniMount, puis fermez le jeu, sinon la console peut planter. Medic ne modifie rien.",
+   "confidence_reason": "owner.json, la liste des processus et l'heure de démarrage de la console sont lus. Qu'un arrêt propre supprime le fichier figure dans la documentation d'UniMount 0.1.4 ; cela n'a pas été vérifié sur une console avec UniMount."
   }
  },
  "coverage": {

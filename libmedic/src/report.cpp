@@ -623,7 +623,12 @@ std::string build_report(const ReportInput& in, ReportLang lang) {
     o << "- " << (T("Firmware: ", "Firmware: ", "Firmware : ", "Firmware: ", "Firmware: ")) << (fw.empty() ? (T("unbekannt", "unknown", "inconnu", "sconosciuto", "desconocido")) : fw) << "\n";
     if (!model.empty()) o << "- " << (T("Modell: ", "Model: ", "Modèle : ", "Modello: ", "Modelo: ")) << model << "\n";
     if (auto l = component_line(f, "kstuff", "kstuff.version", "kstuff.origin", T); !l.empty()) o << "- kstuff: " << l << "\n";
-    if (auto l = component_line(f, "shadowmountplus", "smp.version", nullptr, T); !l.empty()) o << "- ShadowMount+: " << l << "\n";
+    // UniMount laeuft unter dem Prozessnamen von ShadowMount+ (collect_kraken_api): dann nur UniMount nennen
+    if (const json* um = f.get("unimount.present"); um && um->is_boolean() && um->get<bool>()) {
+        const std::string v = str_fact(f, "unimount.version");
+        o << "- UniMount: " << (v.empty() ? std::string(T("läuft", "running", "actif", "in esecuzione", "en ejecución")) : v) << "\n";
+    } else if (auto l = component_line(f, "shadowmountplus", "smp.version", nullptr, T); !l.empty())
+        o << "- ShadowMount+: " << l << "\n";
     if (auto l = component_line(f, "etahen", "etahen.version", nullptr, T); !l.empty()) o << "- etaHEN: " << l << "\n";
     if (auto v = str_fact(f, "ps5theme.version"); !v.empty()) o << "- ps5-theme: " << v << "\n";
     if (auto p = known_payloads(f); !p.empty()) o << "- " << (T("Laufende Payloads: ", "Running payloads: ", "Payloads actifs : ", "Payload in esecuzione: ", "Payloads en ejecución: ")) << join(p, ", ") << "\n";
@@ -783,6 +788,7 @@ std::string build_report_compact(const ReportInput& in, ReportLang lang, std::si
     std::string versions;
     for (auto& [name, v] : std::vector<std::pair<std::string, std::string>>{{"kstuff", str_fact(f, "kstuff.version")},
                                                                            {"SM+", str_fact(f, "smp.version")},
+                                                                           {"UniMount", str_fact(f, "unimount.version")},
                                                                            {"ps5-theme", str_fact(f, "ps5theme.version")}})
         if (!v.empty()) versions += (versions.empty() ? "" : ", ") + name + " " + v;
     if (!versions.empty()) head += line(versions);

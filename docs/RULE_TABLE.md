@@ -3,7 +3,7 @@
 
 **Deutsch** · [English](en/RULE_TABLE.md)
 
-Erzeugt von `tools/gen_rule_table.py` aus `knowledge/rules.json` (db_version 2026.11.78, 166 Regeln). Nicht von Hand aendern.
+Erzeugt von `tools/gen_rule_table.py` aus `knowledge/rules.json` (db_version 2026.11.79, 167 Regeln). Nicht von Hand aendern.
 
 | Regel | Stufe | Firmware | Reparatur | Nachweis | Aussage |
 |---|---|---|---|---|---|
@@ -172,4 +172,5 @@ Erzeugt von `tools/gen_rule_table.py` aus `knowledge/rules.json` (db_version 202
 | `tools.tabshifter_used` | info | alle | - | todo | TabShifter hat die Datenbank des Startbildschirms geändert (Tabs, Ausblenden, Anheften). |
 | `tools.youtube_blocker_write_failed` | warning | alle | - | todo | Der YouTube-Blocker konnte appinfo.db zuletzt nicht sauber schreiben (/data/appinfo-block.log). |
 | `tools.youtube_update_blocked` | info | alle | - | todo | Die Aktualisierung der YouTube-App ist auf dieser Konsole gesperrt (appinfo.db geändert: Version 99.999.999, Abrufadresse localhost). |
+| `unimount.ledger_stale` | info | alle | - | todo | UniMount wurde zuletzt nicht sauber beendet: Seine Datei /data/shadowmount/owner.json liegt noch da, UniMount läuft aber nicht, oder die... |
 | `update.pup_on_usb` | warning | alle | `block_update_file` | doc | Auf einem USB-Laufwerk liegt die Datei PS5/UPDATE/PS5UPDATE.PUP. |

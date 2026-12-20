@@ -611,6 +611,10 @@
   "tiles.ghost": {
    "text": "Icono fantasma: estos iconos apuntan a una imagen o carpeta que ya no existe (ver lista), aunque la unidad está conectada. El icono sigue ahí, pero el juego no arranca. Si el archivo se movió o se renombró, vuelve a ponerlo en su sitio anterior con su nombre anterior. Si no, el icono se puede quitar con Opciones → Eliminar; eso solo quita el icono, porque la imagen ya no está. Medic no cambia nada.",
    "confidence_reason": "Medic lee el archivo de enlace de ShadowMount+ (mount_img.lnk o mount.lnk) y comprueba si su destino sigue existiendo. Solo avisa si la unidad está conectada con seguridad (/data, /user o una unidad USB o de almacenamiento ampliado real) y el título no está montado en este momento. Una unidad desconectada no cuenta."
+  },
+  "unimount.ledger_stale": {
+   "text": "UniMount no se cerró correctamente la última vez: su archivo /data/shadowmount/owner.json sigue ahí, pero UniMount no se está ejecutando, o el archivo es de un arranque anterior de la consola. Queda cuando UniMount se cerró a la fuerza o la consola se colgó. En su próximo inicio UniMount retoma los montajes antiguos y los limpia él mismo. Según UniMount: si hay un juego de un archivo .pkg en marcha, carga primero UniMount de nuevo y luego cierra el juego; si no, la consola puede colgarse. Medic no cambia nada.",
+   "confidence_reason": "Se leen owner.json, la lista de procesos y la hora de arranque de la consola. Que un cierre limpio borra el archivo figura en la documentación de UniMount 0.1.4; no se ha comprobado en una consola con UniMount."
   }
  },
  "coverage": {
