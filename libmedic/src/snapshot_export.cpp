@@ -670,10 +670,33 @@ ExportResult export_snapshot(const Platform& p, const Facts& facts, const std::s
             else if (e == "autokstuff") ex.write("/data/autokstuff/fan_target", "");
         }
 
+    // Spielordner nur mit Update-Resten: dieselben Dateinamen, leer (der Ordner darf keinen Platzhalter bekommen, sonst ist er nicht mehr "nur Update")
+    std::set<std::string> update_only;
+    if (const auto* u = facts.get("apps.update_leftover"); u && u->is_array())
+        for (const auto& e : *u) {
+            if (!e.is_object() || !e.contains("titleid") || !e["titleid"].is_string() || !e.contains("files") || !e["files"].is_array()) continue;
+            const std::string id = e["titleid"].get<std::string>();
+            update_only.insert(id);
+            for (const auto& n : e["files"])
+                if (n.is_string()) ex.write("/user/app/" + id + "/" + n.get<std::string>(), "");
+        }
+    // Szene-Werkzeuge (collect_scene_tools): das gefundene Merkmal als leere Datei; Prozesse stehen schon in procs.json
+    for (const char* key : {"hen.variants", "tools.seen", "tools.debuggers", "jb.entries"})
+        if (const auto* l = facts.get(key); l && l->is_array())
+            for (const auto& e : *l) {
+                if (!e.is_object() || !e.contains("desc") || !e["desc"].is_string()) continue;
+                const std::string d = e["desc"].get<std::string>();
+                const auto at = d.find(": /");
+                if (at == std::string::npos) continue;
+                const std::string path = d.substr(at + 2);
+                if (path.find("/..") != std::string::npos) continue;
+                ex.write(path == "/user/app/LITE00001" || path == "/data/ps5-remote-debugger/dumps" ? path + "/medic_export" : path, "");
+            }
+    if (const auto* kb = facts.get("smp.kraken_build"); kb && kb->is_boolean() && kb->get<bool>()) ex.write("/data/shadowmount/kraken/PPSA00000/.smp-kraken-source", "");
     // Verwaiste Inhalte (collect_content_leftovers liest nur Namen): installierte Titel und bekannte Quellen als leere Platzhalter, dazu die Funde selbst
     if (const auto* ids = facts.get("content.installed_ids"); ids && ids->is_array())
         for (const auto& e : *ids)
-            if (e.is_string()) ex.write("/user/app/" + e.get<std::string>() + "/medic_export", "");
+            if (e.is_string() && !update_only.count(e.get<std::string>())) ex.write("/user/app/" + e.get<std::string>() + "/medic_export", "");
     if (const auto* ids = facts.get("content.source_ids"); ids && ids->is_array())
         for (const auto& e : *ids)
             if (e.is_string()) ex.write("/data/krakenmount/caches/" + e.get<std::string>() + "/medic_export", "");

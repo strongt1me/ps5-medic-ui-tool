@@ -583,6 +583,30 @@
   },
   "kraken.old_version": {
    "text": "Kraken Mount tourne dans une version antérieure à 0.5.1 (version dans la preuve). Les versions suivantes corrigent des erreurs connues : les lecteurs étaient montés en lecture seule pour les homebrews avec un ID PPSA ou CUSA (0.4.4 à 0.5.0), sous le FW 6.00 la console marquait sa base de données d'applications comme endommagée (0.5.0), des montages pouvaient bloquer l'extinction (avant 0.4.4), le nettoyage de la sandbox bloquait le lancement et le scan jusqu'au redémarrage (avant 0.4.5), et les FPKG fraîchement installés étaient fermés après environ 5 secondes (avant 0.5.0). Mettez à jour Kraken Mount (inclus dans PS5 Cooling Center à partir de 2.14.0). Medic ne modifie rien."
+  },
+  "apps.update_leftover": {
+   "text": "Sous /user/app se trouve un dossier de jeu qui ne contient que les fichiers de travail d'une installation de mise à jour (delta.pkg, latest.pbm, latest.pbm.backup, patch_disc.relocinfo, latest_deltasource.map), mais aucun jeu (voir la liste). Le jeu n'est plus installé ; les fichiers sont un reste d'une installation de mise à jour interrompue ou ancienne et ne font qu'occuper de la place. Medic ne modifie rien.",
+   "confidence_reason": "Seul compte un dossier qui ne contient que ces cinq noms de fichiers (d'après PS5 Cleanup 1.8, observé sur une console). Medic ne voit pas si une mise à jour est en cours : pendant une installation, le résultat peut apparaître brièvement."
+  },
+  "hen.variant_seen": {
+   "text": "Medic a reconnu une variante de HEN qu'il ne vérifie pas encore en détail (voir la liste : OnionHEN, nexHEN ou HyperHEN). Les vérifications d'etaHEN ne s'y appliquent pas ; Medic n'analyse pas encore les réglages et journaux de cette variante. HyperHEN contient son propre ShadowMount+ (« HyperHEN Automount ») : si ShadowMount+ tourne en plus, deux programmes montent des jeux. Ce n'est pas une erreur, seulement une remarque.",
+   "confidence_reason": "Reconnu aux fichiers de configuration ou de journal (pour nexHEN aussi au processus). Un fichier montre seulement que la variante a été installée, pas qu'elle tourne."
+  },
+  "smp.kraken_build_with_kraken": {
+   "text": "ShadowMount+ avec Kraken intégré (cache sous /data/shadowmount/kraken) et, en plus, le Kraken Mount autonome tournent : deux programmes montent le même genre de jeux et se gênent. Retirez l'un des deux de l'autoload. Medic ne modifie rien.",
+   "confidence_reason": "Le build Kraken de ShadowMount+ est reconnu à son cache, le Kraken Mount autonome à son interface locale (port 8097). Qu'ils se gênent découle du code source ; ce n'est pas mesuré sur une console."
+  },
+  "tools.seen_info": {
+   "text": "Medic a reconnu des programmes d'aide (voir la liste). Ce n'est pas une erreur. Bon à savoir : PlayTime et WelcomeHubActivator écrivent eux-mêmes dans la base de données de la console (app.db) ; des anomalies à cet endroit peuvent venir d'eux. temps-bundle lance kstuff-ng, BackPork et OnionHEN et écrase alors le config.ini d'OnionHEN.",
+   "confidence_reason": "Reconnu aux fichiers propres des programmes (pour App Title aussi au processus). Ce qu'ils font figure dans leur code source."
+  },
+  "tools.debugger_seen": {
+   "text": "Un débogueur est installé (voir la liste). Il peut arrêter des processus système comme SceShellCore ; s'il plante alors qu'il est attaché, la console redémarre souvent. En cas de plantages inexpliqués, testez d'abord sans lui. Pas une erreur, seulement une remarque.",
+   "confidence_reason": "Reconnu à son dossier de données. Medic ne voit pas s'il tourne ou s'il est attaché."
+  },
+  "jb.entry_seen": {
+   "text": "Medic a reconnu un point d'entrée de jailbreak (voir la liste : Y2JB via l'application YouTube ou LiteJB). Ce n'est pas une erreur. Important avec Y2JB : ne mettez pas à jour l'application YouTube, sinon le fichier download0.dat disparaît.",
+   "confidence_reason": "Reconnu au fichier download0.dat de l'application YouTube ou à la vignette LITE00001."
   }
  },
  "coverage": {

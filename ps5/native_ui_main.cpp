@@ -122,6 +122,7 @@ void notify(const char* msg) {
 
 // Das Protokoll liegt unter /data/ps5medic/ nur, wenn die Sandbox es erlaubt; sonst bleibt es still.
 std::FILE* g_log = nullptr;
+int g_crash_fd = -1;  // dieselbe Datei fuer on_crash (write ist signalsicher, fprintf nicht)
 std::uint32_t now_ms();
 std::uint32_t g_t0 = 0;
 // Jede Zeile mit Millisekunden seit dem Start der App (Diagnose der Startdauer)
@@ -164,17 +165,45 @@ void on_crash(int sig, siginfo_t*, void* uc) {
     std::memcpy(&addr, b + 152, 8);
     std::memcpy(&rip, b + 176, 8);
     std::memcpy(&rsp, b + 200, 8);
+    // Nur signalsichere Aufrufe (write auf eine beim Start geoeffnete Datei, eigene Hex-Ausgabe): stdio im Signal-Handler kann sich verklemmen,
+    // wenn der Absturz mitten in einem fprintf geschah (Durchsicht 18. Dez. 2026). trace() leert nach jeder Zeile, im Puffer liegt also nichts.
+    if (g_crash_fd < 0) _exit(1);
     char line[200];
-    std::snprintf(line, sizeof line, "ABSTURZ Signal %d rip=%llx rsp=%llx addr=%llx handler=%llx", sig, static_cast<unsigned long long>(rip),
-                  static_cast<unsigned long long>(rsp), static_cast<unsigned long long>(addr), static_cast<unsigned long long>(reinterpret_cast<std::uintptr_t>(&on_crash)));
-    trace(line);
+    std::size_t n = 0;
+    auto put = [&](const char* s) {
+        while (*s && n < sizeof line - 1) line[n++] = *s++;
+    };
+    auto hex = [&](std::uint64_t v, int digits) {
+        for (int i = digits - 1; i >= 0 && n < sizeof line - 1; --i) line[n++] = "0123456789abcdef"[(v >> (4 * i)) & 15];
+    };
+    auto flush_line = [&]() {
+        line[n++] = '\n';
+        (void)write(g_crash_fd, line, n);
+        n = 0;
+    };
+    put("ABSTURZ Signal 0x");
+    hex(static_cast<std::uint64_t>(sig), 2);
+    put(" rip=");
+    hex(rip, 16);
+    put(" rsp=");
+    hex(rsp, 16);
+    put(" addr=");
+    hex(addr, 16);
+    put(" handler=");
+    hex(static_cast<std::uint64_t>(reinterpret_cast<std::uintptr_t>(&on_crash)), 16);
+    flush_line();
     // Rohwerte der Signal-Umgebung (zum Entschluesseln, falls die Offsets oben nicht stimmen)
     for (int row = 0; row < 40; row += 4) {
-        std::uint64_t w[4];
-        std::memcpy(w, b + row * 8, sizeof w);
-        std::snprintf(line, sizeof line, "ctx[%02d] %016llx %016llx %016llx %016llx", row, static_cast<unsigned long long>(w[0]), static_cast<unsigned long long>(w[1]),
-                      static_cast<unsigned long long>(w[2]), static_cast<unsigned long long>(w[3]));
-        trace(line);
+        put("ctx[");
+        hex(static_cast<std::uint64_t>(row), 2);
+        put("]");
+        for (int k = 0; k < 4; ++k) {
+            std::uint64_t w;
+            std::memcpy(&w, b + (row + k) * 8, sizeof w);
+            put(" ");
+            hex(w, 16);
+        }
+        flush_line();
     }
     _exit(1);
 }
@@ -418,6 +447,7 @@ constexpr std::uint32_t kBtnCircle = 0x2000;  // wie im Dienst (service_main.cpp
 int main() {
     g_t0 = now_ms();
     g_log = std::fopen("/data/ps5medic/native.log", "a");
+    g_crash_fd = open("/data/ps5medic/native.log", O_WRONLY | O_APPEND);  // eigener Zugang fuer den Absturz-Handler (ohne stdio)
     trace("PS5 Medic (native App) startet");
     g_lang = medic::lang::detect();
     trace(g_lang == 0 ? "Sprache der Meldungen: de" : g_lang == 1 ? "Sprache der Meldungen: en" : g_lang == 2 ? "Sprache der Meldungen: fr" : g_lang == 3 ? "Sprache der Meldungen: it" : "Sprache der Meldungen: es");
@@ -459,6 +489,8 @@ int main() {
     int pad = -1;
     std::uint32_t next_pad_try = 0;
     bool pad_sent = false;  // zuletzt wurde ein echter Zustand gesendet (nach einem Verlust folgt einmal der Ruhezustand)
+    std::uint8_t last_pad_msg[8] = {};  // zuletzt gesendeter Pad-Zustand (Senderate, siehe unten)
+    std::uint32_t last_pad_ms = 0;
     std::uint32_t last_dev_ms = 0;  // letzte Geraete-ID an den Dienst (Akkustand), einmal je Sekunde
     bool dev_logged = false;
     std::uint32_t absent_wait = 30000;  // Abstand fuer das Neuoeffnen, solange der Controller sich nicht meldet (pad_ok)
@@ -603,6 +635,7 @@ int main() {
             build_checked = false;
             connected_at = now_ms();
             reader = StreamReader(screen.data());
+            pad_sent = false;  // der neue Dienst bekommt den Pad-Zustand gleich als Basislinie
             seen_bytes = 0;
             first_frame_logged = false;
             bar_frame(22);
@@ -623,7 +656,15 @@ int main() {
                 msg[5] = d.ly;
                 msg[6] = d.rx;
                 msg[7] = d.ry;
-                send = pad_sent = true;
+                // Senderate: eine Aenderung von Tasten oder Sticks sofort, sonst hoechstens alle 16 ms (Bewegung und Touchpad fuer den Controller-Test).
+                // Vorher ging jeder Durchlauf hinaus, rund 330 Meldungen je Sekunde, die der Dienst alle lesen musste.
+                const std::uint32_t t_now = now_ms();
+                send = !pad_sent || std::memcmp(msg, last_pad_msg, sizeof msg) != 0 || t_now - last_pad_ms >= 16u;
+                if (send) {
+                    std::memcpy(last_pad_msg, msg, sizeof msg);
+                    last_pad_ms = t_now;
+                }
+                pad_sent = true;
             } else if (pad_sent) {  // Pad weg oder Lesefehler: einmal den Ruhezustand senden, sonst liefe eine gehaltene Richtung im Dienst weiter
                 medic::proto::put32(msg, 0);
                 msg[4] = msg[5] = msg[6] = msg[7] = 128;

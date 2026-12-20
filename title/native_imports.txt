@@ -12,6 +12,7 @@ close
 connect
 exit
 fclose
+fcntl
 fflush
 fopen
 fprintf
@@ -22,6 +23,7 @@ free
 fseek
 ftell
 fwrite
+getsockopt
 hypotf
 isxdigit
 malloc
@@ -32,6 +34,8 @@ memmove
 memset
 mmap
 munmap
+open
+poll
 posix_memalign
 pthread_cond_broadcast
 pthread_cond_wait
@@ -91,3 +95,4 @@ wcstoul
 wcstoull
 wmemchr
 wmemcmp
+write

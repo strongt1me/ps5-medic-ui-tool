@@ -972,6 +972,13 @@ void collect_kraken(const Platform& p, Facts& f) {
         f.set("kraken.crashes", std::move(out));
     }
     std::string text;
+    // kraken.cc_managed: PS5 Cooling Center verwaltet Kraken Mount (siehe unten); auch ohne kraken.log setzen, die Regeln brauchen den Wert.
+    bool cc = false;
+    if (std::string z; p.fs().read_file("/data/PS5-Cooling-Center/kraken/zustand.txt", z) && z.size() < 64) {
+        z.erase(0, z.find_first_not_of(" \t\r\n"));
+        cc = z.size() >= 2 && std::tolower(static_cast<unsigned char>(z[0])) == 'a' && std::tolower(static_cast<unsigned char>(z[1])) == 'n';
+    }
+    f.set("kraken.cc_managed", cc);
     std::map<std::string, std::string> foreign_unmount;  // Title-ID -> Beleg aus kraken.log ("not ours, or stale; unmounting it")
     if (!read_tail(p.fs(), "/data/krakenmount/kraken.log", 1u << 20, text)) {
         collect_two_mounters(p, f, foreign_unmount);
@@ -1048,12 +1055,6 @@ void collect_kraken(const Platform& p, Facts& f) {
     // solange dieses nicht laeuft (src/kraken.c, smp_folders_apply). Beim Uebernehmen haengt Kraken die alten Einhaengungen von ShadowMount+ aus und schreibt
     // dabei "not ours, or stale; unmounting it" (register.rs). Das ist dann die gewollte Uebergabe, kein Konflikt: die Logzeile allein zaehlt nicht, es
     // zaehlen nur Titel, die wirklich bei beiden liegen (Kraken-Games gegen die Ordner von ShadowMount+, siehe collect_two_mounters).
-    bool cc = false;
-    if (std::string z; p.fs().read_file("/data/PS5-Cooling-Center/kraken/zustand.txt", z) && z.size() < 64) {
-        z.erase(0, z.find_first_not_of(" \t\r\n"));
-        cc = z.compare(0, 2, "an") == 0;
-    }
-    f.set("kraken.cc_managed", cc);
     if (cc) foreign_unmount.clear();
     // Kraken wartet, solange ShadowMount+ laeuft (Quelltext 0.4.2, main.rs): nur melden, wenn das Log zuletzt "wartet" sagt UND ShadowMount+ wirklich laeuft
     bool smp = false;

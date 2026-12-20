@@ -188,6 +188,11 @@ private:
     int tick_ = 0;
     bool quit_ = false;
     std::function<void()> redraw_;
+    // Lange Arbeit (Reparatur, Rueckgaengig, Regel-Download, Nachpruefung) in einem eigenen Faden ausfuehren und dabei alle 300 ms ein Bild senden
+    // (Lebenszeichen fuer die App, Hinweis "Bitte warten"). Ohne Zeichen-Hook (PC-Tests) laeuft sie wie bisher am Stueck. Die Arbeit darf nur den
+    // Dienst und eigene lokale Variablen benutzen; render() liest dabei nur den Zustand der App.
+    void run_busy(const std::function<void()>& work);
+    bool busy_ = false;
     std::map<std::string, std::string> title_names_;       // Titel-Kennung -> Name (nur bekannte)
     std::vector<std::vector<std::string>> finding_games_;  // je Befund die betroffenen Spiele (Name und Kennung)
     double check_progress_ = 0;  // 0 bis 1 waehrend des Check-ups
