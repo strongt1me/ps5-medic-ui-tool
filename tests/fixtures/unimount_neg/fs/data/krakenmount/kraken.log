@@ -1,0 +1,3 @@
+[10:00:01] kraken-mount 0.4.2 starting
+[10:00:02] waiting before start-up: shadowmount
+[12:00:01] scan: PPSA04321 /system_ex/app/PPSA04321 is mounted but not ours, or stale; unmounting it

@@ -1069,13 +1069,61 @@ void collect_kraken(const Platform& p, Facts& f) {
 // fehlen alle Fakten. kraken.api.version, kraken.api.games_error[].{titleid,error,desc} (Status "error"), kraken.api.games_duplicate[].{titleid,path,desc}
 // (Status "duplicate": dieselbe Title-ID mehrfach), kraken.api.cache_low_space und kraken.api.cache_free (Byte), kraken.api.ampr_kind
 // (bundled|downloaded|hand|missing|error) und kraken.api.ampr_version. Titelnamen werden bewusst nicht uebernommen (nur Title-IDs).
+//
+// UniMount (leobbaroni/ps5-unimount 0.1.4, GPL-3.0; docs/unimount-ownership.md und docs/api.md am 20. Dez. 2026 gelesen) ersetzt ShadowMount+ und
+// Kraken Mount in einem Payload. Es heisst absichtlich shadowmountplus.elf, nutzt /data/shadowmount und antwortet auf 8097 im Format von Kraken Mount
+// mit dem Zusatzfeld "unimount": "<Version>"; dort ist "version" die Fassung des eingebauten Kraken-Teils (0.3.0), nicht die eines echten Kraken Mount.
+// Beim Start schreibt es /data/shadowmount/owner.json (product, version, pid, started, boot_time), ein sauberes Ende loescht die Datei.
+//   unimount.present        true: UniMount laeuft (Antwort auf 8097 oder Ledger dieses Starts der Konsole bei laufendem shadowmountplus)
+//   unimount.version        Fassung aus der Antwort oder dem Ledger
+//   unimount.ledger_stale   true: Ledger vorhanden, UniMount laeuft aber nicht (oder der Ledger stammt aus einem frueheren Start der Konsole)
+//   unimount.ledger_desc    Beleg fuer ledger_stale, unimount.ledger_version die Fassung aus dem veralteten Ledger
+static std::string short_version(std::string v) {
+    if (v.size() > 32) v.resize(32);
+    for (char& c : v)
+        if (static_cast<unsigned char>(c) < 0x20) c = '?';
+    return v;
+}
+
+static void collect_unimount_ledger(const Platform& p, Facts& f, bool api_says_unimount) {
+    std::string txt;
+    if (!read_small(p.fs(), "/data/shadowmount/owner.json", 64 * 1024, txt)) return;
+    const json o = json::parse(txt, nullptr, false);
+    if (!o.is_object() || jstr(o, "product") != "UniMount") return;
+    const std::string ver = short_version(jstr(o, "version"));
+    bool running = false;
+    if (const json* r = f.get("proc.running"); r && r->is_array())
+        for (const auto& e : *r)
+            if (e.is_string() && e.get<std::string>().find("shadowmountplus") != std::string::npos) running = true;
+    // boot_time ist kern.boottime in Sekunden; weicht er um mehr als zwei Minuten vom Start dieser Sitzung ab, stammt der Ledger aus einem frueheren Lauf
+    const std::int64_t ledger_boot = jint(o, "boot_time"), boot = p.sys().boot_epoch();
+    const bool old_boot = ledger_boot > 0 && boot > 0 && (ledger_boot > boot + 120 || ledger_boot + 120 < boot);
+    if (api_says_unimount) return;  // laeuft nachweislich; die Fassung kommt aus der Antwort
+    if (running && !old_boot) {
+        f.set("unimount.present", true);
+        if (!ver.empty()) f.set("unimount.version", ver);
+        return;
+    }
+    f.set("unimount.ledger_stale", true);
+    if (!ver.empty()) f.set("unimount.ledger_version", ver);
+    f.set("unimount.ledger_desc", std::string("/data/shadowmount/owner.json") + (ver.empty() ? "" : " (UniMount " + ver + ")") +
+                                      (old_boot ? ": aus einem frueheren Start der Konsole" : ": UniMount laeuft nicht"));
+}
+
 void collect_kraken_api(const Platform& p, Facts& f) {
     std::string body;
-    if (!p.sys().local_api_get(8097, "/api/state", body)) return;
-    const json s = json::parse(body, nullptr, false);
+    const json s = p.sys().local_api_get(8097, "/api/state", body) ? json::parse(body, nullptr, false) : json();
+    const bool api_unimount = s.is_object() && s.contains("unimount") && s["unimount"].is_string();
+    collect_unimount_ledger(p, f, api_unimount);
     if (!s.is_object()) return;
     f.set("kraken.api.present", true);
-    if (s.contains("version") && s["version"].is_string()) f.set("kraken.api.version", s["version"].get<std::string>());
+    if (api_unimount) {
+        // Antwort von UniMount: kein echter Kraken Mount, "version" ist nur die Fassung des eingebauten Kraken-Teils. Fehler, Doppelte und Cache-Platz
+        // meldet UniMount im selben Format, sie werden weiter ausgewertet; /api/ampr kennt UniMount nicht.
+        f.set("unimount.present", true);
+        f.set("unimount.version", short_version(s["unimount"].get<std::string>()));
+    } else if (s.contains("version") && s["version"].is_string())
+        f.set("kraken.api.version", s["version"].get<std::string>());
     static const std::regex tid_ok("^(PPSA|CUSA)[0-9]{5}$");
     json err = json::array(), dup = json::array();
     if (s.contains("games") && s["games"].is_array())
@@ -1100,7 +1148,7 @@ void collect_kraken_api(const Platform& p, Facts& f) {
         if (c.contains("free") && c["free"].is_number()) f.set("kraken.api.cache_free", c["free"].get<double>());
     }
     std::string ab;
-    if (p.sys().local_api_get(8097, "/api/ampr", ab)) {
+    if (!api_unimount && p.sys().local_api_get(8097, "/api/ampr", ab)) {
         const json a = json::parse(ab, nullptr, false);
         if (a.is_object()) {
             if (a.contains("kind") && a["kind"].is_string()) f.set("kraken.api.ampr_kind", a["kind"].get<std::string>());

@@ -1,0 +1,1 @@
+{"fw": "12.00", "model": "CFI-TEST", "boot": 1797460000, "now": 1797465600, "storage": [{"mount": "/data", "total": 900000000000, "free": 500000000000}], "local_api": {"8097/api/state": {"version": "0.3.0", "unimount": "0.1.4", "busy": false, "paused": false, "games": []}}}

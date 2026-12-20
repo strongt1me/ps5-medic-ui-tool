@@ -611,6 +611,10 @@
   "tiles.ghost": {
    "text": "Riquadro fantasma: questi riquadri rimandano a un'immagine o a una cartella che non esiste più (vedi elenco), anche se l'unità è collegata. Il riquadro resta, ma il gioco non si avvia. Se il file è stato spostato o rinominato, rimettilo nella posizione precedente con il nome precedente. Altrimenti il riquadro può essere eliminato con Opzioni → Elimina; questo rimuove solo il riquadro, perché l'immagine manca già. Medic non modifica nulla.",
    "confidence_reason": "Medic legge il file di collegamento di ShadowMount+ (mount_img.lnk o mount.lnk) e verifica se la sua destinazione esiste ancora. Segnala solo se l'unità è sicuramente collegata (/data, /user o una vera unità USB o di archiviazione estesa) e il titolo non è montato in questo momento. Un'unità scollegata non conta."
+  },
+  "unimount.ledger_stale": {
+   "text": "L'ultima volta UniMount non si è chiuso correttamente: il suo file /data/shadowmount/owner.json è ancora presente, ma UniMount non è in esecuzione, oppure il file risale a un avvio precedente della console. Resta quando UniMount è stato terminato forzatamente o la console si è bloccata. Al prossimo avvio UniMount riprende i vecchi montaggi e li ripulisce da solo. Secondo UniMount: se è in esecuzione un gioco da un file .pkg, ricarica prima UniMount e poi chiudi il gioco, altrimenti la console può bloccarsi. Medic non modifica nulla.",
+   "confidence_reason": "Vengono letti owner.json, l'elenco dei processi e l'ora di avvio della console. Che una chiusura corretta cancelli il file è scritto nella documentazione di UniMount 0.1.4; non è stato verificato su una console con UniMount."
   }
  },
  "coverage": {

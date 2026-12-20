@@ -323,6 +323,23 @@ static void new_fact_tests() {
         CHECK(api.get("kraken.api.games_error")->dump().find("Testspiel") == std::string::npos, "Kraken-API: keine Titelnamen in den Fakten");
         CHECK(!facts_of("g1_pos").get("kraken.api.present"), "Kraken-API: ohne Antwort keine Fakten");
     }
+    {  // UniMount (20. Dez. 2026): Antwort auf 8097 mit "unimount" ist kein echter Kraken Mount; Ledger owner.json
+        const auto um = facts_of("unimount_neg");
+        CHECK(um.get("unimount.present") && um.get("unimount.version")->get<std::string>() == "0.1.4", "UniMount: an der Antwort auf 8097 erkannt, Fassung 0.1.4");
+        CHECK(!um.get("kraken.api.version") && !um.get("kraken.api.ampr_kind") && !um.get("unimount.ledger_stale"),
+              "UniMount: keine Kraken-Fassung (0.3.0 ist nur der eingebaute Teil), kein ampr, Ledger gilt");
+        medic::ReportInput in;
+        in.created_utc = "20261220T120000Z";
+        in.facts = um;
+        const std::string rep = medic::build_report(in, medic::ReportLang::De);
+        CHECK(rep.find("- UniMount: 0.1.4\n") != std::string::npos && rep.find("- ShadowMount+:") == std::string::npos, "UniMount: Bericht nennt UniMount statt ShadowMount+");
+        const auto run = facts_of("unimount_ledger_pos");
+        CHECK(!run.get("unimount.present") && run.get("unimount.ledger_desc")->get<std::string>() == "/data/shadowmount/owner.json (UniMount 0.1.4): UniMount laeuft nicht",
+              "UniMount: Ledger ohne laufenden Prozess ist veraltet");
+        const auto old = facts_of("unimount_ledger_oldboot_pos");
+        CHECK(!old.get("unimount.present") && old.get("unimount.ledger_desc")->get<std::string>().find("frueheren Start") != std::string::npos,
+              "UniMount: Ledger aus einem frueheren Start der Konsole ist veraltet, auch wenn shadowmountplus laeuft");
+    }
     {  // C2: nur Apps mit grosser Reservierung und kleinem Inhalt
         auto f = facts_of("c2_pos");
         const json* v = f.get("apps.oversized");

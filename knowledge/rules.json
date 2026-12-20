@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "db_version": "2026.11.78",
+  "db_version": "2026.11.79",
   "metrics": [
     {
       "id": "cpu_temp",
@@ -1805,6 +1805,12 @@
       "severity": "warning",
       "when": {
         "all": [
+          {
+            "not": {
+              "fact": "unimount.present",
+              "eq": true
+            }
+          },
           {
             "fact": "games.two_mounters[].titleid",
             "exists": true
@@ -3750,6 +3756,12 @@
       "when": {
         "all": [
           {
+            "not": {
+              "fact": "unimount.present",
+              "eq": true
+            }
+          },
+          {
             "fact": "smp.kraken_build",
             "eq": true
           },
@@ -3843,6 +3855,12 @@
       "when": {
         "all": [
           {
+            "not": {
+              "fact": "unimount.present",
+              "eq": true
+            }
+          },
+          {
             "fact": "kraken.waiting_for_smp",
             "eq": true
           },
@@ -3868,6 +3886,35 @@
         "reason": {
           "de": "Die Logzeile und die Prozessliste werden gelesen. Dass Kraken Mount so lange wartet, steht im Quelltext von Kraken Mount 0.4.2 (main.rs).",
           "en": "The log line and the process list are read. That Kraken Mount waits this long is stated in the source code of Kraken Mount 0.4.2 (main.rs)."
+        }
+      }
+    },
+    {
+      "id": "unimount.ledger_stale",
+      "once": true,
+      "severity": "info",
+      "when": {
+        "all": [
+          {
+            "fact": "unimount.ledger_stale",
+            "eq": true
+          }
+        ]
+      },
+      "text": {
+        "de": "UniMount wurde zuletzt nicht sauber beendet: Seine Datei /data/shadowmount/owner.json liegt noch da, UniMount läuft aber nicht, oder die Datei stammt aus einem früheren Start der Konsole. Das bleibt zurück, wenn UniMount hart beendet wurde oder die Konsole abgestürzt ist. Beim nächsten Start übernimmt UniMount die alten Einhängungen und räumt sie selbst auf. Laut UniMount gilt: Läuft ein Spiel aus einer .pkg-Datei, erst UniMount wieder laden und dann das Spiel schließen, sonst kann die Konsole abstürzen. Medic ändert nichts.",
+        "en": "UniMount did not shut down cleanly last time: its file /data/shadowmount/owner.json is still there, but UniMount is not running, or the file is from an earlier start of the console. It is left behind when UniMount was killed or the console crashed. On its next start UniMount takes over the old mounts and cleans them up itself. According to UniMount: if a game from a .pkg file is running, load UniMount again first and then close the game, otherwise the console can crash. Medic changes nothing."
+      },
+      "evidence": "unimount.ledger_desc",
+      "fix": null,
+      "source": "https://github.com/leobbaroni/ps5-unimount/blob/main/docs/unimount-ownership.md",
+      "verified": "todo",
+      "confidence": {
+        "level": "medium",
+        "basis": "derived",
+        "reason": {
+          "de": "Gelesen werden owner.json, die Prozessliste und die Startzeit der Konsole. Dass ein sauberes Ende die Datei löscht, steht in der Dokumentation von UniMount 0.1.4; an einer Konsole mit UniMount ist es nicht geprüft.",
+          "en": "owner.json, the process list and the start time of the console are read. That a clean shutdown deletes the file is stated in the documentation of UniMount 0.1.4; it has not been checked on a console running UniMount."
         }
       }
     },
