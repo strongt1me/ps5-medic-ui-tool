@@ -326,7 +326,7 @@ void App::delete_checks_confirmed() {
         chk_msg_ok_ = svc_.delete_check(chk_[static_cast<std::size_t>(chk_del_index_)].id);
         chk_msg_ = S(chk_msg_ok_ ? "checks.deleted_one" : "checks.delete_failed");
     } else {
-        const int k = svc_.delete_older_checks(medic::kChecksKeepManual);
+        const int k = svc_.delete_older_checks(mode == 3 ? 0 : medic::kChecksKeepManual);
         chk_msg_ok_ = k > 0;
         chk_msg_ = k > 0 ? S.fmt("checks.deleted_n", {{"n", std::to_string(k)}}) : S("checks.delete_failed");
     }
@@ -764,9 +764,10 @@ void App::handle_impl(Button b) {
             break;
         case Screen::CheckList: {
             const int n = static_cast<int>(chk_.size()), rows = chk_row_count(n, chk_expanded_), ent = chk_entry_of_row(chk_sel_, n);
-            if (chk_confirm_) {  // Loeschen bestaetigen: Kreuz loescht, Kreis bricht ab; andere Tasten tun nichts
+            if (chk_confirm_) {  // Loeschen bestaetigen: Kreuz loescht, Kreis bricht ab, Quadrat wechselt von "diesen" zu "alle"; andere Tasten tun nichts
                 if (b == Button::Cross) delete_checks_confirmed();
                 else if (b == Button::Circle) chk_confirm_ = 0;
+                else if (b == Button::Square && chk_confirm_ == 1 && n > 1) chk_confirm_ = 3;
                 break;
             }
             if (b == Button::Options) {  // auf einem Check-up: diesen loeschen; auf "Fruehere Check-ups": alle bis auf die juengsten loeschen

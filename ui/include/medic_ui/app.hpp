@@ -241,7 +241,7 @@ private:
     int chk_sel_ = 0, chk_top_ = 0;
     bool chk_expanded_ = false;  // Check-up-Verlauf: fruehere Check-ups aufgeklappt
     bool chk_unreadable_ = false;
-    int chk_confirm_ = 0;     // Loeschen bestaetigen: 1 = den gewaehlten Check-up, 2 = alle bis auf die juengsten medic::kChecksKeepManual
+    int chk_confirm_ = 0;     // Loeschen bestaetigen: 1 = den gewaehlten Check-up, 2 = alle bis auf die juengsten medic::kChecksKeepManual, 3 = alle (Marc, 19. Dez. 2026)
     int chk_del_index_ = -1;  // bei 1: welcher Eintrag
     std::string chk_msg_;     // Ergebnis des letzten Loeschens (leer = nichts zu melden)
     bool chk_msg_ok_ = true;
