@@ -17,6 +17,7 @@
 #include "medic/report.hpp"
 #include "medic/rules.hpp"
 #include "medic/snapshot_export.hpp"
+#include "medic/title_catalog.hpp"
 
 #include <cstdio>
 
@@ -28,6 +29,9 @@
 #include <iostream>
 #include <string>
 
+#ifndef MEDIC_DEFAULT_TITLES
+#define MEDIC_DEFAULT_TITLES "knowledge/titles.bin"
+#endif
 #ifndef MEDIC_DEFAULT_RULES
 #define MEDIC_DEFAULT_RULES "knowledge/rules.json"
 #endif
@@ -99,6 +103,7 @@ bool parse_flags(int argc, char** argv, int from, Args& a) {
 }
 
 int cmd_check(const Args& a) {
+    (void)medic::load_title_catalog_file(MEDIC_DEFAULT_TITLES);  // Namen fuer Reste ohne Kachel; ohne Datei bleiben sie leer
     auto rules = medic::load_rules_from_file(a.rules);
     auto platform = medic::make_snapshot_platform(a.dir);
     medic::Facts facts = medic::collect_all(*platform);

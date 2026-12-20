@@ -33,6 +33,8 @@ Nicht im Repo, nur für `make ps5-ui` benötigt (Build-Schritte: `docs/PHASE3.md
 - [ps5-payload-dev/SDL](https://github.com/ps5-payload-dev/SDL) (SDL2, zlib-Lizenz) – VideoOut/Pad-Anbindung. Statisch gelinkt (`libSDL2.a`). **Geänderte Version:** `src/video/ps5/SDL_ps5video.c` fordert 32 statt 64 MB Bildspeicher an (eine Zeile, siehe `docs/PHASE3.md`).
 - [libsamplerate](https://libsndfile.github.io/libsamplerate/) 0.2.2 (BSD-2-Clause, Erik de Castro Lopo) – Abhängigkeit von SDL2s Audiopfad, auch wenn PS5 Medic selbst kein Audio ausgibt.
 
+Im Repo und im Installer (`knowledge/titles.bin`, auf der Konsole `/data/homebrew/PS5MEDIC/titles.bin`): Titelnamen aus [andshrew/PlayStation-Titles](https://github.com/andshrew/PlayStation-Titles) (MIT, Copyright (c) 2022 andshrew, Lizenztext in `third_party/andshrew-PlayStation-Titles/LICENSE`), nur Kennung und Name, gepackt von `tools/gen_titles.py`; der Commit der Quelle steht in der Kopfzeile der Datei.
+
 ## SQLite 3.54.1 (`third_party/sqlite3/`)
 
 Gemeinfrei (Public Domain), unveraendert aus der Amalgamation von sqlite.org (Pruefsumme in `third_party/sqlite3/README.md`). Wird ohne Dateizugriff

@@ -20,6 +20,7 @@ add_library(medic STATIC
   libmedic/src/finding.cpp
   libmedic/src/checks.cpp
   libmedic/src/games.cpp
+  libmedic/src/title_catalog.cpp
   libmedic/src/history.cpp
   libmedic/src/selftest.cpp
   libmedic/src/error_codes.cpp
@@ -117,7 +118,8 @@ target_link_libraries(medic-sign PRIVATE medic)
 
 add_executable(medic-cli cli/main.cpp)
 target_link_libraries(medic-cli PRIVATE medic)
-target_compile_definitions(medic-cli PRIVATE MEDIC_DEFAULT_RULES="${CMAKE_SOURCE_DIR}/knowledge/rules.json")
+target_compile_definitions(medic-cli PRIVATE MEDIC_DEFAULT_RULES="${CMAKE_SOURCE_DIR}/knowledge/rules.json"
+  MEDIC_DEFAULT_TITLES="${CMAKE_SOURCE_DIR}/knowledge/titles.bin")
 
 enable_testing()
 add_executable(medic-tests tests/test_main.cpp tests/test_fixes.cpp tests/test_ui.cpp tests/test_report.cpp tests/test_update.cpp tests/test_sign.cpp tests/test_error_codes.cpp tests/test_codes_update.cpp tests/test_text_policy.cpp tests/test_review2.cpp tests/test_review4.cpp tests/test_game_issues.cpp tests/test_history.cpp tests/test_selftest.cpp tests/test_settings.cpp tests/test_padtest.cpp)

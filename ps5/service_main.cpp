@@ -14,6 +14,7 @@
 #include "medic/newest.hpp"
 #include "medic/padtest.hpp"
 #include "medic/rules.hpp"
+#include "medic/title_catalog.hpp"
 #include "medic_ui/app.hpp"
 #include "medic_ui/pad_nav.hpp"
 #include "medic_ui/service.hpp"
@@ -49,6 +50,7 @@ namespace {
 const char* const kRulesCandidates[] = {"/data/ps5medic/knowledge/rules.json", "/data/homebrew/PS5MEDIC/rules.json"};
 const char* const kErrorCodesCandidates[] = {"/data/ps5medic/knowledge/error_codes.json", "/data/homebrew/PS5MEDIC/error_codes.json"};
 const char* const kLogPath = "/data/ps5medic/service.log";
+const char* const kTitlesPath = "/data/homebrew/PS5MEDIC/titles.bin";
 
 std::FILE* g_log = nullptr;
 std::vector<std::string> g_pending;  // Zeilen, die vor dem Binden des Ports anfielen (siehe main)
@@ -272,6 +274,12 @@ bool serve(int client, medic::Platform& platform, const std::shared_ptr<medic::I
     progress(40);
     LocalService service(platform, std::move(rules));
     service.set_error_codes(load_error_codes());
+    {  // Titelliste fuer Reste ohne Kachel (vom Installer neben rules.json gelegt); fehlt sie, bleiben die Namen leer
+        const std::uint32_t t0 = now_ms();
+        const bool ok = medic::load_title_catalog_file(kTitlesPath);
+        const auto c = medic::title_catalog();
+        trace(ok && c ? "Titelliste: " + std::to_string(c->size()) + " Titel in " + std::to_string(now_ms() - t0) + " ms" : std::string("Titelliste fehlt oder ist ungueltig: ") + kTitlesPath);
+    }
     progress(70);
     service.set_http_client(http.get());
     App app(service, console_language());  // die in config.ini gespeicherte Sprache hat im App-Konstruktor Vorrang
