@@ -519,7 +519,7 @@
   },
   "tools.homehider_used": {
    "text": "HomeHider modifica il database della schermata Home (nascondere, cartelle, nomi) e, finché è in esecuzione, riscrive il suo stato ogni pochi secondi. «Ricostruisci database» quindi non aiuta in modo duraturo se HomeHider viene caricato automaticamente. «Restore original backup» sostituisce l'intero app.db: i riquadri dei titoli installati dopo vanno persi. Medic non modifica nulla.",
-   "confidence_reason": "HomeHider viene riconosciuto dai suoi file (confermato su una console di prova). La nota appare solo se Medic ha trovato qualcosa di insolito nel database della schermata Home; Medic non verifica se la causa è HomeHider."
+   "confidence_reason": "HomeHider viene riconosciuto dai suoi file (confermato su una console di prova). La nota appare solo se Medic ha trovato qualcosa di insolito nel database della schermata Home e se il database proprio di HomeHider (state.db) contiene voci, cioè se qualcosa è davvero nascosto, in una cartella, rinominato o riordinato (Medic vi conta solo righe); Medic non verifica se la causa è HomeHider."
   },
   "tools.homehider_folder_tile": {
    "text": "Sulla console ci sono riquadri cartella di HomeHider (/user/app/HHFD…). Si aprono solo se HomeHider è in esecuzione (altrimenti «can't connect»). Se HomeHider non si usa più, sono resti che possono ricomparire quando in seguito si registrano di nuovo tutte le app. Medic non modifica nulla.",

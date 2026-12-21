@@ -65,7 +65,7 @@ The conservative recommendations from the report are set; they change nothing ab
 | D14 | Display and audio tests | only if the UI demonstrably outputs sound and a 1:1 picture |
 | D15 | Account and activation tools | detect, warn, back up save data; activate nothing (rule `savedata.foreign_account` is the first step) |
 | D16 | SQLite in the payload | **integrated** (public domain, compiled without file access, only a copy in memory) |
-| D17 | Contents of sensitive files | never read (messages, accounts, save data contents, trophies); databases only header and integrity on a copy; **exception (Marc, 11 Nov): `app.db`, only titleId and metaDataPath** |
+| D17 | Contents of sensitive files | never read (messages, accounts, save data contents, trophies); databases only header and integrity on a copy; **exception (Marc, 11 Nov): `app.db`, only titleId and metaDataPath**; **second exception (Marc, 21 Dec): `/data/homehider/state.db`, only row counts (`SELECT count(*)`), never values** |
 | D18 | Router hints | router restart yes, router firmware never |
 | D19 | Error codes from the history | **4 of 6 included** (`WV-109145-0`, `NW-102261-2`, `WV-109168-5`, `CE-100008-9`); `CE-105773-3` and `CE-118002-2` have no Sony page (HTTP 404) and stay open without evidence |
 | D20 | Rule pack governance (two keys, rollback protection) | Rollback protection and format level **built**; second key only at a key change; expiry date no |

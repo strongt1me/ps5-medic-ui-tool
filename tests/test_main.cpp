@@ -370,6 +370,28 @@ static void new_fact_tests() {
         CHECK(up.get("pldmgr.updater_desc") && up.get("pldmgr.updater_desc")->get<std::string>() == "/data/ps5-plmgr-autoupdate/update.log: the Payload API is turned off",
               "Payload Updater: nur der letzte Lauf zaehlt, ohne Zeitstempel (Einmal-Hinweis)");
     }
+    {  // Home Hider (21. Dez. 2026): Zeilenzahl der Aenderungstabellen in state.db (D17-Ausnahme: nur Zahlen), Hinweis nur bei echten Aenderungen
+        auto rows = [&](const char* fixture) -> std::string {
+            const auto f = facts_of(fixture);
+            const json* v = f.get("tools.homehider_rows");
+            return v && v->is_number() ? std::to_string(v->get<long>()) : std::string("-");
+        };
+        CHECK(rows("r2_homehider_pos") == "1", "Home Hider: eine Zeile in hidden wird gezaehlt");
+        CHECK(rows("r2_homehider_wal_pos") == "1", "Home Hider: eine Zeile, die nur in der WAL-Datei steht, wird gezaehlt");
+        CHECK(rows("r2_homehider_empty_neg") == "0", "Home Hider: leere Tabellen ergeben 0");
+        CHECK(rows("r2_homehider_nodb_neg") == "-", "Home Hider: ohne state.db kein Wert");
+        CHECK(rows("r2_homehider_garbage_neg") == "-", "Home Hider: keine SQLite-Datei, kein Wert");
+        CHECK(rows("r2_homehider_neg_ok") == "-", "Home Hider: einzeilige Platzhalterdatei, kein Wert");
+        // Die Regel prueft Zahl und Auffaelligkeit in app.db zusammen
+        const medic::RuleSet hh_rules = medic::load_rules_from_file(std::string(MEDIC_SOURCE_DIR) + "/knowledge/rules.json");
+        auto fires = [&](const char* fixture) {
+            for (const auto& fd : medic::evaluate(hh_rules, facts_of(fixture)))
+                if (fd.rule_id == "tools.homehider_used") return true;
+            return false;
+        };
+        CHECK(fires("r2_homehider_pos") && fires("r2_homehider_wal_pos"), "Home Hider: Hinweis bei Eintraegen und Auffaelligkeit");
+        CHECK(!fires("r2_homehider_empty_neg") && !fires("r2_homehider_nodb_neg") && !fires("r2_homehider_garbage_neg"), "Home Hider: leere, fehlende oder unlesbare Datenbank: kein Hinweis");
+    }
     {  // Controller-Werkzeuge (21. Dez. 2026): OmniPad CE (Fassung aus der letzten Startzeile) und HearBridge
         auto pad_names = [](const auto& f) {
             std::string r;
