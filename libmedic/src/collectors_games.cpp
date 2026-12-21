@@ -6,6 +6,7 @@
 #include "medic/image_reader.hpp"
 #include "medic/readtail.hpp"
 #include "medic/rules.hpp"
+#include "medic/sqlite_check.hpp"
 
 #include <algorithm>
 #include <chrono>
@@ -15,6 +16,7 @@
 #include <cstring>
 #include <map>
 #include <memory>
+#include <optional>
 #include <regex>
 #include <set>
 #include <unordered_map>
@@ -1606,9 +1608,42 @@ void collect_converters(const Platform& p, Facts& f) {
 //  tools.tabshifter_traces[]   /system_data/priv/mms/app.db.tabshifter.bak, /data/tabshifter, /user/app/TBSH00001 (xvvulcanvx/PS5-TabShifter main.c:23-31, 425)
 //  tools.tabshifter_version    "PS5 TabShifter vX.Y.Z Ready!" in TabShifter.elf (/data/pldmgr/payloads, /data/payloads); tools.tabshifter_old: vor 1.4.0
 //  tools.homehider_traces[]    /data/homehider/state.db, /data/homehider/backup/app.db.original (Euphoric-Dev/HomeHider hider.c:216, main.c:84-123)
+//  tools.homehider_rows        Zahl der Zeilen in den Aenderungstabellen von state.db (hidden, wanted, folders, folder_items, custom, custom_cells, arranged,
+//                              tab_moved; hider.c:222-251). Nur gesetzt, wenn die Datenbank lesbar war; 0 = Home Hider hat nichts geaendert
 //  tools.homehider_folders[]   /user/app/HHFD00001..HHFD00099 mit sce_sys/param.json (folders.c:263-347)
 //  tools.youtube_block_traces[] /data/appinfo-block.log mit Erfolg, /data/appinfo.db.orig (Forte500/ps5-youtube-update-blocker main.c:31-37)
 //  tools.youtube_block_error   letzte Fehlerzeile "ERROR: cannot write" / "on-disk hash mismatch", nach der kein Erfolg mehr kam (main.c:116-138, 310-337)
+// Zeilenzahl der Aenderungstabellen von Home Hider (Ausnahme von D17, Freigabe von Marc am 21. Dez. 2026): liest aus /data/homehider/state.db NUR die Zahl der
+// Zeilen (SELECT count(*)), nie einen Wert, auf einer Kopie im Speicher. Nicht gelesen wird bei offenem Journal, Dateien ueber 8 MiB oder wenn sich Datei oder WAL
+// beim zweimaligen Lesen unterscheiden (Home Hider schreibt gerade); dann bleibt das Ergebnis leer: lieber kein Hinweis als ein falscher. Eine fehlende Tabelle
+// (aeltere Fassung) zaehlt nicht; ohne eine einzige lesbare Tabelle gibt es kein Ergebnis.
+static std::optional<long> homehider_change_rows(const IFileSystem& fs) {
+    const std::string dir = "/data/homehider", path = dir + "/state.db";
+    std::uint64_t size = 0, wal_size = 0;
+    for (const auto& e : fs.list_dir(dir)) {
+        if (e.name == "state.db") size = e.size;
+        if (e.name == "state.db-wal") wal_size = e.size;
+    }
+    constexpr std::uint64_t kMax = 8u << 20;
+    if (size < 512 || size > kMax || wal_size > kMax) return std::nullopt;
+    std::string jh;
+    if (fs.read_range(path + "-journal", 0, 8, jh) && jh == std::string("\xd9\xd5\x05\xf9\x20\xa1\x63\xd7", 8)) return std::nullopt;  // offenes Journal
+    std::string first, second, wal1, wal2;
+    const bool wal_used = wal_size > 32;
+    if (!fs.read_file(path, first) || !fs.read_file(path, second) || (wal_used && (!fs.read_file(path + "-wal", wal1) || !fs.read_file(path + "-wal", wal2)))) return std::nullopt;
+    if (first != second || wal1 != wal2 || first.size() != size) return std::nullopt;
+    long total = 0;
+    int read = 0;
+    for (const char* table : {"hidden", "wanted", "folders", "folder_items", "custom", "custom_cells", "arranged", "tab_moved"}) {
+        const SqliteRows r = sqlite_select_text(first, wal1, std::string("SELECT count(*) FROM ") + table, 1, 1);
+        if (!r.ran || r.rows.size() != 1 || r.rows[0].empty() || r.rows[0][0].empty() || r.rows[0][0].find_first_not_of("0123456789") != std::string::npos) continue;
+        ++read;
+        total += std::atol(r.rows[0][0].c_str());
+    }
+    if (read == 0) return std::nullopt;
+    return total;
+}
+
 void collect_appdb_tools(const Platform& p, Facts& f) {
     const IFileSystem& fs = p.fs();
     json ts = json::array();
@@ -1641,6 +1676,7 @@ void collect_appdb_tools(const Platform& p, Facts& f) {
     for (const char* path : {"/data/homehider/state.db", "/data/homehider/backup/app.db.original"})
         if (fs.exists(path)) hh.push_back({{"path", path}, {"desc", path}});
     f.set("tools.homehider_traces", std::move(hh));
+    if (const auto rows = homehider_change_rows(fs)) f.set("tools.homehider_rows", *rows);
     json folders = json::array();
     static const std::regex hhfd("^HHFD[0-9]{5}$");
     for (const auto& e : fs.list_dir("/user/app"))

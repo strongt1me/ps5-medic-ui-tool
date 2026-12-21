@@ -65,7 +65,7 @@ Gesetzt sind die konservativen Empfehlungen aus dem Bericht; sie ändern am heut
 | D14 | Anzeige- und Audio-Tests | nur, wenn die UI Ton und 1:1-Bild nachweislich ausgibt |
 | D15 | Konten- und Aktivierungswerkzeuge | erkennen, warnen, Spielstände sichern; nichts aktivieren (Regel `savedata.foreign_account` ist der erste Schritt) |
 | D16 | SQLite im Payload | **eingebunden** (gemeinfrei, ohne Dateizugriff übersetzt, nur Kopie im Speicher) |
-| D17 | Inhalte sensibler Dateien | nie lesen (Nachrichten, Konten, Spielstandinhalte, Trophäen); Datenbanken nur Kopf und Integrität auf einer Kopie; **Ausnahme (Marc, 11. Nov.): `app.db`, nur titleId und metaDataPath** |
+| D17 | Inhalte sensibler Dateien | nie lesen (Nachrichten, Konten, Spielstandinhalte, Trophäen); Datenbanken nur Kopf und Integrität auf einer Kopie; **Ausnahme (Marc, 11. Nov.): `app.db`, nur titleId und metaDataPath**; **zweite Ausnahme (Marc, 21. Dez.): `/data/homehider/state.db`, nur Zeilenzahlen (`SELECT count(*)`), nie Werte** |
 | D18 | Router-Hinweise | Router-Neustart ja, Router-Firmware nie |
 | D19 | Fehlercodes aus dem Verlauf | **4 von 6 aufgenommen** (`WV-109145-0`, `NW-102261-2`, `WV-109168-5`, `CE-100008-9`); `CE-105773-3` und `CE-118002-2` haben keine Sony-Seite (HTTP 404) und bleiben ohne Beleg offen |
 | D20 | Regelpaket-Governance (zwei Schlüssel, Rollback-Schutz) | Rollback-Schutz und Formatstufe **gebaut**; zweiter Schlüssel erst bei einem Schlüsselwechsel; Ablaufdatum nein |
