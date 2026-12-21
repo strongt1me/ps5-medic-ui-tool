@@ -370,6 +370,24 @@ static void new_fact_tests() {
         CHECK(up.get("pldmgr.updater_desc") && up.get("pldmgr.updater_desc")->get<std::string>() == "/data/ps5-plmgr-autoupdate/update.log: the Payload API is turned off",
               "Payload Updater: nur der letzte Lauf zaehlt, ohne Zeitstempel (Einmal-Hinweis)");
     }
+    {  // Controller-Werkzeuge (21. Dez. 2026): OmniPad CE (Fassung aus der letzten Startzeile) und HearBridge
+        auto pad_names = [](const auto& f) {
+            std::string r;
+            if (const json* v = f.get("pad.tools"); v && v->is_array())
+                for (const auto& e : *v) r += e["name"].get<std::string>() + ";";
+            return r;
+        };
+        const auto old_ = facts_of("pad_omnipad_old_pos");
+        CHECK(pad_names(old_) == "OmniPad CE;" && old_.get("omnipad.version")->get<std::string>() == "1.7.0" &&
+                  old_.get("omnipad.old_desc")->get<std::string>() == "/data/anypad/anypad.log: OmniPad CE v1.7.0",
+              "OmniPad CE: die letzte Startzeile zaehlt (1.5.1 davor ist ohne Belang)");
+        const auto cur = facts_of("pad_omnipad_new_neg");
+        CHECK(cur.get("omnipad.version")->get<std::string>() == "1.7.5" && !cur.get("omnipad.old_desc"), "OmniPad CE: 1.7.5 ist nicht alt");
+        const auto nolog = facts_of("pad_omnipad_nolog_neg");
+        CHECK(pad_names(nolog) == "OmniPad CE;" && !nolog.get("omnipad.version"), "OmniPad CE: nur pid-Datei, keine Fassung bekannt, kein Befund");
+        CHECK(pad_names(facts_of("pad_hearbridge_neg")) == "HearBridge;", "HearBridge: am Prozess hearbridge erkannt");
+        CHECK(pad_names(facts_of("b8_pos")).empty(), "Controller-Werkzeuge: ohne Spuren keine Eintraege");
+    }
     {  // C2: nur Apps mit grosser Reservierung und kleinem Inhalt
         auto f = facts_of("c2_pos");
         const json* v = f.get("apps.oversized");

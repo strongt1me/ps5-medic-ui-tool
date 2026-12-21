@@ -2550,6 +2550,22 @@ void error_context_tests() {
         return svc.code_context(*codes.find(id));
     };
 
+    {  // Hinweise zu Controller-Werkzeugen: aus den Fakten des letzten Check-ups
+        auto notes = [&](const std::string& fixture, bool run_check) {
+            TempCopy t(fixture);
+            auto platform = make_snapshot_platform(t.dir.string());
+            LocalService svc(*platform, rules);
+            if (run_check) svc.run_check();
+            std::string r;
+            for (const auto& n : svc.pad_tool_notes()) r += n.kind + (n.args.count("v") ? "=" + n.args.at("v") : std::string()) + ";";
+            return r;
+        };
+        CHECK(notes("pad_omnipad_old_pos", true) == "omnipad;omnipad_old=1.7.0;", "Controller-Hinweise: alter OmniPad CE nennt die Fassung");
+        CHECK(notes("pad_omnipad_new_neg", true) == "omnipad;", "Controller-Hinweise: aktueller OmniPad CE ohne Altfassungs-Hinweis");
+        CHECK(notes("pad_hearbridge_neg", true) == "hearbridge;", "Controller-Hinweise: HearBridge");
+        CHECK(notes("pad_omnipad_old_pos", false).empty(), "Controller-Hinweise: ohne Check-up nichts");
+        CHECK(notes("g1_pos", true).empty(), "Controller-Hinweise: ohne Werkzeuge nichts");
+    }
     {  // vor dem ersten Check-up gibt es nichts zu zeigen
         const CodeContext c = context_for("g1_pos", "CE-107520-5", false);
         CHECK(!c.available && c.lines.empty(), "Kontext: ohne Check-up nichts verfuegbar");
@@ -3220,6 +3236,24 @@ void usertest_ui_tests() {
         open_list(a);
         press(a, {Button::L1});
         CHECK(a.screen() == App::Screen::SelfTest, "Selbsttest: L1 oeffnet den Controller-Test nicht mehr (er liegt auf der Startseite)");
+    }
+    {   // Hinweise zu Controller-Werkzeugen im Einstieg (21. Dez. 2026): Texte in allen fuenf Sprachen, Anzeige ohne Ueberlauf (nur Zeichnen)
+        for (Lang l : {Lang::De, Lang::En, Lang::Fr, Lang::It, Lang::Es})
+            for (const char* key : {"padtest.tool.omnipad", "padtest.tool.omnipad_old", "padtest.tool.hearbridge"}) {
+                const auto& S = Strings::get(l);
+                CHECK(S.has(key) && !S(key).empty(), std::string("Controller-Test: Hinweistext vorhanden: ") + key);
+            }
+        CHECK(Strings::get(Lang::De).fmt("padtest.tool.omnipad_old", {{"v", "1.7.0"}}).find("1.7.0") != std::string::npos, "Controller-Test: Fassung im Hinweis eingesetzt");
+        struct NoteService : FakeService {
+            std::vector<ContextLine> pad_tool_notes() override { return {{"omnipad", {}}, {"omnipad_old", {{"v", "1.7.0"}}}, {"hearbridge", {}}}; }
+        };
+        for (Lang l : {Lang::De, Lang::En, Lang::Fr, Lang::It, Lang::Es}) {
+            NoteService svc;
+            App a(svc, l);
+            start_open(a, 3);
+            a.render(cv);
+            CHECK(a.screen() == App::Screen::PadTest, "Controller-Test: Einstieg mit Werkzeug-Hinweisen zeichnet");
+        }
     }
     {   // Akkustand: Texte in allen fuenf Sprachen, Anzeige im Einstieg und in der Zusammenfassung (nur Zeichnen: kein Absturz), vor dem Test nichts Unbekanntes
         for (Lang l : {Lang::De, Lang::En, Lang::Fr, Lang::It, Lang::Es})

@@ -478,6 +478,55 @@ static void collect_tool_conflicts(const Platform& p, Facts& f) {
         f.set("pldmgr.updater_desc", d);
 }
 
+// Werkzeuge, die zusaetzliche Controller bzw. Bluetooth-Geraete an die Konsole bringen (Quelltexte gelesen am 21. Dez. 2026, docs/RULES.md "Controller-Werkzeuge").
+//   pad.tools[]           {name, desc}: OmniPad CE (Dateien in /data/anypad), HearBridge (Prozess hearbridge oder Ordner /data/hearbridge)
+//   omnipad.version       Fassung aus der letzten Startzeile von /data/anypad/anypad.log ("OmniPad CE v1.7.5 (Build ...")
+//   omnipad.old_desc      "<Log>: OmniPad CE v<Fassung>", wenn die Fassung aelter als 1.7.4 ist
+// Xbox360 Receiver bleibt aussen vor: er haengt sich nur in laufende Spiele ein (libScePad der Spielprozesse), nicht in den Controller-Test.
+static bool version_older(const std::string& v, const std::string& than) {
+    auto parts = [](const std::string& x) {
+        std::vector<long> out;
+        std::istringstream in(x);
+        for (std::string t; std::getline(in, t, '.');) out.push_back(std::atol(t.c_str()));
+        return out;
+    };
+    return parts(v) < parts(than);  // lexikografisch, kuerzere Listen davor: "1.7" < "1.7.4"
+}
+
+static void collect_pad_tools(const Platform& p, Facts& f) {
+    const IFileSystem& fs = p.fs();
+    json tools = json::array();
+    auto first_file = [&](std::initializer_list<const char*> paths) -> std::string {
+        for (const char* q : paths)
+            if (fs.exists(q)) return q;
+        return {};
+    };
+    const std::string omni = first_file({"/data/anypad/anypad.log", "/data/anypad/omnipad.pid", "/data/anypad/omnipad_bt.db"});
+    if (!omni.empty()) {
+        tools.push_back({{"name", "OmniPad CE"}, {"desc", "OmniPad CE: " + omni}});
+        // Die Fassung steht in jeder Startzeile des angehaengten Protokolls: die letzte gilt (nur die Zahl, hoechstens 16 Zeichen)
+        std::string tail;
+        if (read_tail(fs, "/data/anypad/anypad.log", 64 * 1024, tail)) {
+            static const std::string key = "OmniPad CE v";
+            std::string ver;
+            for (std::size_t at = tail.find(key); at != std::string::npos; at = tail.find(key, at + key.size())) {
+                std::string v;
+                for (std::size_t i = at + key.size(); i < tail.size() && v.size() < 16 && (std::isdigit(static_cast<unsigned char>(tail[i])) || tail[i] == '.'); ++i) v += tail[i];
+                if (!v.empty() && std::isdigit(static_cast<unsigned char>(v[0]))) ver = v;
+            }
+            if (!ver.empty()) {
+                f.set("omnipad.version", ver);
+                if (version_older(ver, "1.7.4")) f.set("omnipad.old_desc", std::string("/data/anypad/anypad.log: OmniPad CE v") + ver);
+            }
+        }
+    }
+    bool hb_running = false;
+    if (const json* r = f.get("proc.running"); r && r->is_array()) hb_running = std::find(r->begin(), r->end(), json("hearbridge")) != r->end();
+    const std::string hb = hb_running ? std::string("Prozess hearbridge") : first_file({"/data/hearbridge/headset.ini", "/data/hearbridge/port", "/data/hearbridge/tile.ver", "/data/hearbridge/adapter"});
+    if (!hb.empty()) tools.push_back({{"name", "HearBridge"}, {"desc", "HearBridge: " + hb}});
+    f.set("pad.tools", std::move(tools));
+}
+
 // nanodns.log.*, etahen.*
 // Werkzeuge der Szene, die Medic nur erkennt und nennt (Recherche 20. Dez. 2026, Quellen in docs/RULES.md "Szene-Werkzeuge"). Nur Datei-Merkmale und
 // Prozessnamen (bei BBHEN eine Protokollzeile), keine Ports. Je Liste {name, desc}; desc nennt das Merkmal.
@@ -547,6 +596,7 @@ void collect_helpers(const Platform& p, Facts& f) {
     collect_placeholder_files(p, f);
     collect_scene_tools(p, f);
     collect_tool_conflicts(p, f);
+    collect_pad_tools(p, f);
 }
 
 }  // namespace medic

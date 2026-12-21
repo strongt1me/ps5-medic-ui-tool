@@ -265,6 +265,7 @@ void App::open_padtest() {
     pt_.reset();
     pt_intro_ = true;
     pt_battery_pct_ = pt_battery_state_ = -1;
+    pt_notes_ = svc_.pad_tool_notes();
     screen_ = Screen::PadTest;
 }
 
@@ -392,7 +393,25 @@ void App::draw_padtest(Canvas& c) const {
             }
         }
         bool blow = false;
-        if (const std::string bl = battery_line(blow); !bl.empty()) body().draw(c, M + 48, y + 14, bl, blow ? kWarn : kText);
+        if (const std::string bl = battery_line(blow); !bl.empty()) {
+            body().draw(c, M + 48, y + 14, bl, blow ? kWarn : kText);
+            y += body().line_height() + 14;
+        }
+        // Hinweise zu Werkzeugen, die Controller oder Bluetooth beeinflussen (nur, was der letzte Check-up erkannt hat); ohne Platz im Rahmen entfallen sie
+        y += 14;
+        for (const auto& n : pt_notes_) {
+            const std::string key = "padtest.tool." + n.kind;
+            if (!S.has(key)) continue;
+            std::string text = S(key);
+            for (const auto& [name, value] : n.args)
+                for (std::size_t pos = text.find("{" + name + "}"); pos != std::string::npos; pos = text.find("{" + name + "}", pos + value.size())) text.replace(pos, name.size() + 2, value);
+            for (const auto& l : wrap_text(small(), text, W - 2 * M - 96, 3)) {
+                if (y + small().line_height() > 700) break;
+                small().draw(c, M + 48, y, l, kDim);
+                y += small().line_height() + 2;
+            }
+            y += 6;
+        }
         draw_hints(c, {{PadGlyph::Cross, S("padtest.start")}, {PadGlyph::Circle, S("common.back")}});
         return;
     }
