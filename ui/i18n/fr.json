@@ -737,6 +737,7 @@
   "padtest.tool.omnipad": "AnyPad ou OmniPad est installé : les manettes tierces apparaissent comme des DualSense virtuelles, le plus souvent sans surface tactile ni capteurs de mouvement. S'ils manquent dans le test, la manette testée peut être une manette tierce.",
   "padtest.tool.omnipad_old": "OmniPad CE {v} est antérieur à 1.7.4 : une manette tierce pouvait ne plus se reconnecter après le mode repos ou à côté d'un autre payload. Récupérez une version plus récente.",
   "padtest.tool.hearbridge": "HearBridge partage la puce Bluetooth avec les manettes : si la DualSense se déconnecte pendant qu'un casque est connecté, le Bluetooth peut rester perturbé jusqu'au redémarrage. Une clé Bluetooth USB l'évite.",
+  "padtest.tool.poords4": "PoorDS4 est en place : une DualShock 4 sans fil est transmise aux jeux PS5. Une seule passerelle de manette doit tourner à la fois ; après le mode repos, vérifiez PoorDS4 et renvoyez-le si besoin.",
   "padtest.start": "Démarrer",
   "padtest.next": "Suivant",
   "padtest.skip": "Passer",

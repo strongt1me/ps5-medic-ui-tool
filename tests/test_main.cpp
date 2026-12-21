@@ -410,6 +410,7 @@ static void new_fact_tests() {
         const auto ps5v = facts_of("pad_omnipad_ps5_neg");
         CHECK(pad_names(ps5v) == "AnyPad/OmniPad;" && !ps5v.get("omnipad.version") && !ps5v.get("omnipad.old_desc"), "OmniPad PS5 (anderer Entwickler, derselbe Ordner): nicht als OmniPad CE gedeutet, keine Altfassung gemeldet");
         CHECK(pad_names(facts_of("pad_hearbridge_neg")) == "HearBridge;", "HearBridge: am Prozess hearbridge erkannt");
+        CHECK(pad_names(facts_of("pad_poords4_neg")) == "PoorDS4;", "PoorDS4: Dateien unter /data/poords4 erkannt");
         CHECK(pad_names(facts_of("b8_pos")).empty(), "Controller-Werkzeuge: ohne Spuren keine Eintraege");
     }
     {  // C2: nur Apps mit grosser Reservierung und kleinem Inhalt
