@@ -726,3 +726,17 @@ Two variants of OnionHEN, both GPL-3.0, source code read (not checked on a conso
 - `hen.aniketos_config_rejected` (note, once): `config=rejected`, the old `config.ini` was damaged or too large; AniketosHEN runs with default settings.
 - [BBHEN](https://github.com/ibmk15uchiha-dev/BBHEN) uses the same paths as OnionHEN and writes no file of its own. Medic names it BBHEN only when `OnionHEN.log` holds the line of its loading guard ("waiting for input quiescence", only with logging switched on; fixture `hen_bbhen_pos`); otherwise it is listed as OnionHEN.
 - `hen.variant_seen` now names OnionHEN, BBHEN, AniketosHEN, nexHEN and HyperHEN.
+
+## Addendum: conflicts between tools (21 Dec 2026, rules 2026.11.81)
+
+Source code and instructions read, not checked on a console. Facts from `collect_tool_conflicts` and `check_sequence` (`collectors_stack.cpp`).
+
+- `tools.port_8888_shared` (note, once): the processes `web-file-mgr` and `zftpd` both run. [Web File Manager](https://github.com/owendswang/ps5-web-file-manager) looks for the next free port from 8888 up, the web port of [zftpd](https://github.com/seregonwar/zftpd) is fixed: if zftpd starts second, its web page is missing. Fixtures `conflict_port8888_pos`, `conflict_port8888_neg`.
+- `cheatrunner.port_stuck` (warning): [CheatRunner](https://github.com/notmaj0r/CheatRunner/issues/56) runs, and the last session in `/data/cheatrunner/logs.txt` reports a taken port with no "Listening on:" after it. Fixtures `cheatrunner_port_pos`, `cheatrunner_port_neg` (got the port after all), `cheatrunner_port_neg_off` (not running).
+- `autoload.updater_not_last` (note, once): in one of the two autoload lists another payload follows [ps5-plmgr-autoupdate](https://github.com/Knutwurst/ps5-plmgr-autoupdate); delays after it are fine. Fixtures `updater_order_pos`, `updater_order_neg`.
+- `pldmgr.updater_blocked` (note, once): the last run in `/data/ps5-plmgr-autoupdate/update.log` stopped because the Payload API was off or not reachable, or because `config.txt` contains an error. Fixtures `updater_blocked_pos`, `updater_blocked_neg`.
+
+Deliberately no rule:
+
+- PrefBar and Kraken Mount: the author of [X1NONs/PrefBar#50](https://github.com/X1NONs/PrefBar/issues/50) withdrew the report as a false alarm; another payload was the cause.
+- A stuck old instance of zftpd: [seregonwar/zftpd#18](https://github.com/seregonwar/zftpd/issues/18) concerned 1.6.0 and is closed. According to its instructions a new instance now starts anyway and moves to a free FTP port (2120 to 2129).

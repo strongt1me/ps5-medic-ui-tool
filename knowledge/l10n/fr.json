@@ -623,6 +623,22 @@
   "hen.aniketos_config_rejected": {
    "text": "AniketosHEN a refusé le fichier de réglages d'OnionHEN (/data/OnionHEN/config.ini) lors du transfert, car il est endommagé ou trop gros. AniketosHEN tourne donc avec ses réglages par défaut ; refaites les options voulues dans le menu d'AniketosHEN. Les payloads, plugins et cheats ne sont pas concernés.",
    "confidence_reason": "C'est écrit dans la dernière ligne de migration.log (« config=rejected »)."
+  },
+  "tools.port_8888_shared": {
+   "text": "Web File Manager et zftpd tournent en même temps, et tous deux veulent le port 8888 pour leur page web. Si zftpd démarre en premier, Web File Manager passe au port libre suivant (en général 8889) ; son message de démarrage l'indique. Si Web File Manager démarre en premier, la page web de zftpd manque, car son port est fixe ; son FTP continue. Le port 8888 ouvre donc peut-être l'autre programme. S'il vous faut les deux pages, démarrez zftpd avant Web File Manager.",
+   "confidence_reason": "Les deux programmes sont reconnus à leur processus. Leur comportement quand le port est pris ressort du code source ; rien n'a été vérifié sur une console."
+  },
+  "cheatrunner.port_stuck": {
+   "text": "CheatRunner a été relancé, mais une instance plus ancienne tourne encore et occupe le port de la page web (normalement 9999). Le navigateur affiche donc l'ancienne version ou rien. Redémarrez la console, puis ne chargez CheatRunner qu'une seule fois.",
+   "confidence_reason": "CheatRunner tourne et le signale dans la dernière session de son propre journal, sans avoir obtenu le port ensuite."
+  },
+  "autoload.updater_not_last": {
+   "text": "Le Payload Updater (ps5-plmgr-autoupdate) n'est pas à la fin de la liste d'autoload. Sa notice demande la dernière place : plus haut, il peut remplacer des payloads qui ne sont chargés qu'après lui. Déplacez son entrée à la fin de la liste.",
+   "confidence_reason": "L'ordre est dans la liste d'autoload, la consigne dans la notice du Payload Updater. Aucun problème concret n'a été observé."
+  },
+  "pldmgr.updater_blocked": {
+   "text": "Le dernier passage du Payload Updater (ps5-plmgr-autoupdate) s'est arrêté sans vérifier de payloads ; le message est dans la preuve. « turned off » : activez l'API Payload dans les réglages du Payload Manager. « not reachable » : le Payload Manager ne tournait pas ou est antérieur à 0.6.5. « nothing is updated until that is fixed » : le fichier /data/ps5-plmgr-autoupdate/config.txt contient une erreur ; il doit indiquer mode = all ou mode = only.",
+   "confidence_reason": "Le Payload Updater l'écrit dans son propre journal ; Medic ne lit que le dernier passage. Un réglage modifié depuis n'apparaît qu'après le prochain passage."
   }
  },
  "coverage": {

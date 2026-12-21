@@ -695,11 +695,13 @@ ExportResult export_snapshot(const Platform& p, const Facts& facts, const std::s
                 ex.write(path == "/user/app/LITE00001" || path == "/data/ps5-remote-debugger/dumps" ? path + "/medic_export" : path,
                          bb ? "queued NPXS40002 home reload (waiting for input quiescence)\n" : "");
             }
-    // Umzug von OnionHEN nach AniketosHEN (collect_aniketos_migration): die zuletzt gelesene Zeile von migration.log
-    if (const auto* d = facts.get("aniketoshen.migration_desc"); d && d->is_string()) {
-        const std::string s = d->get<std::string>();
-        const auto at = s.find(": ");
-        if (at != std::string::npos && s.compare(0, 1, "/") == 0 && s.substr(0, at).find("/..") == std::string::npos) ex.write(s.substr(0, at), s.substr(at + 2) + "\n");
+    // Fakten der Form "<Pfad>: <Zeile>" aus Protokollen (collect_aniketos_migration, collect_tool_conflicts): nur diese eine Zeile, nicht das Protokoll
+    for (const char* key : {"aniketoshen.migration_desc", "cheatrunner.port_desc", "pldmgr.updater_desc"}) {
+        const auto* d = facts.get(key);
+        if (!d || !d->is_string()) continue;
+        const std::string line = d->get<std::string>();
+        const auto at = line.find(": ");
+        if (at != std::string::npos && line[0] == '/' && line.substr(0, at).find("/..") == std::string::npos) ex.write(line.substr(0, at), line.substr(at + 2) + "\n");
     }
     if (const auto* kb = facts.get("smp.kraken_build"); kb && kb->is_boolean() && kb->get<bool>()) ex.write("/data/shadowmount/kraken/PPSA00000/.smp-kraken-source", "");
     // UniMount (collect_kraken_api): Ledger mit Produkt, Fassung und Startzeit. Laeuft es, gilt die Startzeit dieser Sitzung; ein Ledger aus einem frueheren

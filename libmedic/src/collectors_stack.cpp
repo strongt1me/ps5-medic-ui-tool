@@ -11,6 +11,7 @@
 #include <regex>
 #include <set>
 #include <sstream>
+#include <utility>
 
 namespace medic {
 namespace {
@@ -85,7 +86,7 @@ bool all_digits(const std::string& s) {
     return !s.empty() && std::all_of(s.begin(), s.end(), [](unsigned char c) { return std::isdigit(c); });
 }
 
-// Gemeinsame Pruefungen fuer beide Listen: doppelte Eintraege, "elfldr" ohne Wartezeit davor dem naechsten Eintrag.
+// Gemeinsame Pruefungen fuer beide Listen: doppelte Eintraege, "elfldr" ohne Wartezeit davor dem naechsten Eintrag, Payload Updater nicht am Ende.
 // entries = (Eintrag, Zeile); `after_elfldr` = Eintrag direkt hinter einem Loader ohne "!<ms>" dazwischen.
 void check_sequence(json& problems, const std::string& file, const std::vector<std::string>& lines) {
     std::set<std::string> seen;
@@ -100,6 +101,14 @@ void check_sequence(json& problems, const std::string& file, const std::vector<s
         if (prev_was_elfldr) add_problem(problems, "elfldr_no_delay", file, l);
         prev_was_elfldr = lower(l).find("elfldr") != std::string::npos;
     }
+    // Payload Updater (knutwurst/ps5-plmgr-autoupdate): seine Anleitung verlangt ihn am Ende der Liste. Dahinter duerfen nur noch Wartezeiten stehen.
+    const auto upd = std::find_if(lines.begin(), lines.end(), [](const std::string& l) { return !l.empty() && l[0] != '!' && lower(l).find("plmgr-autoupdate") != std::string::npos; });
+    if (upd != lines.end())
+        for (auto it = std::next(upd); it != lines.end(); ++it)
+            if (!it->empty() && (*it)[0] != '!' && lower(*it).find("plmgr-autoupdate") == std::string::npos) {
+                add_problem(problems, "updater_not_last", file, *upd);
+                break;
+            }
 }
 
 void collect_pldmgr_autoload(const IFileSystem& fs, Facts& f, json& problems) {
@@ -429,6 +438,46 @@ static void collect_aniketos_migration(const IFileSystem& fs, Facts& f) {
     }
 }
 
+// Werkzeuge, die sich gegenseitig oder sich selbst im Weg stehen (Quelltexte gelesen am 21. Dez. 2026, docs/RULES.md "Konflikte zwischen Werkzeugen").
+//   tools.port_8888_shared    Web File Manager und zftpd laufen beide; beide wollen Port 8888 fuer ihre Weboberflaeche
+//   cheatrunner.port_desc     "<Log>: <Meldung>": die laufende Fassung von CheatRunner bekam ihren Port nicht, eine alte haelt ihn noch
+//   pldmgr.updater_desc       "<Log>: <Meldung>": der letzte Lauf des Payload Updaters brach ab, ohne etwas zu tun
+static void collect_tool_conflicts(const Platform& p, Facts& f) {
+    const IFileSystem& fs = p.fs();
+    auto runs = [&](const char* name) {
+        const json* r = f.get("proc.running");
+        return r && r->is_array() && std::find(r->begin(), r->end(), json(name)) != r->end();
+    };
+    if (runs("web-file-mgr") && runs("zftpd")) f.set("tools.port_8888_shared", "Web File Manager + zftpd: Port 8888");
+
+    // Letzte passende Meldung hinter dem letzten Sitzungsanfang. "" als Meldung in `marks` loescht eine fruehere (es ging danach doch).
+    auto last_mark = [&](const char* path, const char* session, std::initializer_list<std::pair<const char*, const char*>> marks) {
+        std::string tail, found;
+        if (!read_tail(fs, path, 64 * 1024, tail)) return found;
+        std::istringstream in(tail);
+        for (std::string l; std::getline(in, l);) {
+            if (l.find(session) != std::string::npos) found.clear();
+            for (const auto& [text, shown] : marks)
+                if (l.find(text) != std::string::npos) found = shown;
+        }
+        return found.empty() ? found : std::string(path) + ": " + found;
+    };
+    // CheatRunner schreibt beim Start selbst einen Sitzungskopf; laeuft es, gehoert die letzte Sitzung im Log also zu diesem Prozess.
+    if (runs("cheatrunner"))
+        if (const std::string d = last_mark("/data/cheatrunner/logs.txt", "--- CheatRunner ",
+                                            {{"still in use after retries", "still in use after retries"},
+                                             {"older instance is still answering", "older instance is still answering"},
+                                             {"Listening on:", ""}});
+            !d.empty())
+            f.set("cheatrunner.port_desc", d);
+    if (const std::string d = last_mark("/data/ps5-plmgr-autoupdate/update.log", "Z started",
+                                        {{"the Payload API is turned off", "the Payload API is turned off"},
+                                         {"Payload Manager API not reachable", "Payload Manager API not reachable"},
+                                         {"nothing is updated until that is fixed", "nothing is updated until that is fixed"}});
+        !d.empty())
+        f.set("pldmgr.updater_desc", d);
+}
+
 // nanodns.log.*, etahen.*
 // Werkzeuge der Szene, die Medic nur erkennt und nennt (Recherche 20. Dez. 2026, Quellen in docs/RULES.md "Szene-Werkzeuge"). Nur Datei-Merkmale und
 // Prozessnamen (bei BBHEN eine Protokollzeile), keine Ports. Je Liste {name, desc}; desc nennt das Merkmal.
@@ -497,6 +546,7 @@ void collect_helpers(const Platform& p, Facts& f) {
     collect_update_files(p.fs(), f);
     collect_placeholder_files(p, f);
     collect_scene_tools(p, f);
+    collect_tool_conflicts(p, f);
 }
 
 }  // namespace medic

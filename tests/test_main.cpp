@@ -361,6 +361,15 @@ static void new_fact_tests() {
         CHECK(names(facts_of("hen_bbhen_pos")) == "BBHEN;", "BBHEN: an der Protokollzeile der Ladesperre erkannt");
         CHECK(names(facts_of("scene_tools_pos")).find("OnionHEN;") != std::string::npos, "OnionHEN ohne BBHEN-Zeile bleibt OnionHEN");
     }
+    {  // Konflikte zwischen Werkzeugen (21. Dez. 2026)
+        const auto cr = facts_of("cheatrunner_port_pos");
+        CHECK(cr.get("cheatrunner.port_desc") && cr.get("cheatrunner.port_desc")->get<std::string>() == "/data/cheatrunner/logs.txt: still in use after retries",
+              "CheatRunner: letzte Sitzung bekam den Port nicht");
+        CHECK(!facts_of("cheatrunner_port_neg").get("cheatrunner.port_desc"), "CheatRunner: nach 'Listening on' ist die Meldung erledigt");
+        const auto up = facts_of("updater_blocked_pos");
+        CHECK(up.get("pldmgr.updater_desc") && up.get("pldmgr.updater_desc")->get<std::string>() == "/data/ps5-plmgr-autoupdate/update.log: the Payload API is turned off",
+              "Payload Updater: nur der letzte Lauf zaehlt, ohne Zeitstempel (Einmal-Hinweis)");
+    }
     {  // C2: nur Apps mit grosser Reservierung und kleinem Inhalt
         auto f = facts_of("c2_pos");
         const json* v = f.get("apps.oversized");

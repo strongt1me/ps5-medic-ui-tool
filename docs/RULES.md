@@ -726,3 +726,17 @@ Zwei Abwandlungen von OnionHEN, beide GPL-3.0, Quelltext gelesen (nicht an einer
 - `hen.aniketos_config_rejected` (Hinweis, einmal): `config=rejected`, die alte `config.ini` war beschädigt oder zu groß; AniketosHEN läuft mit Grundeinstellungen.
 - [BBHEN](https://github.com/ibmk15uchiha-dev/BBHEN) nutzt dieselben Pfade wie OnionHEN und schreibt keine eigene Datei. Medic nennt es nur dann BBHEN, wenn `OnionHEN.log` die Zeile seiner Ladesperre enthält („waiting for input quiescence“, nur bei eingeschaltetem Protokoll; Fixture `hen_bbhen_pos`); sonst steht es als OnionHEN in der Liste.
 - `hen.variant_seen` nennt jetzt OnionHEN, BBHEN, AniketosHEN, nexHEN und HyperHEN.
+
+## Nachtrag: Konflikte zwischen Werkzeugen (21. Dez. 2026, Regeln 2026.11.81)
+
+Quelltexte und Anleitungen gelesen, an keiner Konsole geprüft. Fakten aus `collect_tool_conflicts` und `check_sequence` (`collectors_stack.cpp`).
+
+- `tools.port_8888_shared` (Hinweis, einmal): Die Prozesse `web-file-mgr` und `zftpd` laufen beide. [Web File Manager](https://github.com/owendswang/ps5-web-file-manager) sucht ab 8888 den nächsten freien Port, der Web-Port von [zftpd](https://github.com/seregonwar/zftpd) ist fest: Startet zftpd als zweites, fehlt seine Weboberfläche. Fixtures `conflict_port8888_pos`, `conflict_port8888_neg`.
+- `cheatrunner.port_stuck` (Warnung): [CheatRunner](https://github.com/notmaj0r/CheatRunner/issues/56) läuft, und die letzte Sitzung in `/data/cheatrunner/logs.txt` meldet einen belegten Port, ohne dass danach „Listening on:“ kommt. Fixtures `cheatrunner_port_pos`, `cheatrunner_port_neg` (Port doch noch bekommen), `cheatrunner_port_neg_off` (läuft nicht).
+- `autoload.updater_not_last` (Hinweis, einmal): In einer der beiden Autoload-Listen folgt nach [ps5-plmgr-autoupdate](https://github.com/Knutwurst/ps5-plmgr-autoupdate) noch ein Payload; Wartezeiten dahinter sind in Ordnung. Fixtures `updater_order_pos`, `updater_order_neg`.
+- `pldmgr.updater_blocked` (Hinweis, einmal): Der letzte Lauf in `/data/ps5-plmgr-autoupdate/update.log` brach ab, weil die Payload-API aus oder nicht erreichbar war oder `config.txt` einen Fehler hat. Fixtures `updater_blocked_pos`, `updater_blocked_neg`.
+
+Bewusst keine Regel:
+
+- PrefBar und Kraken Mount: Die Meldung [X1NONs/PrefBar#50](https://github.com/X1NONs/PrefBar/issues/50) hat ihr Verfasser als Fehlalarm zurückgezogen; ein anderer Payload war die Ursache.
+- Hängende alte Instanz von zftpd: [seregonwar/zftpd#18](https://github.com/seregonwar/zftpd/issues/18) betraf 1.6.0 und ist geschlossen. Laut Anleitung startet eine neue Instanz inzwischen trotzdem und weicht auf einen freien FTP-Port (2120 bis 2129) aus.
