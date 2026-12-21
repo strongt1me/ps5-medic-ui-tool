@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "db_version": "2026.11.80",
+  "db_version": "2026.11.81",
   "metrics": [
     {
       "id": "cpu_temp",
@@ -3886,6 +3886,121 @@
         "reason": {
           "de": "Steht so in der letzten Zeile von migration.log („config=rejected“).",
           "en": "Stated in the last line of migration.log (“config=rejected”)."
+        }
+      },
+      "once": true
+    },
+    {
+      "id": "pldmgr.updater_blocked",
+      "severity": "info",
+      "when": {
+        "all": [
+          {
+            "fact": "pldmgr.updater_desc",
+            "exists": true
+          }
+        ]
+      },
+      "text": {
+        "de": "Der letzte Lauf des Payload Updaters (ps5-plmgr-autoupdate) brach ab, ohne Payloads zu prüfen; die Meldung steht im Beleg. „turned off“: Schalte in den Einstellungen des Payload Managers die Payload-API ein. „not reachable“: Der Payload Manager lief nicht oder ist älter als 0.6.5. „nothing is updated until that is fixed“: Die Datei /data/ps5-plmgr-autoupdate/config.txt enthält einen Fehler, dort muss mode = all oder mode = only stehen.",
+        "en": "The last run of the Payload Updater (ps5-plmgr-autoupdate) stopped without checking any payloads; the message is in the evidence. “turned off”: switch on the Payload API in the settings of the Payload Manager. “not reachable”: the Payload Manager was not running or is older than 0.6.5. “nothing is updated until that is fixed”: the file /data/ps5-plmgr-autoupdate/config.txt contains an error; it must say mode = all or mode = only."
+      },
+      "evidence": "pldmgr.updater_desc",
+      "fix": null,
+      "source": "https://github.com/Knutwurst/ps5-plmgr-autoupdate",
+      "verified": "todo",
+      "confidence": {
+        "level": "medium",
+        "basis": "observed",
+        "reason": {
+          "de": "Der Payload Updater schreibt das selbst in sein Protokoll; Medic liest nur den letzten Lauf. Eine seitdem geänderte Einstellung zeigt sich erst nach dem nächsten Lauf.",
+          "en": "The Payload Updater writes this to its own log; Medic only reads the last run. A setting changed since then only shows after the next run."
+        }
+      },
+      "once": true
+    },
+    {
+      "id": "autoload.updater_not_last",
+      "severity": "info",
+      "when": {
+        "all": [
+          {
+            "fact": "autoload.problems[].kind",
+            "eq": "updater_not_last"
+          }
+        ]
+      },
+      "text": {
+        "de": "Der Payload Updater (ps5-plmgr-autoupdate) steht in der Autoload-Liste nicht am Ende. Seine Anleitung verlangt den letzten Platz: Weiter vorn kann er Payloads ersetzen, die erst nach ihm geladen werden. Verschiebe seinen Eintrag ans Ende der Liste.",
+        "en": "The Payload Updater (ps5-plmgr-autoupdate) is not at the end of the autoload list. Its instructions ask for the last place: further up it can replace payloads that are only loaded after it. Move its entry to the end of the list."
+      },
+      "evidence": "autoload.problems[].detail",
+      "fix": null,
+      "source": "https://github.com/Knutwurst/ps5-plmgr-autoupdate",
+      "verified": "doc",
+      "confidence": {
+        "level": "medium",
+        "basis": "derived",
+        "reason": {
+          "de": "Die Reihenfolge steht in der Autoload-Liste, die Vorgabe in der Anleitung des Payload Updaters. Dass dabei etwas schiefgeht, ist nicht beobachtet.",
+          "en": "The order is in the autoload list, the requirement in the instructions of the Payload Updater. That something goes wrong because of it has not been observed."
+        }
+      },
+      "once": true
+    },
+    {
+      "id": "cheatrunner.port_stuck",
+      "severity": "warning",
+      "when": {
+        "all": [
+          {
+            "fact": "cheatrunner.port_desc",
+            "exists": true
+          }
+        ]
+      },
+      "text": {
+        "de": "CheatRunner wurde neu gestartet, aber eine ältere Instanz läuft noch und hält den Port der Weboberfläche (normalerweise 9999). Im Browser antwortet deshalb die alte Fassung oder gar nichts. Starte die Konsole neu und lade CheatRunner danach nur einmal.",
+        "en": "CheatRunner was started again, but an older instance is still running and holds the port of the web page (normally 9999). The browser therefore shows the old version or nothing. Restart the console and load CheatRunner only once afterwards."
+      },
+      "evidence": "cheatrunner.port_desc",
+      "fix": null,
+      "source": "https://github.com/notmaj0r/CheatRunner/issues/56",
+      "verified": "todo",
+      "confidence": {
+        "level": "medium",
+        "basis": "observed",
+        "reason": {
+          "de": "CheatRunner läuft und meldet das in der letzten Sitzung seines eigenen Protokolls, ohne danach den Port bekommen zu haben.",
+          "en": "CheatRunner is running and reports this in the last session of its own log, without getting the port afterwards."
+        }
+      }
+    },
+    {
+      "id": "tools.port_8888_shared",
+      "severity": "info",
+      "when": {
+        "all": [
+          {
+            "fact": "tools.port_8888_shared",
+            "exists": true
+          }
+        ]
+      },
+      "text": {
+        "de": "Web File Manager und zftpd laufen gleichzeitig, und beide wollen Port 8888 für ihre Weboberfläche. Startet zftpd zuerst, weicht der Web File Manager auf den nächsten freien Port aus (meist 8889); seine Meldung beim Start nennt ihn. Startet der Web File Manager zuerst, bleibt die Weboberfläche von zftpd weg, denn deren Port ist fest; sein FTP läuft weiter. Unter Port 8888 öffnet sich also vielleicht das andere Programm. Brauchst du beide Weboberflächen, starte zftpd vor dem Web File Manager.",
+        "en": "Web File Manager and zftpd run at the same time, and both want port 8888 for their web page. If zftpd starts first, Web File Manager moves to the next free port (usually 8889); its start message names it. If Web File Manager starts first, the web page of zftpd is missing, because its port is fixed; its FTP keeps running. Port 8888 may therefore open the other program. If you need both web pages, start zftpd before Web File Manager."
+      },
+      "evidence": "tools.port_8888_shared",
+      "fix": null,
+      "source": "https://github.com/owendswang/ps5-web-file-manager",
+      "verified": "todo",
+      "confidence": {
+        "level": "medium",
+        "basis": "derived",
+        "reason": {
+          "de": "Beide Programme sind an ihrem Prozess erkannt. Das Verhalten bei belegtem Port steht im Quelltext beider Programme; an einer Konsole ist es nicht geprüft.",
+          "en": "Both programs are recognised by their process. What they do when the port is taken follows from the source code of both; it has not been checked on a console."
         }
       },
       "once": true
