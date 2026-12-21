@@ -730,7 +730,7 @@
   "padtest.stage.motion": "Motion",
   "padtest.intro": "Checks what the controller reports to the console: buttons, both sticks (drift and full range), L2/R2, touchpad and motion sensors. Nothing is changed and nothing is sent to the controller. The Create and PS buttons never reach an app and cannot be checked. Medic does not check vibration, light bar or adaptive triggers yet; the battery level is only displayed.",
   "padtest.intro_none": "No controller state received yet. A connected controller is needed.",
-  "padtest.tool.omnipad": "OmniPad CE is set up: third-party controllers appear as virtual DualSense pads (players 2 to 4) without touch surface or motion sensors. If those are missing in the test, the tested controller may be a third-party one.",
+  "padtest.tool.omnipad": "AnyPad or OmniPad is set up: third-party controllers appear as virtual DualSense pads, usually without touch surface and motion sensors. If those are missing in the test, the tested controller may be a third-party one.",
   "padtest.tool.omnipad_old": "OmniPad CE {v} is older than 1.7.4: a third-party controller could fail to reconnect after rest mode or next to another payload. Get a new version.",
   "padtest.tool.hearbridge": "HearBridge shares the Bluetooth chip with the controllers: if the DualSense disconnects while a headset is connected, Bluetooth can stay disturbed until a restart. A USB Bluetooth stick avoids that.",
   "padtest.start": "Start",

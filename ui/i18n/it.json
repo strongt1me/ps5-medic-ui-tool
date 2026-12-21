@@ -730,7 +730,7 @@
 "padtest.stage.motion": "Movimento",
 "padtest.intro": "Controlla che cosa il controller comunica alla console: tasti, entrambi gli stick (deriva e corsa completa), L2/R2, touchpad e sensori di movimento. Non viene modificato nulla e non viene inviato nulla al controller. I tasti Create e PS non raggiungono nessuna app e non si possono controllare. Medic non controlla ancora vibrazione, barra luminosa e grilletti adattivi; il livello della batteria viene solo mostrato.",
 "padtest.intro_none": "Nessuno stato del controller ricevuto finora. Serve un controller collegato.",
-"padtest.tool.omnipad": "OmniPad CE è configurato: i controller di terze parti appaiono come DualSense virtuali (giocatori da 2 a 4) senza superficie touch né sensori di movimento. Se nel test mancano, il controller provato può essere di terze parti.",
+"padtest.tool.omnipad": "AnyPad o OmniPad è configurato: i controller di terze parti appaiono come DualSense virtuali, di solito senza superficie touch né sensori di movimento. Se nel test mancano, il controller provato può essere di terze parti.",
 "padtest.tool.omnipad_old": "OmniPad CE {v} è precedente alla 1.7.4: un controller di terze parti poteva non riconnettersi dopo la modalità riposo o accanto a un altro payload. Scarica una versione nuova.",
 "padtest.tool.hearbridge": "HearBridge condivide il chip Bluetooth con i controller: se il DualSense si scollega mentre è collegata una cuffia, il Bluetooth può restare disturbato fino al riavvio. Una chiavetta Bluetooth USB lo evita.",
 "padtest.start": "Avvia",
