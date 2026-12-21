@@ -384,7 +384,9 @@ static void new_fact_tests() {
         const auto cur = facts_of("pad_omnipad_new_neg");
         CHECK(cur.get("omnipad.version")->get<std::string>() == "1.7.5" && !cur.get("omnipad.old_desc"), "OmniPad CE: 1.7.5 ist nicht alt");
         const auto nolog = facts_of("pad_omnipad_nolog_neg");
-        CHECK(pad_names(nolog) == "OmniPad CE;" && !nolog.get("omnipad.version"), "OmniPad CE: nur pid-Datei, keine Fassung bekannt, kein Befund");
+        CHECK(pad_names(nolog) == "AnyPad/OmniPad;" && !nolog.get("omnipad.version"), "AnyPad/OmniPad: nur pid-Datei, keine Fassung bekannt, kein Befund");
+        const auto ps5v = facts_of("pad_omnipad_ps5_neg");
+        CHECK(pad_names(ps5v) == "AnyPad/OmniPad;" && !ps5v.get("omnipad.version") && !ps5v.get("omnipad.old_desc"), "OmniPad PS5 (anderer Entwickler, derselbe Ordner): nicht als OmniPad CE gedeutet, keine Altfassung gemeldet");
         CHECK(pad_names(facts_of("pad_hearbridge_neg")) == "HearBridge;", "HearBridge: am Prozess hearbridge erkannt");
         CHECK(pad_names(facts_of("b8_pos")).empty(), "Controller-Werkzeuge: ohne Spuren keine Eintraege");
     }

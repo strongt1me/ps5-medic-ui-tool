@@ -730,7 +730,7 @@
   "padtest.stage.motion": "Mouvement",
   "padtest.intro": "Vérifie ce que la manette signale à la console : boutons, les deux sticks (dérive et amplitude), L2/R2, pavé tactile et capteurs de mouvement. Rien n'est modifié et rien n'est envoyé à la manette. Les boutons Create et PS n'atteignent aucune application et ne peuvent pas être vérifiés. Medic ne vérifie pas encore la vibration, la barre lumineuse ni les gâchettes adaptatives ; le niveau de batterie est seulement affiché.",
   "padtest.intro_none": "Aucun état de manette reçu pour l'instant. Une manette connectée est nécessaire.",
-  "padtest.tool.omnipad": "OmniPad CE est installé : les manettes tierces apparaissent comme des DualSense virtuelles (joueurs 2 à 4), sans surface tactile ni capteurs de mouvement. S'ils manquent dans le test, la manette testée peut être une manette tierce.",
+  "padtest.tool.omnipad": "AnyPad ou OmniPad est installé : les manettes tierces apparaissent comme des DualSense virtuelles, le plus souvent sans surface tactile ni capteurs de mouvement. S'ils manquent dans le test, la manette testée peut être une manette tierce.",
   "padtest.tool.omnipad_old": "OmniPad CE {v} est antérieur à 1.7.4 : une manette tierce pouvait ne plus se reconnecter après le mode repos ou à côté d'un autre payload. Récupérez une version plus récente.",
   "padtest.tool.hearbridge": "HearBridge partage la puce Bluetooth avec les manettes : si la DualSense se déconnecte pendant qu'un casque est connecté, le Bluetooth peut rester perturbé jusqu'au redémarrage. Une clé Bluetooth USB l'évite.",
   "padtest.start": "Démarrer",

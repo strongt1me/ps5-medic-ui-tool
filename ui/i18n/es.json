@@ -730,7 +730,7 @@
   "padtest.stage.motion": "Movimiento",
   "padtest.intro": "Comprueba lo que el mando comunica a la consola: botones, ambos sticks (deriva y recorrido completo), L2/R2, panel táctil y sensores de movimiento. No se cambia nada y no se envía nada al mando. Los botones Create y PS no llegan a ninguna app y no se pueden comprobar. Medic todavía no comprueba la vibración, la barra de luz ni los gatillos adaptativos; el nivel de batería solo se muestra.",
   "padtest.intro_none": "Todavía no se ha recibido el estado del mando. Hace falta un mando conectado.",
-  "padtest.tool.omnipad": "OmniPad CE está configurado: los mandos de terceros aparecen como DualSense virtuales (jugadores 2 a 4) sin superficie táctil ni sensores de movimiento. Si faltan en la prueba, el mando probado puede ser de terceros.",
+  "padtest.tool.omnipad": "AnyPad u OmniPad está configurado: los mandos de terceros aparecen como DualSense virtuales, casi siempre sin superficie táctil ni sensores de movimiento. Si faltan en la prueba, el mando probado puede ser de terceros.",
   "padtest.tool.omnipad_old": "OmniPad CE {v} es anterior a la 1.7.4: un mando de terceros podía no volver a conectarse tras el modo reposo o junto a otro payload. Consigue una versión nueva.",
   "padtest.tool.hearbridge": "HearBridge comparte el chip Bluetooth con los mandos: si el DualSense se desconecta con unos auriculares conectados, el Bluetooth puede quedar alterado hasta reiniciar. Un adaptador Bluetooth USB lo evita.",
   "padtest.start": "Iniciar",

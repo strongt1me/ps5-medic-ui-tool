@@ -730,7 +730,7 @@
   "padtest.stage.motion": "Bewegung",
   "padtest.intro": "Prüft, was der Controller an die Konsole meldet: Tasten, beide Sticks (Drift und Rundlauf), L2/R2, Touchpad und Bewegungssensoren. Es wird nichts verändert und nichts an den Controller gesendet. Create- und PS-Taste erreichen keine App und lassen sich nicht prüfen. Vibration, Lichtleiste und adaptive Trigger prüft Medic noch nicht; der Akkustand wird nur angezeigt.",
   "padtest.intro_none": "Noch kein Controller-Zustand empfangen. Ein verbundener Controller wird gebraucht.",
-  "padtest.tool.omnipad": "OmniPad CE ist eingerichtet: Fremd-Controller erscheinen als virtuelle DualSense (Spieler 2 bis 4) ohne Touch-Fläche und Bewegungssensoren. Fehlen sie im Test, kann der geprüfte Controller ein Fremd-Controller sein.",
+  "padtest.tool.omnipad": "AnyPad oder OmniPad ist eingerichtet: Fremd-Controller erscheinen als virtuelle DualSense, meist ohne Touch-Fläche und Bewegungssensoren. Fehlen sie im Test, kann der geprüfte Controller ein Fremd-Controller sein.",
   "padtest.tool.omnipad_old": "OmniPad CE {v} ist älter als 1.7.4: Ein Fremd-Controller konnte sich nach dem Ruhemodus oder neben einem anderen Payload nicht mehr verbinden. Eine neue Fassung holen.",
   "padtest.tool.hearbridge": "HearBridge teilt sich den Bluetooth-Chip mit den Controllern: Trennt sich der DualSense bei verbundenem Kopfhörer, kann Bluetooth bis zum Neustart gestört bleiben. Ein USB-Bluetooth-Stick vermeidet das.",
   "padtest.start": "Starten",

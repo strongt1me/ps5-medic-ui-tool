@@ -391,7 +391,7 @@ std::vector<ContextLine> LocalService::pad_tool_notes() {
     if (!t || !t->is_array()) return out;
     for (const auto& e : *t) {
         const std::string name = e.is_object() ? e.value("name", std::string()) : std::string();
-        if (name == "OmniPad CE") {
+        if (name == "OmniPad CE" || name == "AnyPad/OmniPad") {  // AnyPad, OmniPad PS5 und OmniPad CE teilen sich /data/anypad
             out.push_back({"omnipad", {}});
             if (!fact_string(facts_, "omnipad.old_desc").empty()) out.push_back({"omnipad_old", {{"v", fact_string(facts_, "omnipad.version")}}});
         } else if (name == "HearBridge") {

@@ -479,8 +479,9 @@ static void collect_tool_conflicts(const Platform& p, Facts& f) {
 }
 
 // Werkzeuge, die zusaetzliche Controller bzw. Bluetooth-Geraete an die Konsole bringen (Quelltexte gelesen am 21. Dez. 2026, docs/RULES.md "Controller-Werkzeuge").
-//   pad.tools[]           {name, desc}: OmniPad CE (Dateien in /data/anypad), HearBridge (Prozess hearbridge oder Ordner /data/hearbridge)
-//   omnipad.version       Fassung aus der letzten Startzeile von /data/anypad/anypad.log ("OmniPad CE v1.7.5 (Build ...")
+//   pad.tools[]           {name, desc}: AnyPad/OmniPad (Dateien in /data/anypad: diesen Ordner benutzen AnyPad, OmniPad PS5 und OmniPad CE gemeinsam; "OmniPad CE" nur,
+//                         wenn das Protokoll seine Startzeile hat), HearBridge (Prozess hearbridge oder Ordner /data/hearbridge)
+//   omnipad.version       Fassung aus der letzten Startzeile von /data/anypad/anypad.log ("OmniPad CE v1.7.5 (Build ..."); nur OmniPad CE schreibt sie so
 //   omnipad.old_desc      "<Log>: OmniPad CE v<Fassung>", wenn die Fassung aelter als 1.7.4 ist
 // Xbox360 Receiver bleibt aussen vor: er haengt sich nur in laufende Spiele ein (libScePad der Spielprozesse), nicht in den Controller-Test.
 static bool version_older(const std::string& v, const std::string& than) {
@@ -503,7 +504,7 @@ static void collect_pad_tools(const Platform& p, Facts& f) {
     };
     const std::string omni = first_file({"/data/anypad/anypad.log", "/data/anypad/omnipad.pid", "/data/anypad/omnipad_bt.db"});
     if (!omni.empty()) {
-        tools.push_back({{"name", "OmniPad CE"}, {"desc", "OmniPad CE: " + omni}});
+        std::string omni_name = "AnyPad/OmniPad";
         // Die Fassung steht in jeder Startzeile des angehaengten Protokolls: die letzte gilt (nur die Zahl, hoechstens 16 Zeichen)
         std::string tail;
         if (read_tail(fs, "/data/anypad/anypad.log", 64 * 1024, tail)) {
@@ -515,10 +516,12 @@ static void collect_pad_tools(const Platform& p, Facts& f) {
                 if (!v.empty() && std::isdigit(static_cast<unsigned char>(v[0]))) ver = v;
             }
             if (!ver.empty()) {
+                omni_name = "OmniPad CE";
                 f.set("omnipad.version", ver);
                 if (version_older(ver, "1.7.4")) f.set("omnipad.old_desc", std::string("/data/anypad/anypad.log: OmniPad CE v") + ver);
             }
         }
+        tools.push_back({{"name", omni_name}, {"desc", omni_name + ": " + omni}});
     }
     bool hb_running = false;
     if (const json* r = f.get("proc.running"); r && r->is_array()) hb_running = std::find(r->begin(), r->end(), json("hearbridge")) != r->end();
