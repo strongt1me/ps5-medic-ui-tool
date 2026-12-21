@@ -2717,6 +2717,7 @@ void error_context_tests() {
         CHECK(notes("pad_omnipad_old_pos", true) == "omnipad;omnipad_old=1.7.0;", "Controller-Hinweise: alter OmniPad CE nennt die Fassung");
         CHECK(notes("pad_omnipad_new_neg", true) == "omnipad;", "Controller-Hinweise: aktueller OmniPad CE ohne Altfassungs-Hinweis");
         CHECK(notes("pad_hearbridge_neg", true) == "hearbridge;", "Controller-Hinweise: HearBridge");
+        CHECK(notes("pad_poords4_neg", true) == "poords4;", "Controller-Hinweise: PoorDS4");
         CHECK(notes("pad_omnipad_old_pos", false).empty(), "Controller-Hinweise: ohne Check-up nichts");
         CHECK(notes("g1_pos", true).empty(), "Controller-Hinweise: ohne Werkzeuge nichts");
     }
@@ -3393,13 +3394,13 @@ void usertest_ui_tests() {
     }
     {   // Hinweise zu Controller-Werkzeugen im Einstieg (21. Dez. 2026): Texte in allen fuenf Sprachen, Anzeige ohne Ueberlauf (nur Zeichnen)
         for (Lang l : {Lang::De, Lang::En, Lang::Fr, Lang::It, Lang::Es})
-            for (const char* key : {"padtest.tool.omnipad", "padtest.tool.omnipad_old", "padtest.tool.hearbridge"}) {
+            for (const char* key : {"padtest.tool.omnipad", "padtest.tool.omnipad_old", "padtest.tool.hearbridge", "padtest.tool.poords4"}) {
                 const auto& S = Strings::get(l);
                 CHECK(S.has(key) && !S(key).empty(), std::string("Controller-Test: Hinweistext vorhanden: ") + key);
             }
         CHECK(Strings::get(Lang::De).fmt("padtest.tool.omnipad_old", {{"v", "1.7.0"}}).find("1.7.0") != std::string::npos, "Controller-Test: Fassung im Hinweis eingesetzt");
         struct NoteService : FakeService {
-            std::vector<ContextLine> pad_tool_notes() override { return {{"omnipad", {}}, {"omnipad_old", {{"v", "1.7.0"}}}, {"hearbridge", {}}}; }
+            std::vector<ContextLine> pad_tool_notes() override { return {{"omnipad", {}}, {"omnipad_old", {{"v", "1.7.0"}}}, {"hearbridge", {}}, {"poords4", {}}}; }
         };
         for (Lang l : {Lang::De, Lang::En, Lang::Fr, Lang::It, Lang::Es}) {
             NoteService svc;

@@ -737,6 +737,7 @@
   "padtest.tool.omnipad": "AnyPad u OmniPad está configurado: los mandos de terceros aparecen como DualSense virtuales, casi siempre sin superficie táctil ni sensores de movimiento. Si faltan en la prueba, el mando probado puede ser de terceros.",
   "padtest.tool.omnipad_old": "OmniPad CE {v} es anterior a la 1.7.4: un mando de terceros podía no volver a conectarse tras el modo reposo o junto a otro payload. Consigue una versión nueva.",
   "padtest.tool.hearbridge": "HearBridge comparte el chip Bluetooth con los mandos: si el DualSense se desconecta con unos auriculares conectados, el Bluetooth puede quedar alterado hasta reiniciar. Un adaptador Bluetooth USB lo evita.",
+  "padtest.tool.poords4": "PoorDS4 está instalado: un DualShock 4 inalámbrico se transmite a los juegos de PS5. Solo debe funcionar un puente de mandos a la vez; tras el modo reposo, comprueba PoorDS4 y envíalo de nuevo si hace falta.",
   "padtest.start": "Iniciar",
   "padtest.next": "Siguiente",
   "padtest.skip": "Omitir",

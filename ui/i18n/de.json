@@ -737,6 +737,7 @@
   "padtest.tool.omnipad": "AnyPad oder OmniPad ist eingerichtet: Fremd-Controller erscheinen als virtuelle DualSense, meist ohne Touch-Fläche und Bewegungssensoren. Fehlen sie im Test, kann der geprüfte Controller ein Fremd-Controller sein.",
   "padtest.tool.omnipad_old": "OmniPad CE {v} ist älter als 1.7.4: Ein Fremd-Controller konnte sich nach dem Ruhemodus oder neben einem anderen Payload nicht mehr verbinden. Eine neue Fassung holen.",
   "padtest.tool.hearbridge": "HearBridge teilt sich den Bluetooth-Chip mit den Controllern: Trennt sich der DualSense bei verbundenem Kopfhörer, kann Bluetooth bis zum Neustart gestört bleiben. Ein USB-Bluetooth-Stick vermeidet das.",
+  "padtest.tool.poords4": "PoorDS4 ist eingerichtet: Ein drahtloser DualShock 4 wird in PS5-Spiele eingespeist. Es soll nur eine Controller-Brücke gleichzeitig laufen; nach dem Ruhemodus PoorDS4 prüfen und bei Bedarf neu senden.",
   "padtest.start": "Starten",
   "padtest.next": "Weiter",
   "padtest.skip": "Überspringen",

@@ -737,6 +737,7 @@
 "padtest.tool.omnipad": "AnyPad o OmniPad è configurato: i controller di terze parti appaiono come DualSense virtuali, di solito senza superficie touch né sensori di movimento. Se nel test mancano, il controller provato può essere di terze parti.",
 "padtest.tool.omnipad_old": "OmniPad CE {v} è precedente alla 1.7.4: un controller di terze parti poteva non riconnettersi dopo la modalità riposo o accanto a un altro payload. Scarica una versione nuova.",
 "padtest.tool.hearbridge": "HearBridge condivide il chip Bluetooth con i controller: se il DualSense si scollega mentre è collegata una cuffia, il Bluetooth può restare disturbato fino al riavvio. Una chiavetta Bluetooth USB lo evita.",
+"padtest.tool.poords4": "PoorDS4 è presente: un DualShock 4 wireless viene inoltrato ai giochi PS5. Deve funzionare un solo bridge per controller alla volta; dopo la modalità riposo controlla PoorDS4 e invialo di nuovo se serve.",
 "padtest.start": "Avvia",
 "padtest.next": "Avanti",
 "padtest.skip": "Salta",

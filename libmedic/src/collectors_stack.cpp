@@ -527,6 +527,12 @@ static void collect_pad_tools(const Platform& p, Facts& f) {
     if (const json* r = f.get("proc.running"); r && r->is_array()) hb_running = std::find(r->begin(), r->end(), json("hearbridge")) != r->end();
     const std::string hb = hb_running ? std::string("Prozess hearbridge") : first_file({"/data/hearbridge/headset.ini", "/data/hearbridge/port", "/data/hearbridge/tile.ver", "/data/hearbridge/adapter"});
     if (!hb.empty()) tools.push_back({{"name", "HearBridge"}, {"desc", "HearBridge: " + hb}});
+    // PoorDS4 (ItsBlurf/PoorDS4, GPL-3.0): Bruecke fuer den drahtlosen DualShock 4, ELF-Payload; seine Dateien liegen unter /data/poords4/ (README und Release-Notizen,
+    // Stand 20. Dez. 2026). Der Ordner allein ohne Inhalt zaehlt nicht. Prozessname und Port sind nicht belegt, darum nur dieses Merkmal.
+    if (fs.is_dir("/data/poords4")) {
+        const auto entries = fs.list_dir("/data/poords4");
+        if (!entries.empty()) tools.push_back({{"name", "PoorDS4"}, {"desc", "PoorDS4: /data/poords4/" + entries.front().name}});  // die Datei als Beleg (Export schreibt genau sie)
+    }
     f.set("pad.tools", std::move(tools));
 }
 

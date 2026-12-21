@@ -396,6 +396,8 @@ std::vector<ContextLine> LocalService::pad_tool_notes() {
             if (!fact_string(facts_, "omnipad.old_desc").empty()) out.push_back({"omnipad_old", {{"v", fact_string(facts_, "omnipad.version")}}});
         } else if (name == "HearBridge") {
             out.push_back({"hearbridge", {}});
+        } else if (name == "PoorDS4") {
+            out.push_back({"poords4", {}});
         }
     }
     return out;
