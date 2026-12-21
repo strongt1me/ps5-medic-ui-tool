@@ -9,6 +9,7 @@
 #include "ps5_platform.hpp"
 #include "service_protocol.hpp"
 
+#include "medic/crash_line.hpp"
 #include "medic/error_codes.hpp"
 #include "medic/http.hpp"
 #include "medic/newest.hpp"
@@ -20,9 +21,12 @@
 #include "medic_ui/service.hpp"
 #include "medic_ui/splash.hpp"
 
+#include <fcntl.h>
 #include <poll.h>
 #include <signal.h>
 #include <time.h>
+#include <ucontext.h>
+#include <unistd.h>
 
 #include <algorithm>
 #include <cerrno>
@@ -74,6 +78,64 @@ void trace(const std::string& raw) {
     } else if (g_pending.size() < 200) {
         g_pending.push_back(line);
     }
+}
+
+// Absturzprotokoll (21. Dez. 2026): stuerzt der Dienst ab, steht bisher nichts im service.log (am 20. Dez. gab es zwei SIGSEGV-Abstuerze ohne jede Spur).
+// Der Handler schreibt Signal, Befehlszeiger, Register und 256 Byte Stapel mit write() in dieselbe Datei und stellt danach die Standardbehandlung her
+// (SA_RESETHAND): der Absturz verlaeuft dann wie vorher. Nur signalsichere Aufrufe, kein stdio, kein malloc. Den Befehlszeiger rechnet man mit `ref`
+// (Adresse von on_crash) gegen die ELF um: Adresse in der Datei = rip - ref + Adresse von on_crash laut `nm ps5medicservice.elf`.
+int g_crash_fd = -1;
+int g_probe[2] = {-1, -1};  // Pipe: write() aus einem ungueltigen Bereich liefert EFAULT, statt abzustuerzen, so laesst sich der Stapel gefahrlos kopieren
+
+std::size_t safe_copy(const void* src, void* dst, std::size_t n) {
+    if (g_probe[0] < 0) return 0;
+    const ssize_t w = write(g_probe[1], src, n);
+    if (w <= 0) return 0;
+    const ssize_t r = read(g_probe[0], dst, static_cast<std::size_t>(w));
+    return r > 0 ? static_cast<std::size_t>(r) : 0;
+}
+
+void on_crash(int sig, siginfo_t* info, void* ucv) {
+    if (g_crash_fd < 0 || !ucv) return;
+    const auto& m = static_cast<const ucontext_t*>(ucv)->uc_mcontext;
+    char line[320];
+    auto emit = [&](medic::CrashLine& l) { (void)write(g_crash_fd, line, l.finish()); };
+    {
+        medic::CrashLine l(line, sizeof line);
+        l.text("ABSTURZ Signal ").dec(sig).text(" code=").dec(info ? info->si_code : 0).text(" rip=").hex(static_cast<std::uint64_t>(m.mc_rip));
+        l.text(" rsp=").hex(static_cast<std::uint64_t>(m.mc_rsp)).text(" addr=").hex(reinterpret_cast<std::uintptr_t>(info ? info->si_addr : nullptr));
+        l.text(" ref=").hex(static_cast<std::uint64_t>(reinterpret_cast<std::uintptr_t>(&on_crash)));
+        emit(l);
+    }
+    {
+        medic::CrashLine l(line, sizeof line);
+        l.text("  rbp=").hex(static_cast<std::uint64_t>(m.mc_rbp)).text(" rax=").hex(static_cast<std::uint64_t>(m.mc_rax)).text(" rbx=").hex(static_cast<std::uint64_t>(m.mc_rbx));
+        l.text(" rcx=").hex(static_cast<std::uint64_t>(m.mc_rcx)).text(" rdx=").hex(static_cast<std::uint64_t>(m.mc_rdx)).text(" rsi=").hex(static_cast<std::uint64_t>(m.mc_rsi));
+        l.text(" rdi=").hex(static_cast<std::uint64_t>(m.mc_rdi));
+        emit(l);
+    }
+    std::uint64_t stack[32];
+    const std::size_t got = safe_copy(reinterpret_cast<const void*>(static_cast<std::uintptr_t>(m.mc_rsp)), stack, sizeof stack) / 8;
+    for (std::size_t row = 0; row < got; row += 4) {
+        medic::CrashLine l(line, sizeof line);
+        l.text("  stack+").hex(row * 8, 3).text(":");
+        for (std::size_t k = row; k < row + 4 && k < got; ++k) l.text(" ").hex(stack[k]);
+        emit(l);
+    }
+}
+
+void install_crash_log() {
+    g_crash_fd = open(kLogPath, O_WRONLY | O_APPEND);  // eigener Zugang ohne stdio
+    if (pipe(g_probe) == 0) {
+        for (int fd : g_probe) fcntl(fd, F_SETFL, fcntl(fd, F_GETFL) | O_NONBLOCK);
+    } else {
+        g_probe[0] = g_probe[1] = -1;
+    }
+    struct sigaction sa{};
+    sa.sa_sigaction = on_crash;
+    sa.sa_flags = SA_SIGINFO | SA_RESETHAND;
+    sigemptyset(&sa.sa_mask);
+    for (const int sig : {SIGSEGV, SIGBUS, SIGILL, SIGFPE, SIGABRT}) sigaction(sig, &sa, nullptr);
 }
 
 // Sprache der Konsole (Wert 1 von sceSystemServiceParamGetInt = SCE_SYSTEM_SERVICE_PARAM_ID_LANG). Gibt es sie in der App nicht, oder schlaegt die
@@ -272,7 +334,18 @@ bool serve(int client, medic::Platform& platform, const std::shared_ptr<medic::I
     progress(5);
     medic::RuleSet rules = load_rules();
     progress(40);
-    LocalService service(platform, std::move(rules));
+    // Der Abruf des Hinweises auf neue Regeln laeuft in einem Hintergrund-Thread der App und bleibt auf dem Bildschirm still; das Ergebnis steht hier im Protokoll
+    struct LoggedService : LocalService {
+        using LocalService::LocalService;
+        medic::RuleLatest fetch_rule_latest() override {
+            medic::RuleLatest r = LocalService::fetch_rule_latest();
+            if (r.ok) trace("Regel-Hinweis: latest.json nennt Regeln " + r.rules + (r.error_codes.empty() ? "" : ", Fehlercodes " + r.error_codes));
+            else if (r.error == "disabled") trace("Regel-Hinweis: aus (Regel-Download oder Hinweis ausgeschaltet)");
+            else trace("Regel-Hinweis: kein Ergebnis (" + r.error + ")");
+            return r;
+        }
+    };
+    LoggedService service(platform, std::move(rules));
     service.set_error_codes(load_error_codes());
     {  // Titelliste fuer Reste ohne Kachel (vom Installer neben rules.json gelegt); fehlt sie, bleiben die Namen leer
         const std::uint32_t t0 = now_ms();
@@ -565,6 +638,7 @@ int main() {
         std::fflush(g_log);
     }
     g_pending.clear();
+    install_crash_log();
     trace("Dienst wartet auf 127.0.0.1:" + std::to_string(proto::kPort));
 
     auto platform = medic::make_ps5_platform(/*writable=*/true);

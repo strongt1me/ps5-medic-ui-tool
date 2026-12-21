@@ -5,6 +5,7 @@
 //     expect.json {"expect":["regel.id", ...]} muss exakt der Menge der Befunde entsprechen.
 #include "medic/sqlite_check.hpp"
 #include "medic/collectors.hpp"
+#include "medic/crash_line.hpp"
 #include "medic/exfat.hpp"
 #include "medic/games.hpp"
 #include "medic/image_reader.hpp"
@@ -901,7 +902,41 @@ void image_tests() {
     fs::remove_all(root, ec);
 }
 
+// Zeilen des Absturzprotokolls (ps5/service_main.cpp): feste Puffer, nie ueber das Ende, immer mit Zeilenumbruch
+static void crash_line_tests() {
+    char buf[64];
+    {
+        medic::CrashLine l(buf, sizeof buf);
+        l.text("ABSTURZ Signal ").dec(11).text(" code=").dec(-1).text(" rip=").hex(0xdeadbeef12345678ULL).text(" x=").hex(0xabc, 3).text(" n=").dec(0);
+        const std::size_t n = l.finish();
+        CHECK(std::string(buf, n) == "ABSTURZ Signal 11 code=-1 rip=deadbeef12345678 x=abc n=0\n", "Absturzzeile: Text, Dezimal mit Vorzeichen, Hex mit fester Stellenzahl");
+    }
+    {
+        medic::CrashLine l(buf, sizeof buf);
+        l.dec(INT64_MIN).text(" ").dec(INT64_MAX);
+        const std::size_t n = l.finish();
+        CHECK(std::string(buf, n) == "-9223372036854775808 9223372036854775807\n", "Absturzzeile: kleinste und groesste Zahl");
+    }
+    {
+        char small[10];
+        medic::CrashLine l(small, sizeof small);
+        l.text("0123456789abcdef").hex(0xffffffffffffffffULL);
+        const std::size_t n = l.finish();
+        CHECK(n == sizeof small && small[n - 1] == '\n' && std::string(small, n - 1) == "012345678", "Absturzzeile: zu langer Text wird abgeschnitten, der Zeilenumbruch bleibt, nichts ueber den Puffer hinaus");
+    }
+    {
+        char one[1];
+        medic::CrashLine l(one, sizeof one);
+        l.text("abc");
+        CHECK(l.finish() == 1 && one[0] == '\n', "Absturzzeile: Puffer der Groesse 1 nimmt nur den Zeilenumbruch");
+        medic::CrashLine z(nullptr, 0);
+        z.text("abc").hex(1).dec(1);
+        CHECK(z.finish() == 0, "Absturzzeile: leerer Puffer, nichts geschrieben");
+    }
+}
+
 int main() {
+    crash_line_tests();
     unit_tests();
     image_tests();
     platform_tests();
