@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "db_version": "2026.11.81",
+  "db_version": "2026.11.83",
   "metrics": [
     {
       "id": "cpu_temp",
@@ -3920,6 +3920,35 @@
       "once": true
     },
     {
+      "id": "pad.omnipad_old",
+      "severity": "info",
+      "when": {
+        "all": [
+          {
+            "fact": "omnipad.old_desc",
+            "exists": true
+          }
+        ]
+      },
+      "text": {
+        "de": "OmniPad CE läuft oder lief in einer Fassung vor 1.7.4 (siehe Beleg). Laut Entwickler konnte sich ein Fremd-Controller nach dem Ruhemodus oder neben einem anderen Payload nicht mehr verbinden, weil OmniPad die Nummer des neuen Controllers im Systemprotokoll verpasste (behoben in 1.7.4); vor 1.6.0 trennte es auf manchen Konsolen den DualSense nach dem Start. Hol dir die neue Fassung: über den Hinweis im Dashboard von OmniPad oder über den Payload Manager.",
+        "en": "OmniPad CE runs or ran in a version before 1.7.4 (see evidence). According to its developer, a third-party controller could fail to reconnect after rest mode or next to another payload because OmniPad missed the new controller's number in the system log (fixed in 1.7.4); before 1.6.0 it disconnected the DualSense after start on some consoles. Get the new version: from the notice in the OmniPad dashboard or through the Payload Manager."
+      },
+      "evidence": "omnipad.old_desc",
+      "fix": null,
+      "source": "https://github.com/jpemendonca/OmniPad-CE/issues/24",
+      "verified": "community",
+      "confidence": {
+        "level": "medium",
+        "basis": "community",
+        "reason": {
+          "de": "Die Fassung steht in der letzten Startzeile von anypad.log. Was die älteren Fassungen falsch machten, sagt der Entwickler in zwei geschlossenen Meldungen; an einer Konsole ist es nicht geprüft.",
+          "en": "The version is in the last start line of anypad.log. What the older versions got wrong is stated by the developer in two closed reports; it has not been checked on a console."
+        }
+      },
+      "once": true
+    },
+    {
       "id": "autoload.updater_not_last",
       "severity": "info",
       "when": {
@@ -4845,6 +4874,10 @@
             "exists": true
           },
           {
+            "fact": "tools.homehider_rows",
+            "gt": "0"
+          },
+          {
             "fact": "appdb.mismatch",
             "eq": true
           }
@@ -4862,8 +4895,8 @@
         "level": "medium",
         "basis": "derived",
         "reason": {
-          "de": "HomeHider ist an seinen Dateien erkannt (an einer Test-Konsole bestätigt). Der Hinweis erscheint nur, wenn Medic in der Datenbank des Startbildschirms eine Auffälligkeit gefunden hat; ob HomeHider sie verursacht hat, prüft Medic nicht.",
-          "en": "HomeHider is recognised by its files (confirmed on a test console). The note only appears when Medic found something unusual in the home screen database; Medic does not check whether HomeHider caused it."
+          "de": "HomeHider ist an seinen Dateien erkannt (an einer Test-Konsole bestätigt). Der Hinweis erscheint nur, wenn Medic in der Datenbank des Startbildschirms eine Auffälligkeit gefunden hat und HomeHiders eigene Datenbank (state.db) Einträge enthält, also wirklich etwas ausgeblendet, in Ordner gelegt, umbenannt oder umsortiert ist; Medic zählt dort nur Zeilen. Ob HomeHider die Auffälligkeit verursacht hat, prüft Medic nicht.",
+          "en": "HomeHider is recognised by its files (confirmed on a test console). The note only appears when Medic found something unusual in the home screen database and HomeHider's own database (state.db) holds entries, i.e. something is really hidden, in a folder, renamed or rearranged; Medic only counts rows there. Medic does not check whether HomeHider caused the finding."
         }
       }
     },
