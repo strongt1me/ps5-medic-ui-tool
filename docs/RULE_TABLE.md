@@ -3,7 +3,7 @@
 
 **Deutsch** · [English](en/RULE_TABLE.md)
 
-Erzeugt von `tools/gen_rule_table.py` aus `knowledge/rules.json` (db_version 2026.11.80, 169 Regeln). Nicht von Hand aendern.
+Erzeugt von `tools/gen_rule_table.py` aus `knowledge/rules.json` (db_version 2026.11.81, 173 Regeln). Nicht von Hand aendern.
 
 | Regel | Stufe | Firmware | Reparatur | Nachweis | Aussage |
 |---|---|---|---|---|---|
@@ -18,6 +18,8 @@ Erzeugt von `tools/gen_rule_table.py` aus `knowledge/rules.json` (db_version 202
 | `autoload.entry_duplicate` | info | alle | `autoload_remove_duplicates` | doc | Ein Eintrag steht mehrfach in der Autoload-Liste und wird jedes Mal gesendet (die Loader entfernen Doppelte nicht). |
 | `autoload.entry_missing` | warning | alle | `autoload_fix_missing` | doc | Ein Eintrag der Autoload-Liste hat keine passende Payload-Datei (oder nur die Groß-/Kleinschreibung weicht ab; Namen sind case-sensitiv). |
 | `autoload.pldmgr_not_listed` | warning | alle | `autoload_add_pldmgr` | doc | In /data/ps5_autoloader liegt pldmgr.elf, steht aber nicht in der autoload.txt. |
+| `autoload.updater_not_last` | info | alle | - | doc | Der Payload Updater (ps5-plmgr-autoupdate) steht in der Autoload-Liste nicht am Ende. |
+| `cheatrunner.port_stuck` | warning | alle | - | todo | CheatRunner wurde neu gestartet, aber eine ältere Instanz läuft noch und hält den Port der Weboberfläche (normalerweise 9999). |
 | `content.dlc_without_game` | info | alle | - | todo | Zusatzinhalte oder Updates ohne Spiel: Für diese Titel liegen Daten unter /user/addcont oder /user/patch, aber das Spiel ist weder instal... |
 | `content.download_task_pending` | info | alle | - | todo | Unerledigte Download- oder Installationsaufträge: Unter /user/bgft/task liegen Aufträge der Systemsoftware. |
 | `content.license_without_game` | info | alle | - | todo | Lizenzen ohne Spiel: Unter /user/license liegen Lizenzdateien (.rif) für Titel, die weder installiert noch als Quelle zu finden sind. |
@@ -108,6 +110,7 @@ Erzeugt von `tools/gen_rule_table.py` aus `knowledge/rules.json` (db_version 202
 | `pldmgr.autoload_disabled` | info | alle | `pldmgr_enable_autoload` | doc | Der Payload Manager hat Einträge in der Autoload-Liste, aber Autoload ist ausgeschaltet (AUTOLOAD_ENABLED=0): die Payloads werden beim St... |
 | `pldmgr.autoload_syntax` | warning | alle | - | doc | Die Autoload-Liste des Payload Managers hat ein ungültiges Format. |
 | `pldmgr.loose_elfs` | info | alle | - | doc | Im Ordner /data/pldmgr/payloads liegen ELF-Dateien lose. |
+| `pldmgr.updater_blocked` | info | alle | - | todo | Der letzte Lauf des Payload Updaters (ps5-plmgr-autoupdate) brach ab, ohne Payloads zu prüfen; die Meldung steht im Beleg. |
 | `plugin.ps5theme_old_overlay` | warning | alle | - | todo | Installiert ist ein ps5-theme-Testbuild (Version zwischen 1.30 und 1.53), bei dem laut Release-Notes ein zurückgebliebenes Overlay den St... |
 | `savedata.foreign_account` | warning | alle | - | todo | Diese Spielstände gehören zu einer anderen Konto-ID als der jetzt aktiven (z. |
 | `selftest.failed` | warning | alle | - | todo | Ein Selbsttest ist fehlgeschlagen (Evidenz: Test, Grund). |
@@ -169,6 +172,7 @@ Erzeugt von `tools/gen_rule_table.py` aus `knowledge/rules.json` (db_version 202
 | `tools.debugger_seen` | info | alle | - | doc | Ein Debugger ist installiert (siehe Liste). |
 | `tools.homehider_folder_tile` | info | alle | - | todo | Auf der Konsole liegen Ordnerkacheln von HomeHider (/user/app/HHFD…). |
 | `tools.homehider_used` | info | alle | - | todo | HomeHider ändert die Datenbank des Startbildschirms (Ausblenden, Ordner, Namen) und schreibt seinen Stand, solange er läuft, alle paar Se... |
+| `tools.port_8888_shared` | info | alle | - | todo | Web File Manager und zftpd laufen gleichzeitig, und beide wollen Port 8888 für ihre Weboberfläche. |
 | `tools.seen_info` | info | alle | - | doc | Medic hat Hilfsprogramme erkannt (siehe Liste). |
 | `tools.tabshifter_old` | warning | alle | - | todo | Eine alte TabShifter-Fassung (vor 1.4.0) liegt bei den Payloads. |
 | `tools.tabshifter_used` | info | alle | - | todo | TabShifter hat die Datenbank des Startbildschirms geändert (Tabs, Ausblenden, Anheften). |

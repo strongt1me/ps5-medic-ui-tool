@@ -1,0 +1,8 @@
+
+--- CheatRunner 0.18.1 (build test) session pid=155 ---
+2026-12-20 10:00:31 [info] [core] Listening on: 192.0.2.10:9999
+
+--- CheatRunner 0.18.1 (build test) session pid=201 ---
+2026-12-20 10:00:09 [warn] [boot] old instance pid=155 still visible after 9s (zombie?)
+2026-12-20 10:00:12 [error] [boot] older instance is still answering; the dashboard may show the old version
+2026-12-20 10:00:30 [info] [core] [HTTP] port 9999 still in use after retries — is a previous CheatRunner running? Reboot the PS5 or close it.

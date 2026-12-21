@@ -1,0 +1,1 @@
+{"expect": ["autoload.updater_not_last"], "neg_for": ["pldmgr.updater_blocked"]}

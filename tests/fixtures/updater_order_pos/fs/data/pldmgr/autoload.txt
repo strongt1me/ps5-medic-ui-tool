@@ -1,0 +1,3 @@
+repo/ps5-plmgr-autoupdate
+!2000
+repo/ftpsrv
