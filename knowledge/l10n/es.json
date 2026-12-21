@@ -639,6 +639,10 @@
   "pldmgr.updater_blocked": {
    "text": "La última ejecución del Payload Updater (ps5-plmgr-autoupdate) se detuvo sin comprobar ningún payload; el mensaje está en la prueba. «turned off»: activa la API Payload en los ajustes del Payload Manager. «not reachable»: el Payload Manager no estaba en marcha o es anterior a la 0.6.5. «nothing is updated until that is fixed»: el archivo /data/ps5-plmgr-autoupdate/config.txt contiene un error; debe indicar mode = all o mode = only.",
    "confidence_reason": "El Payload Updater lo escribe en su propio registro; Medic solo lee la última ejecución. Un ajuste cambiado desde entonces solo se ve tras la próxima ejecución."
+  },
+  "pad.omnipad_old": {
+   "text": "OmniPad CE funciona o funcionaba en una versión anterior a la 1.7.4 (ver la prueba). Según su desarrollador, un mando de terceros podía no volver a conectarse tras el modo reposo o junto a otro payload porque OmniPad perdía el número del mando nuevo en el registro del sistema (corregido en la 1.7.4); antes de la 1.6.0, en algunas consolas desconectaba el DualSense tras el arranque. Consigue la versión nueva: desde el aviso del panel de OmniPad o con el Payload Manager.",
+   "confidence_reason": "La versión está en la última línea de arranque de anypad.log. Lo que hacían mal las versiones antiguas lo dice el desarrollador en dos informes cerrados; no se ha comprobado en una consola."
   }
  },
  "coverage": {

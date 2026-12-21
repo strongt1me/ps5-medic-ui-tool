@@ -740,3 +740,16 @@ Bewusst keine Regel:
 
 - PrefBar und Kraken Mount: Die Meldung [X1NONs/PrefBar#50](https://github.com/X1NONs/PrefBar/issues/50) hat ihr Verfasser als Fehlalarm zurückgezogen; ein anderer Payload war die Ursache.
 - Hängende alte Instanz von zftpd: [seregonwar/zftpd#18](https://github.com/seregonwar/zftpd/issues/18) betraf 1.6.0 und ist geschlossen. Laut Anleitung startet eine neue Instanz inzwischen trotzdem und weicht auf einen freien FTP-Port (2120 bis 2129) aus.
+
+## Nachtrag: Controller-Werkzeuge (21. Dez. 2026, Regeln 2026.11.82)
+
+Quelltexte und Veröffentlichungshinweise gelesen, an keiner Konsole geprüft. Fakten aus `collect_pad_tools` (`collectors_stack.cpp`):
+
+- `pad.tools[]` ({name, desc}): [OmniPad CE](https://github.com/jpemendonca/OmniPad-CE) (eine der Dateien `anypad.log`, `omnipad.pid`, `omnipad_bt.db` in `/data/anypad`) und [HearBridge](https://github.com/X-F1REBALL-X/HearBridge-PS5) (Prozess `hearbridge` oder eine seiner Dateien in `/data/hearbridge`). Das ist kein Befund: Ein Werkzeug, das nur benutzt wird, ist kein Fehler. Die Liste füllt nur die Hinweise im Einstieg des Controller-Tests (`LocalService::pad_tool_notes`, Texte `padtest.tool.*`): OmniPad macht aus Fremd-Controllern virtuelle DualSense ohne Touch-Fläche und Bewegungssensoren, HearBridge teilt sich den Bluetooth-Chip mit den Controllern (Meldung [HearBridge-PS5#67](https://github.com/X-F1REBALL-X/HearBridge-PS5/issues/67), geschlossen; der Entwickler nennt einen USB-Bluetooth-Stick als Ausweg).
+- `omnipad.version`: die letzte Zeile „OmniPad CE v…“ in `/data/anypad/anypad.log` (jede Startzeile nennt die Fassung). Ohne Protokoll bleibt die Fassung unbekannt und es gibt keinen Befund.
+- `pad.omnipad_old` (Hinweis, einmal): Fassung vor 1.7.4. Laut den Veröffentlichungshinweisen verbanden sich Controller davor nach dem Ruhemodus oder neben einem anderen Payload nicht immer neu (Meldungen [OmniPad-CE#22](https://github.com/jpemendonca/OmniPad-CE/issues/22) und [#24](https://github.com/jpemendonca/OmniPad-CE/issues/24), beide geschlossen). Fixtures `pad_omnipad_old_pos`, `pad_omnipad_new_neg`, `pad_omnipad_nolog_neg`, `pad_hearbridge_neg`.
+
+Bewusst nicht aufgenommen:
+
+- DualSensePlus: Das PS5-Projekt, dessen Pfade und Port wir im Blick hatten, ist nicht mehr erreichbar (404); ohne Quelltext zum Nachlesen gibt es keine Erkennung.
+- Xbox360 Receiver ([slashbot28/PS5-Xbox360-Wireless-Receiver](https://github.com/slashbot28/PS5-Xbox360-Wireless-Receiver)): Er hängt sich nur in laufende Spiele ein und beeinflusst den Controller-Test nicht; ein Hinweis dort wäre grundlos.

@@ -681,7 +681,7 @@ ExportResult export_snapshot(const Platform& p, const Facts& facts, const std::s
                 if (n.is_string()) ex.write("/user/app/" + id + "/" + n.get<std::string>(), "");
         }
     // Szene-Werkzeuge (collect_scene_tools): das gefundene Merkmal als leere Datei; Prozesse stehen schon in procs.json
-    for (const char* key : {"hen.variants", "tools.seen", "tools.debuggers", "jb.entries"})
+    for (const char* key : {"hen.variants", "tools.seen", "tools.debuggers", "jb.entries", "pad.tools"})
         if (const auto* l = facts.get(key); l && l->is_array())
             for (const auto& e : *l) {
                 if (!e.is_object() || !e.contains("desc") || !e["desc"].is_string()) continue;
@@ -703,6 +703,8 @@ ExportResult export_snapshot(const Platform& p, const Facts& facts, const std::s
         const auto at = line.find(": ");
         if (at != std::string::npos && line[0] == '/' && line.substr(0, at).find("/..") == std::string::npos) ex.write(line.substr(0, at), line.substr(at + 2) + "\n");
     }
+    // OmniPad CE (collect_pad_tools): die Fassung steht nur in der Startzeile seines Protokolls
+    if (const auto* v = facts.get("omnipad.version"); v && v->is_string()) ex.write("/data/anypad/anypad.log", "OmniPad CE v" + v->get<std::string>() + " (Build 1) [export]\n");
     if (const auto* kb = facts.get("smp.kraken_build"); kb && kb->is_boolean() && kb->get<bool>()) ex.write("/data/shadowmount/kraken/PPSA00000/.smp-kraken-source", "");
     // UniMount (collect_kraken_api): Ledger mit Produkt, Fassung und Startzeit. Laeuft es, gilt die Startzeit dieser Sitzung; ein Ledger aus einem frueheren
     // Start der Konsole bekommt die Startzeit 1. Die Antwort auf 8097 schreibt der Export nicht, der Ledger traegt die Erkennung allein.

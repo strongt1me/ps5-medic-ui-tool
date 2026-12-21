@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "db_version": "2026.11.81",
+  "db_version": "2026.11.82",
   "metrics": [
     {
       "id": "cpu_temp",
@@ -3915,6 +3915,35 @@
         "reason": {
           "de": "Der Payload Updater schreibt das selbst in sein Protokoll; Medic liest nur den letzten Lauf. Eine seitdem geänderte Einstellung zeigt sich erst nach dem nächsten Lauf.",
           "en": "The Payload Updater writes this to its own log; Medic only reads the last run. A setting changed since then only shows after the next run."
+        }
+      },
+      "once": true
+    },
+    {
+      "id": "pad.omnipad_old",
+      "severity": "info",
+      "when": {
+        "all": [
+          {
+            "fact": "omnipad.old_desc",
+            "exists": true
+          }
+        ]
+      },
+      "text": {
+        "de": "OmniPad CE läuft oder lief in einer Fassung vor 1.7.4 (siehe Beleg). Laut Entwickler konnte sich ein Fremd-Controller nach dem Ruhemodus oder neben einem anderen Payload nicht mehr verbinden, weil OmniPad die Nummer des neuen Controllers im Systemprotokoll verpasste (behoben in 1.7.4); vor 1.6.0 trennte es auf manchen Konsolen den DualSense nach dem Start. Hol dir die neue Fassung: über den Hinweis im Dashboard von OmniPad oder über den Payload Manager.",
+        "en": "OmniPad CE runs or ran in a version before 1.7.4 (see evidence). According to its developer, a third-party controller could fail to reconnect after rest mode or next to another payload because OmniPad missed the new controller's number in the system log (fixed in 1.7.4); before 1.6.0 it disconnected the DualSense after start on some consoles. Get the new version: from the notice in the OmniPad dashboard or through the Payload Manager."
+      },
+      "evidence": "omnipad.old_desc",
+      "fix": null,
+      "source": "https://github.com/jpemendonca/OmniPad-CE/issues/24",
+      "verified": "community",
+      "confidence": {
+        "level": "medium",
+        "basis": "community",
+        "reason": {
+          "de": "Die Fassung steht in der letzten Startzeile von anypad.log. Was die älteren Fassungen falsch machten, sagt der Entwickler in zwei geschlossenen Meldungen; an einer Konsole ist es nicht geprüft.",
+          "en": "The version is in the last start line of anypad.log. What the older versions got wrong is stated by the developer in two closed reports; it has not been checked on a console."
         }
       },
       "once": true

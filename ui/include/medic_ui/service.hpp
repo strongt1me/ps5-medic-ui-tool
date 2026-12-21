@@ -195,6 +195,9 @@ public:
         (void)code;
         return {};
     }
+    // Hinweise zu Werkzeugen, die Controller oder Bluetooth der Konsole beeinflussen, fuer den Einstieg des Controller-Tests. Aus den Fakten des letzten
+    // Check-ups; leer, wenn noch keiner lief oder nichts erkannt wurde. kind: "omnipad", "omnipad_old" (args: v), "hearbridge".
+    virtual std::vector<ContextLine> pad_tool_notes() { return {}; }
     // Vermerkt einen Fehlercode fuer den naechsten Bericht (leer = keinen). Nur im Speicher; geschrieben wird erst beim Bericht.
     virtual void set_reported_error(const std::string& id) { (void)id; }
     // Fehlercode-Nachschlagewerk (knowledge/error_codes.json). Nur Text zum Lesen; die Liste ist leer, wenn keine Datei geladen wurde.
@@ -240,6 +243,7 @@ public:
     medic::RuleDownloadResult download_rule_update() override;
     const medic::ErrorCodeSet& error_codes() override { return error_codes_; }
     CodeContext code_context(const medic::ErrorCode& code) override;
+    std::vector<ContextLine> pad_tool_notes() override;
     void set_reported_error(const std::string& id) override { reported_error_ = id; }
     std::vector<medic::TestResult> selftest_last() override;
     bool selftest_begin(const std::vector<std::string>& ids) override;

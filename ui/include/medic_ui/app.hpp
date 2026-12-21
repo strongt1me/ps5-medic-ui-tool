@@ -290,6 +290,7 @@ private:
     // er darf den Test nicht verlassen
     bool pt_circle_exit_pending_ = false;
     std::uint32_t pt_circle_exit_at_ = 0;
+    std::vector<ContextLine> pt_notes_;  // Hinweise zu Controller-Werkzeugen (Einstieg des Controller-Tests), beim Oeffnen geholt
     int pt_battery_pct_ = -1, pt_battery_state_ = -1;  // Akkustand aus dem letzten Pad-Abbild (-1 = unbekannt); gilt auch vor dem Start des Tests
     mutable bool st_rendered_ = false;  // die Fortschrittsanzeige muss vor jedem Test gezeichnet worden sein
 

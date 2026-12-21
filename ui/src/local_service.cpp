@@ -384,6 +384,23 @@ bool starts_with(const std::string& s, const char* prefix) { return s.rfind(pref
 
 }  // namespace
 
+// Einstieg des Controller-Tests: was der letzte Check-up an Controller-Werkzeugen erkannt hat (collect_pad_tools). Liest nur.
+std::vector<ContextLine> LocalService::pad_tool_notes() {
+    std::vector<ContextLine> out;
+    const nlohmann::json* t = facts_.get("pad.tools");
+    if (!t || !t->is_array()) return out;
+    for (const auto& e : *t) {
+        const std::string name = e.is_object() ? e.value("name", std::string()) : std::string();
+        if (name == "OmniPad CE") {
+            out.push_back({"omnipad", {}});
+            if (!fact_string(facts_, "omnipad.old_desc").empty()) out.push_back({"omnipad_old", {{"v", fact_string(facts_, "omnipad.version")}}});
+        } else if (name == "HearBridge") {
+            out.push_back({"hearbridge", {}});
+        }
+    }
+    return out;
+}
+
 // "Was Medic gerade sieht": Fakten des letzten Check-ups, ausgewaehlt nach dem `context` des Eintrags. Es wird nichts neu gesammelt
 // (ein Check-up dauert Sekunden) und nichts geschrieben.
 CodeContext LocalService::code_context(const medic::ErrorCode& code) {
