@@ -19,16 +19,16 @@ void settings_tests() {
         Sandbox sb;
         auto p = make_snapshot_platform(sb.dir.string(), true);
         const AppSettings s = load_app_settings(p->fs());
-        CHECK(!s.large_text && !s.high_contrast && s.utc_offset_min == 0 && !s.autostart_check && s.rule_download && s.net_test, "Einstellungen: Standardwerte");
+        CHECK(!s.large_text && !s.high_contrast && s.utc_offset_min == 0 && !s.autostart_check && s.rule_download && s.rule_hint && s.net_test, "Einstellungen: Standardwerte (Hinweis auf neue Regeln ab Werk an)");
         CHECK(s.custom_url.empty() && s.effective_url == kDefaultUpdateUrl, "Einstellungen: ohne eigene Adresse gilt die Standardquelle");
     }
     {  // Lesen
         Sandbox sb;
         spit(sb.real(kConfigPath),
-             "language=de\n# Kommentar\ntext_size=large\ncontrast=high\nutc_offset=-90\nautostart_check=on\nrule_download=off\nnet_test=off\nupdate_url=http://example.test/r/\n");
+             "language=de\n# Kommentar\ntext_size=large\ncontrast=high\nutc_offset=-90\nautostart_check=on\nrule_download=off\nrule_hint=off\nnet_test=off\nupdate_url=http://example.test/r/\n");
         auto p = make_snapshot_platform(sb.dir.string(), true);
         const AppSettings s = load_app_settings(p->fs());
-        CHECK(s.large_text && s.high_contrast && s.utc_offset_min == -90 && s.autostart_check && !s.rule_download && !s.net_test, "Einstellungen: Werte aus config.ini");
+        CHECK(s.large_text && s.high_contrast && s.utc_offset_min == -90 && s.autostart_check && !s.rule_download && !s.rule_hint && !s.net_test, "Einstellungen: Werte aus config.ini");
         CHECK(s.custom_url == "http://example.test/r/" && s.custom_source && s.effective_url == "http://example.test/r/", "Einstellungen: eigene Adresse gilt (update_source fehlt)");
         spit(sb.real(kConfigPath), "update_url=http://example.test/r/\nupdate_source=default\n");
         auto p2 = make_snapshot_platform(sb.dir.string(), true);
@@ -38,10 +38,10 @@ void settings_tests() {
     }
     {  // Ungueltige Werte gelten wie der Standard
         Sandbox sb;
-        spit(sb.real(kConfigPath), "text_size=huge\ncontrast=\nutc_offset=abc\nautostart_check=maybe\nrule_download=2\nnet_test=\n");
+        spit(sb.real(kConfigPath), "text_size=huge\ncontrast=\nutc_offset=abc\nautostart_check=maybe\nrule_download=2\nrule_hint=vielleicht\nnet_test=\n");
         auto p = make_snapshot_platform(sb.dir.string(), true);
         const AppSettings s = load_app_settings(p->fs());
-        CHECK(!s.large_text && !s.high_contrast && s.utc_offset_min == 0 && !s.autostart_check && s.rule_download && s.net_test, "Einstellungen: ungueltige Werte = Standard");
+        CHECK(!s.large_text && !s.high_contrast && s.utc_offset_min == 0 && !s.autostart_check && s.rule_download && s.rule_hint && s.net_test, "Einstellungen: ungueltige Werte = Standard");
         spit(sb.real(kConfigPath), "utc_offset=99999\n");
         auto p2 = make_snapshot_platform(sb.dir.string(), true);
         CHECK(load_app_settings(p2->fs()).utc_offset_min == 0, "Einstellungen: Zeitzone ausserhalb des Bereichs wird verworfen");
@@ -50,8 +50,8 @@ void settings_tests() {
         Sandbox sb;
         spit(sb.real(kConfigPath), "language=fr\nupdate_url=http://example.test/r/\n");
         auto p = make_snapshot_platform(sb.dir.string(), true);
-        CHECK(set_app_setting(*p, "text_size", "large") && set_app_setting(*p, "utc_offset", "60") && set_app_setting(*p, "rule_download", "off"), "Einstellungen: gueltige Werte werden gespeichert");
-        CHECK(!set_app_setting(*p, "text_size", "huge") && !set_app_setting(*p, "utc_offset", "9999") && !set_app_setting(*p, "net_test", "kaputt") &&
+        CHECK(set_app_setting(*p, "text_size", "large") && set_app_setting(*p, "utc_offset", "60") && set_app_setting(*p, "rule_download", "off") && set_app_setting(*p, "rule_hint", "off"), "Einstellungen: gueltige Werte werden gespeichert");
+        CHECK(!set_app_setting(*p, "text_size", "huge") && !set_app_setting(*p, "utc_offset", "9999") && !set_app_setting(*p, "net_test", "kaputt") && !set_app_setting(*p, "rule_hint", "2") &&
                   !set_app_setting(*p, "language", "de") && !set_app_setting(*p, "update_url", "http://evil/") && !set_app_setting(*p, "irgendwas", "on"),
               "Einstellungen: ungueltige Werte und fremde Schluessel werden abgelehnt (auch language und update_url nicht ueber diesen Weg)");
         const std::string text = slurp(sb.real(kConfigPath));

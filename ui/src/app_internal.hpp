@@ -41,7 +41,7 @@ inline std::string backup_line(const Strings& S, const medic::BackupInfo& b) {
 
 constexpr int W = App::kWidth, H = App::kHeight, M = 96;
 // Zeilen der Einstellungen (Reihenfolge von oben nach unten)
-enum SettingsRow { kSetLang, kSetSize, kSetContrast, kSetZone, kSetAutostart, kSetRuleDl, kSetNetTest, kSetSource, kSetHidden, kSetBackups, kSetRows };
+enum SettingsRow { kSetLang, kSetSize, kSetContrast, kSetZone, kSetAutostart, kSetRuleDl, kSetRuleHint, kSetNetTest, kSetSource, kSetHidden, kSetBackups, kSetRows };
 
 constexpr int kRepVisible = 5, kListVisible = 6, kHidVisible = 5, kHistVisible = 6, kErrVisible = 8, kChkRows = 7, kChkBigH = 124, kChkToggleH = 64, kChkRowH = 76, kCmpVisible = 13, kGameVisible = 8;
 // Spiel-Detail: Gruende je Seite; in grosser Schrift sind die Karten hoeher, dann passen nur vier ueber die Hinweisleiste

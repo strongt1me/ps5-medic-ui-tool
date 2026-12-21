@@ -183,6 +183,12 @@ void App::draw_start(Canvas& c) const {
         body().draw(c, bx + 90 + (lw2 - body().width(label)) / 2, by + (bh - body().line_height()) / 2, label, rgb(255, 255, 255));
     }
 
+    // Hinweis auf neue Regeln (Abruf beim Start, rule_latest.hpp): eine Zeile zwischen Statusfeld und Kacheln, dazu ein Punkt an "Mehr"
+    {
+        const int gap_top = hy + hh, gap_bottom = large ? 750 : 730, lh = small().line_height();
+        if (rules_news_ && gap_bottom - gap_top >= lh + 6) small().draw(c, hx + 8, gap_top + (gap_bottom - gap_top - lh) / 2, elide(small(), S("start.rules_news"), hw - 16), kAccent);
+    }
+
     // Vier Kacheln: Spiele, Verlauf, Controller-Test und "Mehr" (alles andere: Reparaturen, Selbsttest, Regeln, Backups, Fehlercodes, Einstellungen)
     const int gap = 22, cw = (hw - (kStartTiles - 1) * gap) / kStartTiles, ty0 = large ? 750 : 730, th = large ? 200 : 176, badge = 64, inset = 22;
     const char* keys[kStartTiles][2] = {{"start.games", "start.games_sub"}, {"start.history", "start.history_sub"}, {"start.pad", "start.pad_sub"}, {"start.more", "start.more_sub"}};
@@ -194,11 +200,13 @@ void App::draw_start(Canvas& c) const {
         card(c, x, ty0, cw, th, sel);
         c.glow(x + inset + badge / 2, ty0 + th / 2, 50, tints[i], sel ? 90 : 55);
         draw_icon_badge(c, icons[i], x + inset, ty0 + (th - badge) / 2, badge, tints[i]);
+        const bool news = rules_news_ && i == kStartTiles - 1;  // "Mehr": dort liegt "Regeln aktualisieren"
+        if (news) c.fill_disc(static_cast<float>(x + inset + badge - 4), static_cast<float>(ty0 + (th - badge) / 2 + 4), 11.f, kAccent);
         const int tx = x + inset + badge + 16, tw = cw - (tx - x) - 14;
         body().draw(c, tx, ty0 + 24, elide(body(), S(keys[i][0]), tw), kText);
         int ty = ty0 + 24 + body().line_height() + 4;
-        for (const auto& l : wrap_text(small(), S(keys[i][1]), tw, 3)) {
-            small().draw(c, tx, ty, l, kDim);
+        for (const auto& l : wrap_text(small(), S(news ? "start.more_news" : keys[i][1]), tw, 3)) {
+            small().draw(c, tx, ty, l, news ? kAccent : kDim);
             ty += small().line_height() + 2;
         }
     }

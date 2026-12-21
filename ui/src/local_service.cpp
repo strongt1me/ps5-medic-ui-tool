@@ -499,6 +499,27 @@ medic::RuleUpdateResult LocalService::rollback_codes_update() {
 
 std::string LocalService::rule_update_url() { return medic::effective_update_url(p_.fs()); }
 
+// Hinweis auf neue Regeln (Entscheidung von Marc, 21. Dez. 2026; rule_latest.hpp): nur lesende Zugriffe auf Dateisystem und Netz, nichts wird geschrieben.
+// Laeuft in einem Hintergrund-Thread: darum keine Zugriffe auf rules_ oder error_codes_ (die ersetzt eine Installation auf dem Hauptthread).
+medic::RuleLatest LocalService::fetch_rule_latest() {
+    const medic::AppSettings cfg = medic::load_app_settings(p_.fs());
+    if (!cfg.rule_download || !cfg.rule_hint) {
+        medic::RuleLatest r;
+        r.error = "disabled";
+        return r;
+    }
+    if (!http_) {
+        medic::RuleLatest r;
+        r.error = "no_network";
+        return r;
+    }
+    return medic::fetch_rule_latest(*http_, cfg.effective_url, keys_ ? *keys_ : medic::trusted_rule_keys());
+}
+
+bool LocalService::rules_news(const medic::RuleLatest& latest) {
+    return latest.ok && (medic::rule_version_newer(latest.rules, rules_.db_version) || medic::rule_version_newer(latest.error_codes, error_codes_.db_version));
+}
+
 std::string LocalService::language() { return medic::configured_value(p_.fs(), "language"); }
 
 bool LocalService::set_language(const std::string& code) { return medic::set_config_value(p_, "language", code); }

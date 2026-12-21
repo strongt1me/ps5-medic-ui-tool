@@ -24,6 +24,7 @@
 #include <regex>
 #include <set>
 #include <sstream>
+#include <thread>
 
 namespace fs = std::filesystem;
 using namespace medic;
@@ -1276,6 +1277,157 @@ struct ScriptedHttp : medic::IHttpClient {
     }
 };
 
+// Hinweis auf neue Regeln (libmedic/rule_latest.hpp): beim Start holt die App latest.json samt Signatur, nur mit Regel-Download UND Hinweis an.
+void rule_hint_tests() {
+    const RuleSet rules = load_rules_from_file(std::string(MEDIC_SOURCE_DIR) + "/knowledge/rules.json");
+    const ErrorCodeSet codes = load_error_codes_from_file(std::string(MEDIC_SOURCE_DIR) + "/knowledge/error_codes.json");
+    medic::Ed25519Seed seed, other_seed;
+    seed.fill(0x44);
+    other_seed.fill(0x55);
+    const medic::Ed25519KeyPair key = medic::ed25519_keypair_from_seed(seed), other = medic::ed25519_keypair_from_seed(other_seed);
+    const std::vector<medic::TrustedKey> trusted = {medic::make_trusted_key(key.pk)};
+    const std::string base = "http://192.0.2.10:8000/regeln/";
+    auto spit = [](const fs::path& p, const std::string& t) {
+        fs::create_directories(p.parent_path());
+        std::ofstream(p, std::ios::binary | std::ios::trunc) << t;
+    };
+    auto clock = [] { return std::string("20261221T100000Z"); };
+    struct Out {
+        bool news;
+        std::vector<std::string> asked;
+        std::vector<std::uint32_t> pixels;
+    };
+    // Ein Start: App ohne Anzeige-Hook holt den Hinweis gleich im ersten update() (wie die Tests des Regel-Downloads)
+    auto probe = [&](const std::string& extra_cfg, const std::string& latest, const std::string& sig, bool with_http = true) {
+        TempCopy t("b2_pos");
+        spit(t.dir / "fs/data/ps5medic/config.ini", "update_url=" + base + "\n" + extra_cfg);
+        auto platform = make_snapshot_platform(t.dir.string(), /*writable=*/true);
+        LocalService svc(*platform, rules, clock);
+        svc.set_error_codes(codes);
+        ScriptedHttp http;
+        if (!latest.empty()) http.files[base + "latest.json"] = latest;
+        if (!sig.empty()) http.files[base + "latest.json.sig"] = sig;
+        if (with_http) svc.set_http_client(&http);
+        svc.set_trusted_keys(trusted);
+        App app(svc);
+        Canvas cv(App::kWidth, App::kHeight);
+        app.update();
+        app.render(cv);
+        Out o{app.rules_news(), http.asked, {}};
+        o.pixels.assign(cv.data(), cv.data() + static_cast<std::size_t>(App::kWidth) * App::kHeight);
+        return o;
+    };
+    auto signed_latest = [&](const std::string& r, const std::string& c, const medic::Ed25519KeyPair& k) {
+        const std::string text = medic::make_latest_json(r, c);
+        return std::make_pair(text, medic::make_signature_file(k, text));
+    };
+    const std::vector<std::string> both = {base + "latest.json", base + "latest.json.sig"};
+    const std::string cur = rules.db_version, cur_codes = codes.db_version;
+
+    const auto newer = signed_latest("2099.01.01", cur_codes, key);
+    const Out a = probe("", newer.first, newer.second);
+    CHECK(a.news && a.asked == both, "Hinweis: neuere Regeln -> Hinweis; gefragt wird nur nach latest.json und latest.json.sig");
+    const auto same = signed_latest(cur, cur_codes, key);
+    const Out b = probe("", same.first, same.second);
+    CHECK(!b.news && b.asked == both, "Hinweis: gleicher Stand -> kein Hinweis");
+    CHECK(a.pixels != b.pixels, "Hinweis: der Startbildschirm sieht mit Hinweis anders aus (Zeile und Punkt an \"Mehr\")");
+    const auto older = signed_latest("2020.01.01", "2020.01.01", key);
+    CHECK(!probe("", older.first, older.second).news, "Hinweis: aeltere Angabe (altes, echtes latest.json) -> kein Hinweis");
+    const auto codes_new = signed_latest(cur, "2099.01.01", key);
+    CHECK(probe("", codes_new.first, codes_new.second).news, "Hinweis: nur die Fehlercodes sind neuer -> Hinweis");
+    const auto no_codes = signed_latest("2099.01.01", "", key);
+    CHECK(probe("", no_codes.first, no_codes.second).news, "Hinweis: latest.json ohne Fehlercodes ist gueltig");
+    const auto forged = signed_latest("2099.01.01", "", other);
+    CHECK(!probe("", forged.first, forged.second).news, "Hinweis: Signatur eines fremden Schluessels -> kein Hinweis");
+    CHECK(!probe("", newer.first + " ", newer.second).news, "Hinweis: veraenderte Datei -> kein Hinweis");
+    CHECK(!probe("", newer.first, "").news && probe("", newer.first, "").asked == both, "Hinweis: ohne .sig -> kein Hinweis");
+    const Out nofile = probe("", "", "");
+    CHECK(!nofile.news && nofile.asked.size() == 1 && nofile.asked[0] == base + "latest.json", "Hinweis: latest.json fehlt (404) -> still, ohne zweite Anfrage");
+    const Out off = probe("rule_hint=off\n", newer.first, newer.second);
+    CHECK(!off.news && off.asked.empty(), "Hinweis: Einstellung aus -> kein Netzzugriff");
+    const Out nodl = probe("rule_download=off\n", newer.first, newer.second);
+    CHECK(!nodl.news && nodl.asked.empty(), "Hinweis: Regel-Download aus -> kein Netzzugriff");
+    CHECK(!probe("", newer.first, newer.second, /*with_http=*/false).news, "Hinweis: ohne Netz-Client -> kein Hinweis, kein Absturz");
+
+    {  // nicht vor dem Startbild; nur einmal je Sitzung
+        TempCopy t("b2_pos");
+        spit(t.dir / "fs/data/ps5medic/config.ini", "update_url=" + base + "\n");
+        auto platform = make_snapshot_platform(t.dir.string(), true);
+        LocalService svc(*platform, rules, clock);
+        svc.set_error_codes(codes);
+        ScriptedHttp http;
+        http.files[base + "latest.json"] = newer.first;
+        http.files[base + "latest.json.sig"] = newer.second;
+        svc.set_http_client(&http);
+        svc.set_trusted_keys(trusted);
+        App app(svc);
+        Canvas splash(App::kWidth, App::kHeight);
+        app.show_splash(splash);
+        app.update();
+        CHECK(http.asked.empty() && !app.rules_news(), "Hinweis: waehrend des Startbilds noch kein Abruf");
+        for (int i = 0; i < 200; ++i) app.update();
+        CHECK(app.rules_news() && http.asked == both, "Hinweis: nach dem Startbild geholt, genau einmal");
+    }
+    {  // mit Anzeige (Hintergrund-Thread): der Hinweis erscheint ohne Tastendruck, die App wartet nicht darauf
+        TempCopy t("b2_pos");
+        spit(t.dir / "fs/data/ps5medic/config.ini", "update_url=" + base + "\n");
+        auto platform = make_snapshot_platform(t.dir.string(), true);
+        LocalService svc(*platform, rules, clock);
+        svc.set_error_codes(codes);
+        ScriptedHttp http;
+        http.files[base + "latest.json"] = newer.first;
+        http.files[base + "latest.json.sig"] = newer.second;
+        svc.set_http_client(&http);
+        svc.set_trusted_keys(trusted);
+        {
+            App app(svc);
+            app.set_redraw_hook([] {});
+            app.update();
+            bool seen = false;
+            for (int i = 0; i < 500 && !seen; ++i) {
+                app.update();
+                seen = app.rules_news();
+                if (!seen) std::this_thread::sleep_for(std::chrono::milliseconds(5));
+            }
+            CHECK(seen && !app.animating(), "Hinweis: im Hintergrund geholt, danach keine Animation mehr");
+            CHECK(http.asked == both, "Hinweis: auch im Thread nur die zwei Dateien");
+        }
+        App quick(svc);  // beenden, solange der Abruf noch laeuft: der Destruktor wartet darauf, nichts haengt
+        quick.set_redraw_hook([] {});
+        quick.update();
+    }
+    {  // nach der Installation der neuen Regeln gilt der Hinweis nicht mehr
+        TempCopy t("b2_pos");
+        json nj = json::parse(slurp(std::string(MEDIC_SOURCE_DIR) + "/knowledge/rules.json"));
+        nj["db_version"] = "2099.01.01";
+        const std::string new_text = nj.dump(2) + "\n";
+        spit(t.dir / "fs/data/ps5medic/config.ini", "update_url=" + base + "\n");
+        auto platform = make_snapshot_platform(t.dir.string(), true);
+        LocalService svc(*platform, rules, clock);
+        svc.set_error_codes(codes);
+        ScriptedHttp http;
+        http.files[base + "latest.json"] = newer.first;
+        http.files[base + "latest.json.sig"] = newer.second;
+        http.files[base + "rules.json"] = new_text;
+        http.files[base + "rules.json.sig"] = medic::make_signature_file(key, new_text);
+        svc.set_http_client(&http);
+        svc.set_trusted_keys(trusted);
+        App app(svc);
+        Canvas cv(App::kWidth, App::kHeight);
+        app.update();
+        CHECK(app.rules_news(), "Hinweis: vor dem Update angezeigt");
+        more_open(app, 2);
+        press(app, {Button::Square, Button::Cross});
+        app.render(cv);
+        app.update();
+        app.render(cv);
+        press(app, {Button::Cross});  // installieren
+        app.render(cv);
+        app.update();
+        CHECK(!app.rules_news(), "Hinweis: nach der Installation der neuen Regeln verschwindet er");
+    }
+}
+
 // Ganz durch: config.ini -> Quadrat -> Kreuz -> Pruefung der Signatur -> Kreuz installiert -> neue Regeln gelten.
 void rules_download_service_tests() {
     const RuleSet rules = load_rules_from_file(std::string(MEDIC_SOURCE_DIR) + "/knowledge/rules.json");
@@ -1298,7 +1450,7 @@ void rules_download_service_tests() {
 
     {  // gueltig signiert: angeboten und installiert
         TempCopy t("b2_pos");
-        spit(t.dir / "fs/data/ps5medic/config.ini", "update_url=" + base + "\n");
+        spit(t.dir / "fs/data/ps5medic/config.ini", "update_url=" + base + "\nrule_hint=off\n");  // der Hinweis-Abruf hat einen eigenen Test (rule_hint_tests)
         auto platform = make_snapshot_platform(t.dir.string(), /*writable=*/true);
         LocalService svc(*platform, rules, clock);
         ScriptedHttp http;
@@ -1327,7 +1479,7 @@ void rules_download_service_tests() {
     }
     {  // untergeschobene Datei: Signatur passt nicht -> abgelehnt, nichts installiert
         TempCopy t("b2_pos");
-        spit(t.dir / "fs/data/ps5medic/config.ini", "update_url=" + base + "\n");
+        spit(t.dir / "fs/data/ps5medic/config.ini", "update_url=" + base + "\nrule_hint=off\n");  // der Hinweis-Abruf hat einen eigenen Test (rule_hint_tests)
         auto platform = make_snapshot_platform(t.dir.string(), /*writable=*/true);
         LocalService svc(*platform, rules, clock);
         ScriptedHttp http;
@@ -1355,7 +1507,7 @@ void rules_download_service_tests() {
         auto platform = make_snapshot_platform(t.dir.string(), /*writable=*/true);
         LocalService svc(*platform, rules, clock);
         CHECK(svc.rule_update_url() == medic::kDefaultUpdateUrl && svc.download_rule_update().error == "no_network", "Download-E2E: ohne Adresse gilt die Standardadresse, ohne Netz-Client kein Abruf");
-        spit(t.dir / "fs/data/ps5medic/config.ini", "update_url=" + base + "\n");
+        spit(t.dir / "fs/data/ps5medic/config.ini", "update_url=" + base + "\nrule_hint=off\n");  // der Hinweis-Abruf hat einen eigenen Test (rule_hint_tests)
         CHECK(svc.rule_update_url() == base && svc.download_rule_update().error == "no_network", "Download-E2E: ohne Netz-Client kein Abruf, Kennung no_network");
     }
 }
@@ -1618,6 +1770,8 @@ void shoulder_and_stick_flow_tests() {
         CHECK(s2.saved["autostart_check"] == "on", "Einstellungen: Check-up beim Start gespeichert");
         press(a, {Button::Down, Button::Cross});  // Regel-Download
         CHECK(s2.saved["rule_download"] == "off", "Einstellungen: Regel-Download aus gespeichert");
+        press(a, {Button::Down, Button::Cross});  // Auf neue Regeln hinweisen
+        CHECK(s2.saved["rule_hint"] == "off", "Einstellungen: Hinweis auf neue Regeln aus gespeichert");
         press(a, {Button::Down, Button::Cross});  // Netztest
         CHECK(s2.saved["net_test"] == "off", "Einstellungen: Netztest aus gespeichert");
         press(a, {Button::Down, Button::Cross});  // Quelle: ohne eigene Adresse nichts umzuschalten
@@ -1644,7 +1798,7 @@ void shoulder_and_stick_flow_tests() {
         s3.cfg.effective_url = s3.cfg.custom_url;
         App a(s3);
         more_open(a, 6);
-        for (int i = 0; i < 7; ++i) press(a, {Button::Down});  // Quelle
+        for (int i = 0; i < 8; ++i) press(a, {Button::Down});  // Quelle
         press(a, {Button::Cross});
         CHECK(s3.saved["update_source"] == "default", "Einstellungen: Standardquelle gewaehlt");
         press(a, {Button::Cross});
@@ -2931,7 +3085,7 @@ void codes_update_service_tests() {
         const std::vector<medic::TrustedKey> trusted = {medic::make_trusted_key(key.pk)};
         const std::string base = "http://192.0.2.10:8000/regeln/";
         TempCopy t("b2_pos");
-        spit(t.dir / "fs/data/ps5medic/config.ini", "update_url=" + base + "\n");
+        spit(t.dir / "fs/data/ps5medic/config.ini", "update_url=" + base + "\nrule_hint=off\n");  // der Hinweis-Abruf hat einen eigenen Test (rule_hint_tests)
         auto platform = make_snapshot_platform(t.dir.string(), /*writable=*/true);
         LocalService svc(*platform, rules, clock);
         svc.set_error_codes(shipped);
@@ -2970,7 +3124,7 @@ void codes_update_service_tests() {
         nj["db_version"] = "2026.12.30";
         const std::string rules_text = nj.dump(2) + "\n";
         TempCopy t("b2_pos");
-        spit(t.dir / "fs/data/ps5medic/config.ini", "update_url=" + base + "\n");
+        spit(t.dir / "fs/data/ps5medic/config.ini", "update_url=" + base + "\nrule_hint=off\n");  // der Hinweis-Abruf hat einen eigenen Test (rule_hint_tests)
         auto platform = make_snapshot_platform(t.dir.string(), /*writable=*/true);
         LocalService svc(*platform, rules, clock);
         svc.set_error_codes(shipped);
@@ -4406,6 +4560,7 @@ void ui_tests() {
     rules_update_service_tests();
     rules_download_flow_tests();
     rules_download_service_tests();
+    rule_hint_tests();
     pad_nav_tests();
     shoulder_and_stick_flow_tests();
     error_codes_flow_tests();

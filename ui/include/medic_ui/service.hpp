@@ -11,6 +11,7 @@
 #include "medic/http.hpp"
 #include "medic/report.hpp"
 #include "medic/rule_download.hpp"
+#include "medic/rule_latest.hpp"
 #include "medic/rule_update.hpp"
 #include "medic/history.hpp"
 #include "medic/ignore.hpp"
@@ -127,6 +128,14 @@ public:
     // (leer: keine). download_rule_update() legt rules.json und rules.json.sig in den Update-Ordner, nur mit gueltiger Signatur; die UI ruft es
     // nur nach ausdruecklicher Bestaetigung auf und danach check_rule_update(). Ohne Netzzugang (PC-Vorschau, Tests) Fehler "no_network".
     virtual std::string rule_update_url() = 0;
+    // Hinweis auf neue Regeln (rule_latest.hpp): fetch_rule_latest() holt latest.json (blockiert hoechstens ein paar Sekunden: die App ruft es in einem
+    // Hintergrund-Thread auf) und tut es nur bei eingeschaltetem Regel-Download UND "Auf neue Regeln hinweisen"; sonst oder ohne Netz ok = false.
+    // rules_news() vergleicht auf dem Hauptthread mit den laufenden Regeln und Fehlercodes: true, wenn eines von beiden neuer ist.
+    virtual medic::RuleLatest fetch_rule_latest() { return {}; }
+    virtual bool rules_news(const medic::RuleLatest& latest) {
+        (void)latest;
+        return false;
+    }
     virtual medic::RuleDownloadResult download_rule_update() = 0;
     // Gespeicherte Sprache der Oberflaeche (config.ini, Schluessel language: de en fr it es); leer = keine. set_language speichert sie.
     virtual std::string language() { return {}; }
@@ -235,6 +244,8 @@ public:
     medic::RuleUpdateResult install_rule_update() override;
     medic::RuleUpdateResult rollback_rule_update() override;
     std::string rule_update_url() override;
+    medic::RuleLatest fetch_rule_latest() override;
+    bool rules_news(const medic::RuleLatest& latest) override;
     std::string language() override;
     bool set_language(const std::string& code) override;
     medic::AppSettings settings() override;
