@@ -10,7 +10,7 @@
 #   make deploy-ui ps5medicui.elf + Regeln + Fehlercodes + Launcher-Eintrag per FTP auf die Konsole legen (PS5_HOST=<ip> noetig)
 #   make launch-ui Ausweichweg ohne Kachel: deploy-ui und danach per websrv (/hbldr, Port 8080) im App-Kontext starten
 #   make dist      Release-Ordner und Zip unter dist/ bauen (nur lokal, es wird nichts veroeffentlicht)
-#   make sign-rules   knowledge/rules.json und error_codes.json nach dist/rules/ kopieren und mit dem Signierschluessel signieren (SIGN_KEY=...)
+#   make sign-rules   knowledge/rules.json und error_codes.json nach dist/rules/ kopieren, mit dem Signierschluessel signieren (SIGN_KEY=...) und latest.json (die Versionen) dazu
 #   make check-sources  knowledge/error_codes.json gegen die Sony-Seiten und weiteren Quellen pruefen (Netz noetig; --update: python3 tools/check_error_sources.py --update)
 #   make publish-rules  wie sign-rules, aber nach rules-update/ (Standardquelle des Regel-Downloads auf GitHub; danach committen und pushen)
 #   make serve-rules  dist/rules/ per HTTP im LAN anbieten (RULES_PORT, RULES_BIND); die Konsole holt sie unter Regel-Update
@@ -262,7 +262,9 @@ sign-rules: host
 	cp knowledge/error_codes.json $(RULES_OUT)/error_codes.json
 	$(BUILD)/medic-sign sign "$(SIGN_KEY)" $(RULES_OUT)/error_codes.json
 	$(BUILD)/medic-sign verify $(RULES_OUT)/error_codes.json $(RULES_OUT)/error_codes.json.sig
-	@echo "Fertig: $(RULES_OUT)/rules.json und error_codes.json samt .sig. Anbieten: make serve-rules"
+	$(BUILD)/medic-sign latest "$(SIGN_KEY)" $(RULES_OUT)/rules.json $(RULES_OUT)/error_codes.json $(RULES_OUT)/latest.json
+	$(BUILD)/medic-sign verify $(RULES_OUT)/latest.json $(RULES_OUT)/latest.json.sig
+	@echo "Fertig: $(RULES_OUT)/rules.json, error_codes.json und latest.json samt .sig. Anbieten: make serve-rules"
 
 # Veroeffentlichen: signiert nach rules-update/ (im Repository), von dort holt die Konsole standardmaessig (kDefaultUpdateUrl, raw.githubusercontent.com).
 # Danach committen und pushen; erst dann ist der Stand auf GitHub abrufbar. Immer db_version hochzaehlen, sonst nimmt die Konsole die Datei nicht an.

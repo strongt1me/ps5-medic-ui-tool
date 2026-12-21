@@ -33,10 +33,11 @@ void App::settings_change(int row, int dir) {
             save("autostart_check", cfg_.autostart_check ? "on" : "off");
             break;
         case kSetRuleDl:
+        case kSetRuleHint:
         case kSetNetTest: {  // Netzschalter gelten nur, wenn sie gespeichert sind: der Dienst liest sie aus config.ini
-            bool& flag = row == kSetRuleDl ? cfg_.rule_download : cfg_.net_test;
+            bool& flag = row == kSetRuleDl ? cfg_.rule_download : row == kSetRuleHint ? cfg_.rule_hint : cfg_.net_test;
             flag = !flag;
-            save(row == kSetRuleDl ? "rule_download" : "net_test", flag ? "on" : "off");
+            save(row == kSetRuleDl ? "rule_download" : row == kSetRuleHint ? "rule_hint" : "net_test", flag ? "on" : "off");
             if (!set_saved_) flag = !flag;
             break;
         }
@@ -60,7 +61,7 @@ void App::draw_settings(Canvas& c) const {
     const auto& S = Strings::get(lang_);
     title_icon(c, Icon::Gear, kTintSlate, S("settings.title"));
     constexpr int y0 = 204, gap = 4;
-    const int rh = std::max(62, body().line_height() + 22);
+    const int rh = std::max(56, body().line_height() + 16);  // 11 Zeilen: mit Hilfetext, Warnung und Tastenleiste noch auf einem Bild
     const int cw = W - 2 * M;
     const int pill_h = rh - 14;
 
@@ -98,6 +99,7 @@ void App::draw_settings(Canvas& c) const {
             case kSetZone: icon = Icon::History; tint = kTintOrange; label = "settings.timezone"; break;
             case kSetAutostart: icon = Icon::Stethoscope; tint = kTintGreen; label = "settings.autostart"; break;
             case kSetRuleDl: icon = Icon::Download; tint = kTintBlue; label = "settings.rule_dl"; break;
+            case kSetRuleHint: icon = Icon::Info; tint = kTintBlue; label = "settings.rule_hint"; break;
             case kSetNetTest: icon = Icon::Wifi; tint = kTintTeal; label = "settings.net_test"; break;
             case kSetSource: icon = Icon::Database; tint = kTintViolet; label = "settings.source"; break;
             case kSetHidden: icon = Icon::Shield; tint = kTintSlate; label = "settings.hidden"; break;
@@ -132,6 +134,10 @@ void App::draw_settings(Canvas& c) const {
             case kSetRuleDl:
                 pills(y, onoff(cfg_.rule_download));
                 if (sel) help = S("settings.help.rule_dl");
+                break;
+            case kSetRuleHint:  // wirkt nur bei eingeschaltetem Regel-Download (steht im Hilfetext)
+                pills(y, onoff(cfg_.rule_hint));
+                if (sel) help = S("settings.help.rule_hint");
                 break;
             case kSetNetTest:
                 pills(y, onoff(cfg_.net_test));

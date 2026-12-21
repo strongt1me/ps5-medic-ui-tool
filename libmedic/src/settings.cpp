@@ -65,6 +65,7 @@ AppSettings load_app_settings(const IFileSystem& fs) {
     if (parse_offset(configured_value(fs, "utc_offset"), off)) s.utc_offset_min = off;
     s.autostart_check = is_on(configured_value(fs, "autostart_check"), false);
     s.rule_download = is_on(configured_value(fs, "rule_download"), true);
+    s.rule_hint = is_on(configured_value(fs, "rule_hint"), true);
     s.net_test = is_on(configured_value(fs, "net_test"), true);
     s.custom_url = configured_update_url(fs);
     s.custom_source = configured_value(fs, "update_source") != "default";
@@ -79,7 +80,7 @@ bool set_app_setting(Platform& p, const std::string& key, const std::string& val
     else if (key == "utc_offset") {
         int n = 0;
         ok = parse_offset(value, n);
-    } else if (key == "autostart_check" || key == "rule_download" || key == "net_test") ok = value == "on" || value == "off";
+    } else if (key == "autostart_check" || key == "rule_download" || key == "rule_hint" || key == "net_test") ok = value == "on" || value == "off";
     else if (key == "update_source") ok = value == "default" || value == "custom";
     return ok && set_config_value(p, key, value);
 }

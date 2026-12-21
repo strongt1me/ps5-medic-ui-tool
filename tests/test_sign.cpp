@@ -3,9 +3,11 @@
 #include "check.hpp"
 #include "testutil.hpp"
 #include "medic/ed25519.hpp"
+#include "medic/error_codes.hpp"
 #include "medic/http.hpp"
 #include "medic/platform.hpp"
 #include "medic/rule_download.hpp"
+#include "medic/rule_latest.hpp"
 #include "medic/rule_update.hpp"
 #include "medic/rules.hpp"
 #include "medic/sha256.hpp"
@@ -603,6 +605,131 @@ static void http_client_tests() {
     CHECK(client->get("gibt-es-nicht", 10, 100).error == "bad_url", "HTTP: Adressfehler ohne Netzzugriff");
 }
 
+// Hinweis auf neue Regeln: latest.json mit Signatur (libmedic/rule_latest.hpp). Der Abruf ist klein, gepuffert und still.
+struct LatestHttp : IHttpClient {
+    std::map<std::string, HttpResponse> answers;
+    std::vector<std::string> asked;
+    std::vector<std::size_t> max_bodies;
+    std::vector<int> timeouts;
+    HttpResponse get(const std::string& url, std::size_t max_body, int timeout_ms) override {
+        asked.push_back(url);
+        max_bodies.push_back(max_body);
+        timeouts.push_back(timeout_ms);
+        auto it = answers.find(url);
+        if (it == answers.end()) {
+            HttpResponse r;
+            r.status = 404;
+            return r;
+        }
+        if (it->second.error.empty() && it->second.body.size() > max_body) {
+            HttpResponse r;
+            r.error = "too_large";
+            return r;
+        }
+        return it->second;
+    }
+};
+
+static void latest_tests() {
+    const std::string base = "http://192.168.1.50:8000/ps5medic";
+    const std::vector<TrustedKey> keys = {make_trusted_key(key_a().pk)};
+    auto serve = [&](LatestHttp& http, const std::string& text, const std::string& sig) {
+        http.answers[base + "/latest.json"] = reply200(text);
+        http.answers[base + "/latest.json.sig"] = reply200(sig);
+    };
+    const std::string text = make_latest_json("2026.12.09", "2026.12.01");
+    const std::string sig = make_signature_file(key_a(), text);
+    {
+        const nlohmann::json j = nlohmann::json::parse(text);
+        CHECK(text.size() < 200 && text.back() == '\n' && j["schema"] == 1 && j["rules"] == "2026.12.09" && j["error_codes"] == "2026.12.01", "latest.json: kleine Datei mit schema, rules und error_codes");
+        CHECK(!nlohmann::json::parse(make_latest_json("2026.12.09", "")).contains("error_codes"), "latest.json: ohne Fehlercodes-Version fehlt der Schluessel");
+    }
+    {  // Erfolg: genau zwei Abrufe, klein und mit kurzer Frist
+        LatestHttp http;
+        serve(http, text, sig);
+        const RuleLatest r = fetch_rule_latest(http, base, keys);
+        CHECK(r.ok && r.rules == "2026.12.09" && r.error_codes == "2026.12.01" && r.error.empty(), "Hinweis: gueltig signiert -> Versionen gelesen");
+        CHECK(http.asked.size() == 2 && http.asked[0] == base + "/latest.json" && http.asked[1] == base + "/latest.json.sig", "Hinweis: nur latest.json und latest.json.sig");
+        CHECK(http.max_bodies[0] == kMaxLatestBytes && http.max_bodies[1] == kMaxSigBytes && http.timeouts[0] == kLatestTimeoutMs && http.timeouts[1] == kLatestTimeoutMs && kLatestTimeoutMs <= 3000 &&
+                  kMaxLatestBytes <= 2048,
+              "Hinweis: hoechstens 2 KiB und 3 s je Datei");
+        LatestHttp slash;
+        serve(slash, text, sig);
+        CHECK(fetch_rule_latest(slash, base + "/", keys).ok && slash.asked == http.asked, "Hinweis: Schraegstrich am Ende der Adresse ist egal");
+    }
+    {  // ohne Fehlercodes ist gueltig
+        LatestHttp http;
+        const std::string t = make_latest_json("2026.12.09", "");
+        serve(http, t, make_signature_file(key_a(), t));
+        const RuleLatest r = fetch_rule_latest(http, base, keys);
+        CHECK(r.ok && r.rules == "2026.12.09" && r.error_codes.empty(), "Hinweis: Fehlercodes-Version darf fehlen");
+    }
+    struct Bad {
+        const char* what;
+        std::string text, sig;
+        const char* error;
+    };
+    auto sign = [](const std::string& t) { return make_signature_file(key_a(), t); };
+    const Bad bad[] = {
+        {"veraenderte Datei", text + " ", sig, "sig_invalid"},
+        {"fremder Schluessel", text, make_signature_file(key_b(), text), "sig_unknown_key"},
+        {"kaputte Signatur", text, "hallo", "sig_malformed"},
+        {"kein JSON", "keine Version\n", sign("keine Version\n"), "bad_format"},
+        {"kein Objekt", "[1,2]\n", sign("[1,2]\n"), "bad_format"},
+        {"andere Fassung des Formats", "{\"schema\":2,\"rules\":\"2026.12.09\"}\n", sign("{\"schema\":2,\"rules\":\"2026.12.09\"}\n"), "bad_format"},
+        {"ohne rules", "{\"schema\":1}\n", sign("{\"schema\":1}\n"), "bad_format"},
+        {"rules ist eine Zahl", "{\"schema\":1,\"rules\":20261209}\n", sign("{\"schema\":1,\"rules\":20261209}\n"), "bad_format"},
+        {"rules ist kein Versionsstring", "{\"schema\":1,\"rules\":\"neu\"}\n", sign("{\"schema\":1,\"rules\":\"neu\"}\n"), "bad_format"},
+        {"rules mit Anhang", "{\"schema\":1,\"rules\":\"2026.12.09 \"}\n", sign("{\"schema\":1,\"rules\":\"2026.12.09 \"}\n"), "bad_format"},
+        {"rules zu lang", "{\"schema\":1,\"rules\":\"2026.12.09.2026.12.09.2026.12.09\"}\n", sign("{\"schema\":1,\"rules\":\"2026.12.09.2026.12.09.2026.12.09\"}\n"), "bad_format"},
+        {"error_codes ist keine Version", "{\"schema\":1,\"rules\":\"2026.12.09\",\"error_codes\":\"x\"}\n", sign("{\"schema\":1,\"rules\":\"2026.12.09\",\"error_codes\":\"x\"}\n"), "bad_format"},
+        {"error_codes ist eine Zahl", "{\"schema\":1,\"rules\":\"2026.12.09\",\"error_codes\":5}\n", sign("{\"schema\":1,\"rules\":\"2026.12.09\",\"error_codes\":5}\n"), "bad_format"},
+    };
+    for (const Bad& b : bad) {
+        LatestHttp http;
+        serve(http, b.text, b.sig);
+        const RuleLatest r = fetch_rule_latest(http, base, keys);
+        CHECK(!r.ok && r.error == b.error && r.rules.empty(), std::string("Hinweis: ") + b.what + " -> " + b.error);
+    }
+    {  // Netz und Server: jeder Fehler ist ein Fehlschlag ohne Wirkung
+        LatestHttp none;
+        const RuleLatest r1 = fetch_rule_latest(none, base, keys);
+        CHECK(!r1.ok && r1.error == "http_status" && none.asked.size() == 1, "Hinweis: latest.json fehlt (404) -> eine Anfrage, dann Schluss");
+        LatestHttp nosig;
+        nosig.answers[base + "/latest.json"] = reply200(text);
+        CHECK(!fetch_rule_latest(nosig, base, keys).ok && nosig.asked.size() == 2, "Hinweis: .sig fehlt -> kein Hinweis");
+        LatestHttp timeout;
+        HttpResponse e;
+        e.error = "timeout";
+        timeout.answers[base + "/latest.json"] = e;
+        const RuleLatest r2 = fetch_rule_latest(timeout, base, keys);
+        CHECK(!r2.ok && r2.error == "net_timeout" && timeout.asked.size() == 1, "Hinweis: Zeitueberschreitung -> still, nicht noch einmal");
+        LatestHttp big;
+        serve(big, std::string(kMaxLatestBytes + 1, ' '), sig);
+        CHECK(!fetch_rule_latest(big, base, keys).ok, "Hinweis: eine zu grosse Datei wird abgewiesen");
+        LatestHttp redirect;
+        HttpResponse red;
+        red.status = 302;
+        redirect.answers[base + "/latest.json"] = red;
+        CHECK(!fetch_rule_latest(redirect, base, keys).ok, "Hinweis: Weiterleitungen gelten nicht als Antwort");
+        LatestHttp any;
+        CHECK(fetch_rule_latest(any, "", keys).error == "no_url" && any.asked.empty(), "Hinweis: ohne Adresse kein Abruf");
+        LatestHttp nokeys;
+        serve(nokeys, text, sig);
+        CHECK(!fetch_rule_latest(nokeys, base, {}).ok, "Hinweis: ohne Pruefschluessel ist nichts gueltig");
+    }
+    {  // Vergleich mit den laufenden Regeln
+        CHECK(rule_version_newer("2026.12.09", "2026.11.83") && rule_version_newer("2026.11.84", "2026.11.83") && rule_version_newer("2027.01.01", "2026.12.31"), "Version: neuere gilt");
+        CHECK(!rule_version_newer("2026.11.83", "2026.11.83") && !rule_version_newer("2026.11.82", "2026.11.83") && !rule_version_newer("2025.12.31", "2026.01.01"), "Version: gleiche und aeltere nicht");
+        CHECK(!rule_version_newer("", "2026.11.83") && !rule_version_newer("neu", "2026.11.83") && !rule_version_newer("2026.11.84; x", "2026.11.83"), "Version: leer oder unlesbar nicht");
+        CHECK(rule_version_newer("2026.11.84", ""), "Version: ohne laufende Version gilt jede echte als neuer");
+    }
+    {  // Die Gegenstelle ist das Signierwerkzeug: was medic-sign latest schreibt, besteht diese Pruefung (Format unveraendert)
+        const std::string t = make_latest_json("2026.11.83", "2026.11.18");
+        CHECK(t == "{\"error_codes\":\"2026.11.18\",\"rules\":\"2026.11.83\",\"schema\":1}\n", "latest.json: festes Format (Schluessel sortiert, eine Zeile)");
+    }
+}
+
 // Die veroeffentlichten Dateien (rules-update/, Standardquelle des Downloads auf GitHub) muessen mit dem eingebauten Schluessel gueltig signiert sein
 // und duerfen nicht neuer sein als die Regeln im Repository; sonst waere der Download fuer alle Nutzer wirkungslos oder wuerde abgelehnt.
 static void published_rules_tests() {
@@ -613,6 +740,14 @@ static void published_rules_tests() {
     CHECK(load_rules_from_string(rules).db_version <= load_rules_from_string(slurp(kShipped)).db_version, "Veroeffentlicht: nicht neuer als knowledge/rules.json");
     const std::string codes = slurp(dir / "error_codes.json"), csig = slurp(dir / "error_codes.json.sig");
     CHECK(!codes.empty() && verify_rules_signature(codes, csig, trusted_rule_keys()).result == SigResult::Valid, "Veroeffentlicht: error_codes.json ist gueltig signiert");
+    // latest.json (Hinweis auf neue Regeln): sobald veroeffentlicht, muss sie echt signiert sein und zu den Dateien daneben passen
+    const std::string latest = slurp(dir / "latest.json"), lsig = slurp(dir / "latest.json.sig");
+    if (!latest.empty() || !lsig.empty()) {
+        CHECK(verify_rules_signature(latest, lsig, trusted_rule_keys()).result == SigResult::Valid, "Veroeffentlicht: latest.json ist mit dem eingebauten Schluessel gueltig signiert");
+        const nlohmann::json j = nlohmann::json::parse(latest, nullptr, false);
+        CHECK(j.is_object() && j.value("schema", 0) == 1 && j.value("rules", "") == load_rules_from_string(rules).db_version && j.value("error_codes", "") == load_error_codes_from_string(codes).db_version,
+              "Veroeffentlicht: latest.json nennt genau die Versionen von rules.json und error_codes.json daneben");
+    }
 }
 
 void sign_tests() {
@@ -620,6 +755,7 @@ void sign_tests() {
     signature_file_tests();
     signed_update_tests();
     download_tests();
+    latest_tests();
     http_client_tests();
     published_rules_tests();
 }

@@ -7,6 +7,7 @@
 //   utc_offset       Minuten (-720..840)   Zeitanzeige = UTC + Versatz (nur Anzeige; Bericht und Dateien bleiben UTC)
 //   autostart_check  on | off              Check-up beim Start der App (liest nur)
 //   rule_download    on | off              Regel-Download aus dem Netz erlaubt (Standard on; off: kein Netzzugriff beim Regel-Update)
+//   rule_hint        on | off              beim Start nachsehen, ob es neue Regeln gibt (rule_latest.hpp; Standard on; wirkt nur bei rule_download=on)
 //   net_test         on | off              lokaler Netztest des Selbsttests (nur das Gateway; Standard on)
 //   update_source    default | custom      Quelle des Regel-Downloads: Standardadresse (GitHub) oder update_url aus config.ini
 #pragma once
@@ -25,6 +26,7 @@ struct AppSettings {
     int utc_offset_min = 0;
     bool autostart_check = false;
     bool rule_download = true;
+    bool rule_hint = true;
     bool net_test = true;
     bool custom_source = true;  // update_source != "default"; wirkt nur, wenn update_url eingetragen ist
     std::string custom_url;     // update_url aus config.ini (leer: keine eigene Adresse)

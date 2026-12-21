@@ -55,6 +55,7 @@ add_library(medic STATIC
   libmedic/src/http.cpp
   libmedic/src/posix_http.cpp
   libmedic/src/rule_download.cpp
+  libmedic/src/rule_latest.cpp
   third_party/qrcodegen/qrcodegen.cpp
   third_party/tweetnacl/tweetnacl.c
   third_party/sqlite3/sqlite3.c)

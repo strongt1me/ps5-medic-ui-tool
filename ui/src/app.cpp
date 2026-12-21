@@ -27,6 +27,61 @@ App::App(IMedicService& svc, Lang lang) : svc_(svc), lang_(lang) {
     load_settings();
 }
 
+// Der Abruf von latest.json laeuft in einem eigenen Thread (8 MB Stapel wie run_busy), damit der Start nie wartet. Der Thread liest nur Einstellungen und
+// holt zwei kleine Dateien (LocalService::fetch_rule_latest); er schreibt nichts. Das Ergebnis liest der Hauptthread erst nach join.
+struct App::HintJob {
+    IMedicService* svc = nullptr;
+    pthread_t th{};
+    bool started = false, joined = false;
+    std::atomic<bool> done{false};
+    medic::RuleLatest result;
+    void join() {
+        if (started && !joined) {
+            pthread_join(th, nullptr);
+            joined = true;
+        }
+    }
+    ~HintJob() { join(); }
+};
+
+App::~App() = default;
+
+void App::start_rule_hint() {
+    hint_tried_ = true;
+    if (!cfg_.rule_download || !cfg_.rule_hint) return;  // ohne Erlaubnis kein Netzzugriff
+    if (!redraw_) {  // ohne Anzeige (Tests, Vorschau am PC) gleich und ohne Thread, wie run_busy
+        hint_latest_ = svc_.fetch_rule_latest();
+        hint_collected_ = true;
+        return;
+    }
+    auto job = std::make_unique<HintJob>();
+    job->svc = &svc_;
+    auto body = [](void* arg) -> void* {
+        HintJob& j = *static_cast<HintJob*>(arg);
+        try {
+            j.result = j.svc->fetch_rule_latest();
+        } catch (...) {  // jeder Fehler bleibt still
+        }
+        j.done = true;
+        return nullptr;
+    };
+    pthread_attr_t attr;
+    pthread_attr_init(&attr);
+    pthread_attr_setstacksize(&attr, 8u << 20);
+    job->started = pthread_create(&job->th, &attr, body, job.get()) == 0;
+    pthread_attr_destroy(&attr);
+    if (job->started) hint_ = std::move(job);  // kein Thread: kein Hinweis (der Regel-Download bleibt wie er ist)
+}
+
+void App::collect_rule_hint() {
+    if (hint_ && !hint_collected_ && hint_->done.load()) {
+        hint_->join();
+        hint_latest_ = hint_->result;
+        hint_collected_ = true;
+    }
+    rules_news_ = hint_collected_ && cfg_.rule_download && cfg_.rule_hint && svc_.rules_news(hint_latest_);
+}
+
 void App::apply_look() const {
     apply_contrast(cfg_.high_contrast);
     Font::set_large(cfg_.large_text);
@@ -1122,6 +1177,8 @@ void App::update() {
     apply_look();
     ++tick_;
     if (screen_ == Screen::Splash && tick_ >= splash_until_) screen_ = Screen::Start;
+    if (!hint_tried_ && screen_ != Screen::Splash) start_rule_hint();
+    collect_rule_hint();
     if (!look_checked_ && screen_ != Screen::Splash) {  // Einstellung "Check-up beim Start": einmal je Sitzung, nur vom Startbildschirm aus
         look_checked_ = true;
         if (cfg_.autostart_check && screen_ == Screen::Start && !has_result_ && !pending_check_) start_check();
@@ -1166,6 +1223,7 @@ void App::update() {
     }
     if (pending_download_ && download_rendered_) {  // erst ausfuehren, wenn "Lade herunter ..." sichtbar war
         pending_download_ = false;
+        if (hint_) hint_->join();  // der Abruf des Hinweises und der Download teilen sich den Netz-Client: nacheinander
         medic::RuleDownloadResult dl;
         run_busy([&] { dl = svc_.download_rule_update(); });
         download_result_ = std::move(dl);

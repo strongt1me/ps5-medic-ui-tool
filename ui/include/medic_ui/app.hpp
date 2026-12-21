@@ -32,6 +32,7 @@ public:
     static constexpr int kMaintItems = 7;  // Reparaturen, Selbsttest, Regeln, Backups/Rueckgaengig, Bericht, Fehlercodes, Einstellungen
 
     explicit App(IMedicService& svc, Lang lang = Lang::De);
+    ~App();  // wartet auf den Abruf des Regel-Hinweises, falls er noch laeuft (App.cpp: HintJob)
 
     void handle(Button b);
     void update();
@@ -60,8 +61,9 @@ public:
     // Aendert sich das Bild auch ohne Tastendruck (laufende Vorgaenge, Messwerte des Controllers)? Sonst darf der Dienst selten zeichnen.
     bool animating() const {
         return screen_ == Screen::Splash || screen_ == Screen::Running || screen_ == Screen::SelfTest || screen_ == Screen::PadTest || pending_check_ || pending_download_ ||
-               verify_ == Verify::Pending;
+               verify_ == Verify::Pending || (hint_ && !hint_collected_);  // der Hinweis auf neue Regeln kommt ohne Tastendruck
     }
+    bool rules_news() const { return rules_news_; }  // Startbildschirm zeigt "Neue Regeln verfuegbar" (Tests)
     int error_selected() const { return err_sel_; }  // Fehlercodes: gewaehlter Eintrag
     int error_scroll() const { return err_scroll_; } // Fehlercodes, Detail: erste sichtbare Textzeile
     std::string selected_error_id() const { return current_error() ? current_error()->id : std::string(); }
@@ -203,6 +205,17 @@ private:
     bool set_saved_ = true;              // false: die letzte Aenderung konnte nicht gespeichert werden (Hinweis in den Einstellungen)
     bool settings_from_hidden_ = false;  // die Liste ausgeblendeter Befunde wurde aus den Einstellungen geoeffnet (Kreis fuehrt dorthin zurueck)
     bool look_checked_ = false;          // Check-up beim Start (Einstellung) hoechstens einmal je Sitzung pruefen
+
+    // Hinweis auf neue Regeln (Entscheidung von Marc, 21. Dez. 2026; libmedic/rule_latest.hpp): einmal je Sitzung, nach dem Startbild, holt ein
+    // Hintergrund-Thread latest.json; nur mit Regel-Download UND "Auf neue Regeln hinweisen" an. Fehler bleiben still.
+    struct HintJob;
+    std::unique_ptr<HintJob> hint_;
+    bool hint_tried_ = false;      // der Abruf wurde (versucht) gestartet
+    bool hint_collected_ = false;  // das Ergebnis liegt in hint_latest_
+    medic::RuleLatest hint_latest_;
+    bool rules_news_ = false;      // laut hint_latest_ gibt es neuere Regeln oder Fehlercodes als die laufenden
+    void start_rule_hint();
+    void collect_rule_hint();
 
     int start_sel_ = 0;
     int start_small_ = 1;  // kleine Kachel (1..4), von der man zur grossen hochgegangen ist: Ziel von Runter
