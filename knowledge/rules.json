@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "db_version": "2026.11.83",
+  "db_version": "2026.11.84",
   "metrics": [
     {
       "id": "cpu_temp",
@@ -715,7 +715,7 @@
         "all": [
           {
             "fact": "errors.pairs[].code",
-            "matches": "^CE-"
+            "matches": "^CE-(?!116960-3$)"
           },
           {
             "fact": "errors.pairs[].titleid",

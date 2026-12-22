@@ -524,6 +524,18 @@ static void new_fact_tests() {
         CHECK(after_ok, "Fehlerverlauf: Meldungen direkt nach einem Neustart von selbst zaehlen nicht");
         CHECK(other_ok, "Fehlerverlauf: andere Meldungen zaehlen weiter");
     }
+    {  // CE-116960-3 (Browser konnte eine Datei von Sony nicht laden; Marc, 22. Dez. 2026): kein wiederkehrender Fehler, andere Codes daneben schon
+        const auto browser_rules = medic::load_rules_from_file(std::string(MEDIC_SOURCE_DIR) + "/knowledge/rules.json");
+        auto recurring = [&](const char* fixture) {
+            std::vector<std::string> ev;
+            for (const auto& fd : medic::evaluate(browser_rules, facts_of(fixture)))
+                if (fd.rule_id == "errors.recurring_system_app") ev.insert(ev.end(), fd.evidence.begin(), fd.evidence.end());
+            return ev;
+        };
+        CHECK(num(facts_of("e1_browser_file_neg"), "errors.total") == 4 && recurring("e1_browser_file_neg").empty(), "CE-116960-3: viermal im Verlauf, kein Befund");
+        const auto mixed = recurring("e1_browser_file_mixed");
+        CHECK(mixed.size() == 1 && mixed[0].rfind("CE-100003-0 - NPXS40087 - 3x", 0) == 0, "CE-116960-3: der Befund nennt nur den anderen Code");
+    }
     {  // Fehlerverlauf: Paare aus Code und Titel
         const auto pos = facts_of("e1_pos");
         const json* pr = pos.get("errors.pairs");

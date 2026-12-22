@@ -762,3 +762,13 @@ A report from the Pro (FW 12.00, Medic 0.6.3): `tools.homehider_used` appeared a
 - `tools.homehider_rows` (`collect_appdb_tools`): sum of the rows in `hidden`, `wanted`, `folders`, `folder_items`, `custom`, `custom_cells`, `arranged` and `tab_moved` (tables per [hider.c](https://github.com/Euphoric-Dev/HomeHider/blob/main/src/hider.c) lines 222 to 251). `arrange_orig` and `tab_orig` do not count, they only keep the original values. A missing table (older version) is skipped; with no readable table the fact stays unset.
 - `tools.homehider_used` now also requires `tools.homehider_rows` > 0. If `state.db` is missing, unreadable or changes while being read (Home Hider is writing), there is no note: better none than a wrong one. `tools.homehider_folder_tile` (`HHFD…` tiles) is unchanged.
 - Fixtures: `r2_homehider_pos` (a row in `hidden`), `r2_homehider_wal_pos` (the row is only in the WAL file), `r2_homehider_empty_neg` (all tables empty), `r2_homehider_nodb_neg` (only the backup `app.db.original`), `r2_homehider_garbage_neg` (not a SQLite file).
+
+## Addendum: CE-116960-3 is not an error (22 Dec 2026, rules 2026.11.84, error codes 2026.11.19)
+
+On the second test console (CFI-2116, FW 12.00) CE-116960-3 appeared three times in the error history (title NPXS40087, "Something went wrong.", internally `0x81701704`). There is no Sony page (HTTP 404).
+
+- **Meaning:** The system files of FW 12.00 map `0x81701704` to this code and call it `SCE_RNPS_NM_VSH_WEBBROWSER_ERROR_GET_NETWORK_FILE`. It is returned by the function `httpGet` of the browser module (`GET`, 10 s time limit) on any failure.
+- **Inferred, not reproduced:** The browser uses it to fetch an allow list from Sony (`webbrowser_features.env` on `envelope2.np.dl.playstation.net`), probably when a file is chosen on a web page. For the browser the library holds only this address (plus its variant for Sony's developer network), and the module has a function `IsAvailableFileUpload`. On the console nanoDNS redirects all names containing "playstation" to `0.0.0.0`.
+- **Rule:** `errors.recurring_system_app` leaves out exactly this code (Marc, 22 Dec 2026). All other CE codes count as before.
+- **Reference:** new entry CE-116960-3 (`community`, now 151 codes).
+- Fixtures: `e1_browser_file_neg` (four times only this code), `e1_browser_file_mixed` (plus CE-100003-0 three times: finding only for that one).

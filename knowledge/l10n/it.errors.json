@@ -764,6 +764,18 @@
     "Nome interno secondo il PS5 Dev Wiki: SCE_SAVE_DATA_I_ERROR_ENTRY_NOT_ADDED, codice di ritorno 0x809F801C."
    ]
   },
+  "CE-116960-3": {
+   "title": "Browser: file dalla rete non caricato",
+   "text": "Per questo codice non esiste una pagina Sony. Il browser della console non è riuscito a caricare un file dalla rete, molto probabilmente un elenco di autorizzazioni di Sony. Se i server di Sony sono bloccati, per esempio da nanoDNS, è normale e non è un guasto.",
+   "steps": [
+    "Chiudere il messaggio, non c'è nulla da riparare.",
+    "Se è comparso scegliendo un file su una pagina web: aprire la pagina su PC o telefono e caricare lì il file."
+   ],
+   "notes": [
+    "Nome interno secondo i file di sistema del firmware 12.00: SCE_RNPS_NM_VSH_WEBBROWSER_ERROR_GET_NETWORK_FILE, codice di ritorno 0x81701704. Che la scelta di un file avvii la richiesta è dedotto dal codice del programma e non è stato riprodotto.",
+    "Medic non conta questo codice come errore ricorrente. Un blocco dei server di Sony non andrebbe rimosso per questo."
+   ]
+  },
   "CE-117625-2": {
    "title": "Caricamento su YouTube: limite raggiunto",
    "text": "Per questo codice non esiste una pagina Sony. Secondo il PS5 Dev Wiki sono stati caricati troppi video su YouTube in poco tempo.",

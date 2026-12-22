@@ -2,7 +2,7 @@
   "_license": "SPDX-License-Identifier: GPL-3.0-or-later (wie knowledge/rules.json; JSON kennt keine Kommentare)",
   "_note": "Nachschlagewerk fuer Fehlercodes: nur lesen und erklaeren, nichts wird veraendert. Jeder Eintrag nennt seine Quelle. level doc = Sony-Hilfeseite (am 9., 11. und 13. Nov. 2026 gegen die Seiten geprueft), community = keine Sony-Seite, nur Community-Angaben. Eintraege nach id sortiert. Schema: libmedic/src/error_codes.cpp",
   "schema_version": 1,
-  "db_version": "2026.11.18",
+  "db_version": "2026.11.19",
   "codes": [
     {
       "id": "0x80268001",
@@ -2120,6 +2120,37 @@
       "source_sha256": "74af2d4763acc2a9d1decfba2eb9bc9f54a737fb77a282df4f901ebe71dda433",
       "checked": "2026-11-13",
       "level": "doc"
+    },
+    {
+      "id": "CE-116960-3",
+      "title": { "de": "Browser: Datei aus dem Netz nicht geladen", "en": "Browser: file from the network not loaded" },
+      "text": {
+        "de": "Zu diesem Code gibt es keine Sony-Seite. Der Browser der Konsole konnte eine Datei aus dem Netz nicht laden, sehr wahrscheinlich eine Freigabeliste von Sony. Sind Sonys Server gesperrt, zum Beispiel durch nanoDNS, ist das zu erwarten und kein Defekt.",
+        "en": "There is no Sony page for this code. The console browser could not load a file from the network, very likely an allow list from Sony. If Sony's servers are blocked, for example by nanoDNS, this is expected and not a defect."
+      },
+      "steps": {
+        "de": [
+          "Die Meldung schließen, zu reparieren ist nichts.",
+          "Kam sie beim Auswählen einer Datei auf einer Webseite: die Seite am PC oder Handy öffnen und die Datei dort hochladen."
+        ],
+        "en": [
+          "Close the message, there is nothing to repair.",
+          "If it appeared while choosing a file on a web page: open the page on a PC or phone and upload the file there."
+        ]
+      },
+      "notes": {
+        "de": [
+          "Interner Name laut Systemdateien der Firmware 12.00: SCE_RNPS_NM_VSH_WEBBROWSER_ERROR_GET_NETWORK_FILE, Rückgabecode 0x81701704. Dass eine Dateiauswahl den Abruf auslöst, ist aus dem Programmcode gefolgert und nicht nachgestellt.",
+          "Medic zählt diesen Code nicht als wiederkehrenden Fehler. Eine Sperre von Sonys Servern sollte dafür nicht aufgehoben werden."
+        ],
+        "en": [
+          "Internal name according to the system files of firmware 12.00: SCE_RNPS_NM_VSH_WEBBROWSER_ERROR_GET_NETWORK_FILE, return code 0x81701704. That choosing a file triggers the request is inferred from the program code and has not been reproduced.",
+          "Medic does not count this code as a recurring error. A block on Sony's servers should not be lifted for it."
+        ]
+      },
+      "source": "https://github.com/strongt1me/ps5-medic-ui-tool/blob/main/docs/RULES.md",
+      "checked": "2026-12-22",
+      "level": "community"
     },
     {
       "id": "CE-117625-2",
