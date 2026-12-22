@@ -50,7 +50,7 @@
   <tr>
     <td valign="top">
       <h3>📚 Error codes</h3>
-      Reference for 150 messages such as CE-108262-9: explanation, steps according to Sony, source as text and QR code. After a check-up, the entry shows what Medic sees on the console.
+      Reference for 151 messages such as CE-108262-9: explanation, steps according to Sony, source as text and QR code. After a check-up, the entry shows what Medic sees on the console.
     </td>
     <td valign="top">
       <h3>🕑 History and comparison</h3>

@@ -762,3 +762,13 @@ Ein Hinweis von der Pro (FW 12.00, Medic 0.6.3): `tools.homehider_used` erschien
 - `tools.homehider_rows` (`collect_appdb_tools`): Summe der Zeilen in `hidden`, `wanted`, `folders`, `folder_items`, `custom`, `custom_cells`, `arranged` und `tab_moved` (Tabellen nach [hider.c](https://github.com/Euphoric-Dev/HomeHider/blob/main/src/hider.c) Zeile 222 bis 251). `arrange_orig` und `tab_orig` zählen nicht, sie halten nur die Ursprungswerte. Eine fehlende Tabelle (ältere Fassung) wird übersprungen; ohne eine lesbare Tabelle bleibt der Fakt ungesetzt.
 - `tools.homehider_used` verlangt jetzt zusätzlich `tools.homehider_rows` > 0. Fehlt `state.db`, ist sie nicht lesbar oder ändert sie sich beim Lesen (Home Hider schreibt gerade), kommt kein Hinweis: lieber keiner als ein falscher. `tools.homehider_folder_tile` (Kacheln `HHFD…`) bleibt unverändert.
 - Fixtures: `r2_homehider_pos` (Zeile in `hidden`), `r2_homehider_wal_pos` (die Zeile steht nur in der WAL-Datei), `r2_homehider_empty_neg` (alle Tabellen leer), `r2_homehider_nodb_neg` (nur die Sicherung `app.db.original`), `r2_homehider_garbage_neg` (keine SQLite-Datei).
+
+## Nachtrag: CE-116960-3 ist kein Fehler (22. Dez. 2026, Regeln 2026.11.84, Fehlercodes 2026.11.19)
+
+Auf der zweiten Test-Konsole (CFI-2116, FW 12.00) stand CE-116960-3 dreimal im Fehlerverlauf (Titel NPXS40087, „Etwas ist schiefgelaufen.“, intern `0x81701704`). Eine Sony-Seite gibt es nicht (HTTP 404).
+
+- **Bedeutung:** Die Systemdateien der FW 12.00 ordnen `0x81701704` diesem Code zu und nennen ihn `SCE_RNPS_NM_VSH_WEBBROWSER_ERROR_GET_NETWORK_FILE`. Zurück gibt ihn die Funktion `httpGet` des Browser-Moduls (`GET`, 10 s Zeitlimit) bei jedem Fehlschlag.
+- **Gefolgert, nicht nachgestellt:** Der Browser holt damit eine Freigabeliste von Sony (`webbrowser_features.env` auf `envelope2.np.dl.playstation.net`), wahrscheinlich beim Auswählen einer Datei auf einer Webseite. Für den Browser steht in der Bibliothek nur diese Adresse (dazu ihre Variante für Sonys Entwicklernetz), und das Modul hat eine Funktion `IsAvailableFileUpload`. Auf der Konsole leitet nanoDNS alle Namen mit „playstation“ auf `0.0.0.0` um.
+- **Regel:** `errors.recurring_system_app` lässt genau diesen Code aus (Marc, 22. Dez. 2026). Alle anderen CE-Codes zählen wie bisher.
+- **Nachschlagewerk:** neuer Eintrag CE-116960-3 (`community`, jetzt 151 Codes).
+- Fixtures: `e1_browser_file_neg` (viermal nur dieser Code), `e1_browser_file_mixed` (dazu dreimal CE-100003-0: Befund nur dafür).

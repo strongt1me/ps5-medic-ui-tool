@@ -22,7 +22,7 @@ Goal: PS5 Medic becomes a complete system and game doctor that finds and explain
 | Error history | `collect_system_logs` (`error/history/*.json`) | `errors.recurring_title`, `errors.recurring_system_app` | Exploration of the console |
 | Databases, stage 1 | `collect_databases` (header, size, journal) | `db.header_invalid`, `db.truncated`, `db.journal_pending` | sqlite.org/fileformat2.html |
 | Databases, stage 2 | `sqlite_check.cpp` (`integrity_check` on an in-memory copy, WAL included) | `db.integrity_failed` | Idea after PS5 Cleanup (GPL-3.0-or-later), own code |
-| Error codes | Catalogue `error_codes.json` (150 codes) | – | Sony pages, update-free wording |
+| Error codes | Catalogue `error_codes.json` (151 codes) | – | Sony pages, update-free wording |
 | Coverage | `evaluate_coverage` (list `coverage` in `rules.json`, 13 areas) | – (report, UI, CLI) | Guiding rule "not checked ≠ healthy" |
 | Reliability | `confidence` per rule (level, basis, reason; default from `verified`) | – (UI, report, CLI) | Guiding rule "keep evidence apart" |
 | Game folders | `collect_game_files` (file name wrong only in upper/lower case) | `game.il2cpp_case` (with fix `rename_case_prx`), `game.il2cpp_case_latent` | ShadowMount+ #159, #173 (originals read) |
