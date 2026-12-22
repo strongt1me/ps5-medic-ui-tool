@@ -80,7 +80,7 @@ void trace(const std::string& raw) {
     }
 }
 
-// Absturzprotokoll (21. Dez. 2026): stuerzt der Dienst ab, steht bisher nichts im service.log (am 20. Dez. gab es zwei SIGSEGV-Abstuerze ohne jede Spur).
+// Absturzprotokoll (21. Dez. 2026): stuerzt der Dienst ab, steht bisher nichts im service.log (das Kernel-Log vom 20. Dez. nennt zwei SIGSEGV-Abstuerze ohne Prozessnamen; ob es der Dienst war, liess sich nicht klaeren).
 // Der Handler schreibt Signal, Befehlszeiger, Register und 256 Byte Stapel mit write() in dieselbe Datei und stellt danach die Standardbehandlung her
 // (SA_RESETHAND): der Absturz verlaeuft dann wie vorher. Nur signalsichere Aufrufe, kein stdio, kein malloc. Den Befehlszeiger rechnet man mit `ref`
 // (Adresse von on_crash) gegen die ELF um: Adresse in der Datei = rip - ref + Adresse von on_crash laut `nm ps5medicservice.elf`.
