@@ -1,0 +1,5 @@
+NanoDNS v0.4
+[nanodns] listening on 127.0.0.1:53
+[nanodns] attempting to restore listening socket on 127.0.0.1:53
+[nanodns] bind(127.0.0.1:53) failed: Can't assign requested address
+[nanodns] listening socket restored on 127.0.0.1:53

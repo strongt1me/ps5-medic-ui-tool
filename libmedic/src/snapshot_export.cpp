@@ -542,12 +542,14 @@ ExportResult export_snapshot(const Platform& p, const Facts& facts, const std::s
     }
 
     // nanoDNS: nur die gezaehlten Fehlerzeilen, ohne Domains und Adressen (das echte Log enthaelt jede Abfrage).
-    if (const auto* up = facts.get("nanodns.log.upstream_failed"); up && up->is_number_integer()) {
+    if (const auto* up = facts.get("nanodns.upstream_failed_now"); up && up->is_number_integer()) {
         std::string log = "NanoDNS (Export: nur Fehlerzeilen, ohne Domains)\n";
         auto n_of = [&](const char* k) { const auto* v = facts.get(k); return v && v->is_number_integer() ? std::min<long>(v->get<long>(), 1000) : 0L; };
-        for (long i = 0; i < n_of("nanodns.log.upstream_failed"); ++i) log += "[nanodns] all upstreams failed for x\n";
-        for (long i = 0; i < n_of("nanodns.log.bind_failed"); ++i) log += "[nanodns] bind(0.0.0.0:53) failed: x\n";
-        for (long i = 0; i < n_of("nanodns.log.config_warnings"); ++i) log += "[nanodns] warning: x\n";
+        for (long i = 0; i < n_of("nanodns.upstream_failed_now"); ++i) log += "[nanodns] all upstreams failed for x\n";
+        if (const auto* b = facts.get("nanodns.port_blocked"); b && b->is_string()) log += b->get<std::string>() + "\n";  // schon ohne Adresse
+        if (const auto* cfg = facts.get("nanodns.config_lines"); cfg && cfg->is_array())
+            for (const auto& l : *cfg)
+                if (l.is_string()) log += l.get<std::string>() + "\n";  // schon ohne eingetragene Werte
         ex.write("/data/nanodns/nanodns.log", log);
     }
     // etaHEN: nur die ausgewerteten Schalter und der Absturzvermerk.

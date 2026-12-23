@@ -9,6 +9,13 @@ Recherche-Stand: 7./8. Nov. 2026. Jede Regel hat eine Quelle. `verified`:
 
 Regeln immer **versionsgebunden** formulieren – die Szene ändert sich wöchentlich.
 
+**Nur melden, was jetzt gilt** (Marc, 23. Dez. 2026: „Man denkt sofort, da ist etwas defekt“). Für jede Regel, die auf einem Protokoll beruht:
+1. **Stammt die Zeile aus dieser Sitzung?** Ein Protokoll von vor dem letzten Start der Konsole zählt nicht. Den Start liefert `session_start()`, nie `boot_epoch()` allein (Ruhemodus).
+2. **Hat es sich danach erledigt?** Im Quelltext des Programms nachsehen, welche Zeile den Erfolg meldet (Antwort erhalten, Port wieder offen, installiert). Kommt sie nach dem Fehler, ist er kein Befund. Nie Fehler über das ganze Protokoll zusammenzählen.
+3. **Gehört es zum normalen Betrieb?** Nach dem Ruhemodus fehlt kurz das Netz, beim Kopieren ist eine Datei kurz unfertig. Die Schwelle muss über dem liegen, was dabei entsteht (an einer Konsole gemessen).
+4. **Der Text nennt nur die gefundene Ursache** und den Schritt, der dazu passt. Verschiedene Fehler sind verschiedene Regeln, nie eine Aufzählung „erreicht nicht, kann nicht oder meldet“.
+5. **Pflicht:** neben dem Positiv-Fixture ein Negativ-Fixture „Fehler, danach wieder in Ordnung“ (Beispiel `dns_neg_rest_mode`).
+
 ## A. Jailbreak-Kette & HEN
 
 | ID | Erkennung | Klartext / Empfehlung | Fix | Quelle | Status |
@@ -166,7 +173,7 @@ Vier Auswertungen am 9. Nov.: ShadowMount+ (Quelltext HEAD = 1.7beta12, Issues s
 | `pldmgr.autoload_syntax` | Liste des Payload Managers ungültig (über 4095 Byte, Zeile über 511 Zeichen, `!` ohne Ziffern, Komma) | doc |
 | `pldmgr.autoload_disabled` | `AUTOLOAD_ENABLED=0` bei nicht leerer Liste | doc |
 | `payload.elf_invalid` | `.elf` in Payload-Ordnern, Autoloader, `/data/homebrew` oder USB-Wurzel zu klein, ohne ELF-Kennung (z. B. HTML-Fehlerseite) oder abgeschnitten (Programm-Header über das Dateiende, Prüfung wie `elfldr_sanity_check`) | doc |
-| `nanodns.log_problem` | im nanoDNS-Log `all upstreams failed` (ab 3), `bind(…) failed`, `warning:`; es wird nur gezählt, Domains gelangen nie in Fakten, Befund oder Export | doc (Zeilenformat aus dem Quelltext, kein echter Fehlerfall gesehen) |
+| `nanodns.upstream_down`, `nanodns.port_blocked`, `nanodns.config_invalid` (bis 2026.11.84 zusammen `nanodns.log_problem`) | im nanoDNS-Log: ab 5 `all upstreams failed` seit der letzten Antwort eines Servers; `bind(…) failed` ohne späteres `listening`; `warning: …nanodns.ini:<Zeile>`. Domains und eingetragene Werte gelangen nie in Fakten, Befund oder Export (Einzelheiten im Nachtrag vom 23. Dez. 2026) | doc (Zeilenformat aus dem Quelltext) |
 | `hen.etahen_crashed` | `main etaHEN has crashed` im `etaHEN.log` oder `etaHEN_crash.log` | doc |
 | `hen.etahen_game_rest_kill` | `Game_rest_kill=1` / `Util_rest_kill=1` in der etaHEN-`config.ini` | doc |
 | `storage.usb_mounted_ro` | `/mnt/usbN` oder `/mnt/extN` mit echtem Dateisystem und `MNT_RDONLY` | todo (Ursache unbelegt) |
@@ -783,3 +790,11 @@ Auf der zweiten Test-Konsole (CFI-2116, FW 12.00) stand CE-105773-3 45-mal im Fe
 - **Auf der Konsole gelesen:** Die Ordner-Apps und eingehängten Spiele haben dort den Wert 2, installierte Pakete 0 oder 1. ShadowMount+ hängt die Quelle unter `/system_ex/app/<Titel-ID>` ein; ist sie nicht eingehängt, trifft die Bedingung zu.
 - **Nicht nachgestellt:** Welche Kachel gestartet wurde, steht nicht im Verlauf. Ein Eintrag entstand 87 Sekunden nach dem Einschalten.
 - **Nachschlagewerk:** neuer Eintrag CE-105773-3 (`community`, jetzt 152 Codes). Die Regeln bleiben unverändert (2026.11.84).
+
+## Nachtrag: nanoDNS meldet nur noch, was jetzt gilt (23. Dez. 2026, Regeln 2026.11.85)
+
+- **Anlass:** Der Hinweis „nanoDNS meldet Fehler“ kam an einer PS5 Pro (FW 12.00) nach jedem Ruhemodus, obwohl nanoDNS arbeitete. Im Protokoll standen 15 Zeilen `all upstreams failed`, alle für die Adresse des Internet-Verbindungstests: je vier pro Ruhemodus („Network is unreachable“) und drei Zeitüberschreitungen, jedes Mal gefolgt von einer richtigen Antwort. Die Regel zählte alles seit dem Start von nanoDNS zusammen, Schwelle 3.
+- **Jetzt:** Eine Antwort eines Servers (`response via=<IPv4>`, in v0.1 bis v0.4 immer im Protokoll) hebt frühere Fehlschläge auf; eigene Antworten (`override`, `local-servfail`) nicht. Schwelle 5, also mehr als ein Ruhemodus erzeugt. Ein wieder geöffneter Port (`listening on`, `listening socket restored on` mit IPv4) hebt den `bind`-Fehler auf. Ein neuer Start von nanoDNS oder ein Protokoll von vor dem Start der Konsole zählt nicht.
+- **IPv6:** `IPv6 listener unavailable` und `IPv6 bind … failed` galten als ungültige Zeile der `nanodns.ini`. Das ist falsch (nanoDNS läuft ohne IPv6 weiter), sie zählen nicht mehr.
+- **Texte:** drei Regeln statt einer, jede mit nur ihrer Ursache und ihrem Schritt. Ältere Fassungen der App kennen die neuen Fakten nicht; mit den neuen Regeln melden sie zu nanoDNS nichts.
+- **Fixtures:** `dns_pos_upstream`, `dns_pos_port`, `dns_pos_config`, `dns_neg_normal`, `dns_neg_rest_mode`, `dns_neg_port_restored`, `dns_neg_ipv6`; Tests in `tests/test_game_issues.cpp`.

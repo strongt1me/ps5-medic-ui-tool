@@ -9,6 +9,13 @@ Research as of 7/8 Nov 2026. Every rule has a source. `verified`:
 
 Always phrase rules **bound to a version** – the scene changes weekly.
 
+**Only report what applies now** (Marc, 23 Dec 2026: "You immediately think something is broken"). For every rule based on a log:
+1. **Is the line from this session?** A log from before the console last started does not count. `session_start()` gives the start, never `boot_epoch()` alone (rest mode).
+2. **Was it resolved afterwards?** Look up in the program's source which line reports success (answer received, port open again, installed). If it follows the error, there is no finding. Never add up errors over the whole log.
+3. **Is it part of normal operation?** After rest mode the network is missing briefly; while copying, a file is briefly incomplete. The threshold must be above what that produces (measured on a console).
+4. **The text names only the cause that was found** and the step that fits it. Different errors are different rules, never a list such as "does not reach, cannot open or reports".
+5. **Required:** besides the positive fixture, a negative one "error, then fine again" (example `dns_neg_rest_mode`).
+
 ## A. Jailbreak chain & HEN
 
 | ID | Detection | Plain text / recommendation | Fix | Source | Status |
@@ -166,7 +173,7 @@ Four evaluations on 9 Nov: ShadowMount+ (source HEAD = 1.7beta12, issues since A
 | `pldmgr.autoload_syntax` | Payload Manager list invalid (over 4095 bytes, line over 511 characters, `!` without digits, comma) | doc |
 | `pldmgr.autoload_disabled` | `AUTOLOAD_ENABLED=0` with a non-empty list | doc |
 | `payload.elf_invalid` | `.elf` in payload folders, autoloader, `/data/homebrew` or USB root that is too small, without an ELF signature (e.g. HTML error page) or truncated (program header beyond the end of the file, checked like `elfldr_sanity_check`) | doc |
-| `nanodns.log_problem` | in the nanoDNS log `all upstreams failed` (from 3), `bind(…) failed`, `warning:`; lines are only counted, domains never enter facts, findings or export | doc (line format from the source code, no real error case seen) |
+| `nanodns.upstream_down`, `nanodns.port_blocked`, `nanodns.config_invalid` (up to 2026.11.84 together `nanodns.log_problem`) | in the nanoDNS log: 5 or more `all upstreams failed` since the last answer from a server; `bind(…) failed` without a later `listening`; `warning: …nanodns.ini:<line>`. Domains and configured values never enter facts, findings or export (details in the addendum of 23 Dec 2026) | doc (line format from the source code) |
 | `hen.etahen_crashed` | `main etaHEN has crashed` in `etaHEN.log` or `etaHEN_crash.log` | doc |
 | `hen.etahen_game_rest_kill` | `Game_rest_kill=1` / `Util_rest_kill=1` in the etaHEN `config.ini` | doc |
 | `storage.usb_mounted_ro` | `/mnt/usbN` or `/mnt/extN` with a real file system and `MNT_RDONLY` | todo (cause unproven) |
@@ -783,3 +790,11 @@ On the second test console (CFI-2116, FW 12.00) CE-105773-3 was in the error his
 - **Read on the console:** Folder apps and mounted games have the value 2 there, installed packages 0 or 1. ShadowMount+ mounts the source under `/system_ex/app/<title ID>`; if it is not mounted, the condition is met.
 - **Not reproduced:** The history does not say which tile was started. One entry was written 87 seconds after switching on.
 - **Reference:** new entry CE-105773-3 (`community`, now 152 codes). The rules stay unchanged (2026.11.84).
+
+## Addendum: nanoDNS only reports what applies now (23 Dec 2026, rules 2026.11.85)
+
+- **Reason:** The note "nanoDNS reports errors" appeared on a PS5 Pro (FW 12.00) after every rest mode although nanoDNS was working. The log held 15 lines `all upstreams failed`, all for the address of the internet connection test: four per rest mode ("Network is unreachable") and three timeouts, each followed by a correct answer. The rule added up everything since nanoDNS started, threshold 3.
+- **Now:** An answer from a server (`response via=<IPv4>`, always logged in v0.1 to v0.4) cancels earlier failures; its own answers (`override`, `local-servfail`) do not. The threshold is 5, more than one rest mode produces. A port that opened again (`listening on`, `listening socket restored on` with IPv4) cancels the `bind` error. A new start of nanoDNS, or a log from before the console started, does not count.
+- **IPv6:** `IPv6 listener unavailable` and `IPv6 bind … failed` were taken for an invalid line in `nanodns.ini`. That is wrong (nanoDNS keeps running without IPv6); they no longer count.
+- **Texts:** three rules instead of one, each with only its own cause and step. Older versions of the app do not know the new facts; with the new rules they report nothing about nanoDNS.
+- **Fixtures:** `dns_pos_upstream`, `dns_pos_port`, `dns_pos_config`, `dns_neg_normal`, `dns_neg_rest_mode`, `dns_neg_port_restored`, `dns_neg_ipv6`; tests in `tests/test_game_issues.cpp`.

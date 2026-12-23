@@ -19,6 +19,7 @@
 #include <unistd.h>
 
 #include <cstdio>
+#include <ctime>
 #include <filesystem>
 #include <fstream>
 #include <memory>
@@ -780,14 +781,38 @@ void nanodns_tests() {
          "[nanodns] query from=127.0.0.1:1 id=0x1 qname=geheim.example.com qtype=A(1) qclass=1\n"
          "[nanodns] all upstreams failed for geheim.example.com\n"
          "[nanodns] all upstreams failed for noch.geheimer.example.org\n"
-         "[nanodns] warning: ignoring invalid line 7 in nanodns.ini\n");
+         "[nanodns] warning: /data/nanodns/nanodns.ini:7 invalid upstream server '192.168.1', ignoring\n");
     auto p = make_snapshot_platform(sb.dir.string());
     Facts f;
     collect_helpers(*p, f);
     const json* pr = f.get("nanodns.log.problems");
     CHECK(pr && pr->size() == 2 && (*pr)[0]["kind"] == "upstream" && (*pr)[0]["count"] == 2 && (*pr)[0]["line"] == "[nanodns] all upstreams failed", "nanoDNS: Upstream-Fehler gezaehlt, Zeile ohne Domain");
-    CHECK(pr && (*pr)[1]["kind"] == "warning" && (*pr)[1]["line"] == "[nanodns] warning: ignoring invalid line 7 in nanodns.ini", "nanoDNS: Warnung mit ihrer Zeile");
+    CHECK(pr && (*pr)[1]["kind"] == "warning" && (*pr)[1]["line"] == "[nanodns] warning: /data/nanodns/nanodns.ini:7 invalid upstream server '…', ignoring", "nanoDNS: Warnung mit ihrer Zeile, ohne den eingetragenen Wert");
     CHECK(pr && pr->dump().find("geheim") == std::string::npos, "nanoDNS: keine Domain in den Fakten");
+    CHECK(f.get("nanodns.upstream_line") && *f.get("nanodns.upstream_line") == "[nanodns] all upstreams failed (2x)", "nanoDNS: Beleg nennt die Anzahl, nie die Domain");
+
+    // Nur was jetzt noch gilt: jeder Fall mit frischem Log
+    const std::string fail = "[nanodns] all upstreams failed for geheim.example.com\n", ok = "[nanodns] response via=192.0.2.1 id=0x1 qname=geheim.example.com qtype=A(1) rcode=NOERROR(0)\n";
+    const std::string local = "[nanodns] response via=local-servfail id=0x1 qname=a.example\n[nanodns] response via=override id=0x2 qname=b.example\n", bind = "[nanodns] bind(127.0.0.1:53) failed: Address already in use\n";
+    auto facts_for = [](const std::string& log, long long boot) {
+        Sandbox s;
+        if (boot) spit(s.dir / "system.json", R"({"fw":"12.00","model":"T","boot":)" + std::to_string(boot) + "}");
+        spit(s.real("/data/nanodns/nanodns.log"), log);
+        auto q = make_snapshot_platform(s.dir.string());
+        Facts g;
+        collect_helpers(*q, g);
+        return g;
+    };
+    auto failed_now = [&](const std::string& log) { return facts_for(log, 0).get("nanodns.upstream_failed_now")->get<int>(); };
+    CHECK(failed_now(fail + fail + fail + ok) == 0, "nanoDNS: eine Antwort hebt die Fehlschlaege davor auf (Ruhemodus)");
+    CHECK(failed_now(fail + ok + fail + local + fail) == 2, "nanoDNS: nur die Fehlschlaege nach der letzten Antwort zaehlen, gesperrte Domains sind keine Antwort");
+    CHECK(failed_now(fail + fail + "NanoDNS v0.1\n" + fail) == 1, "nanoDNS: ein neuer Start beginnt neu (v0.1 haengt ans alte Log an)");
+    CHECK(facts_for(bind, 0).get("nanodns.port_blocked") && !facts_for(bind + "[nanodns] listening socket restored on 127.0.0.1:53\n", 0).get("nanodns.port_blocked"), "nanoDNS: ein wieder geoeffneter Port ist kein Befund");
+    const Facts blocked = facts_for(bind + "[nanodns] listening on [::1]:53\n", 0);
+    CHECK(blocked.get("nanodns.port_blocked") && *blocked.get("nanodns.port_blocked") == "[nanodns] bind(…:53) failed: Address already in use", "nanoDNS: nur IPv6 offen heisst, IPv4 fehlt weiter; Beleg ohne Adresse");
+    CHECK(!facts_for("[nanodns] warning: IPv6 bind([::1]:53) failed: Can't assign requested address\n", 0).get("nanodns.config_lines"), "nanoDNS: IPv6-Meldungen sind keine ungueltigen Zeilen der ini");
+    const long long later = static_cast<long long>(std::time(nullptr)) + 86400;
+    CHECK(facts_for(fail, 1000).get("nanodns.log.problems") && !facts_for(fail, later).get("nanodns.log.problems"), "nanoDNS: ein Log von vor diesem Start der Konsole zaehlt nicht");
 }
 
 // kstuff-Datei aus dem Payload Manager (nur Information) und die 200-Titel-Grenze der Spiele-Ansicht

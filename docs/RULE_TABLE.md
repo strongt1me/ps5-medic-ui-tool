@@ -3,7 +3,7 @@
 
 **Deutsch** · [English](en/RULE_TABLE.md)
 
-Erzeugt von `tools/gen_rule_table.py` aus `knowledge/rules.json` (db_version 2026.11.84, 174 Regeln). Nicht von Hand aendern.
+Erzeugt von `tools/gen_rule_table.py` aus `knowledge/rules.json` (db_version 2026.11.85, 176 Regeln). Nicht von Hand aendern.
 
 | Regel | Stufe | Firmware | Reparatur | Nachweis | Aussage |
 |---|---|---|---|---|---|
@@ -103,7 +103,9 @@ Erzeugt von `tools/gen_rule_table.py` aus `knowledge/rules.json` (db_version 202
 | `kraken.sysex_readonly` | warning | alle | - | community | Kraken Mount konnte einen neuen Titel nicht anmelden: Die Konsole hat /system_ex schreibgeschützt eingehängt (os error 30), die Meldung s... |
 | `kraken.waiting_for_smp` | warning | alle | - | todo | Kraken Mount wartet und hängt nichts ein: Es startet erst, wenn ShadowMount+ beendet ist, und ShadowMount+ läuft gerade (Meldung „waiting... |
 | `kstuff.a53_ppr_failed` | critical | alle | - | todo | kstuff-a53 hat beim letzten Start seinen A53/PPR-Schritt nicht geschafft und kstuff deshalb gar nicht gestartet (/data/kstuff-startup.log). |
-| `nanodns.log_problem` | info | alle | - | doc | Das nanoDNS-Log enthält Fehler: nanoDNS erreicht seine Upstream-DNS-Server nicht (dann scheitert jede Namensauflösung, Apps und Payload M... |
+| `nanodns.config_invalid` | info | alle | - | doc | nanoDNS hat beim Start einzelne Zeilen in nanodns.ini nicht übernommen, der Rest der Datei gilt. |
+| `nanodns.port_blocked` | info | alle | - | doc | nanoDNS konnte Port 53 nicht öffnen und beantwortet deshalb keine Anfragen. |
+| `nanodns.upstream_down` | info | alle | - | doc | nanoDNS bekommt gerade von keinem seiner DNS-Server eine Antwort; Apps und der Payload Manager wirken dann „offline“. |
 | `pad.omnipad_old` | info | alle | - | community | OmniPad CE läuft oder lief in einer Fassung vor 1.7.4 (siehe Beleg). |
 | `payload.autokstuff_unsupported_fw` | warning | alle | - | todo | Die installierte autokstuff-Fassung (Version im Beleg) kennt diese Firmware nicht und meldet „Unsupported firmware“: Sie pausiert kstuff... |
 | `payload.elf_invalid` | warning | alle | `quarantine_broken_elf` | doc | Mindestens eine ELF-Datei ist unbrauchbar: zu klein, ohne ELF-Kennung (oft eine gespeicherte HTML-Fehlerseite) oder abgeschnitten (abgebr... |
