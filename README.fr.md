@@ -50,7 +50,7 @@
   <tr>
     <td valign="top">
       <h3>📚 Codes d'erreur</h3>
-      Ouvrage de référence sur 151 messages tels que CE-108262-9 : explication, étapes selon Sony, source sous forme de texte et de code QR. Après un diagnostic, l'entrée indique ce que Medic constate sur la console.
+      Ouvrage de référence sur 152 messages tels que CE-108262-9 : explication, étapes selon Sony, source sous forme de texte et de code QR. Après un diagnostic, l'entrée indique ce que Medic constate sur la console.
     </td>
     <td valign="top">
       <h3>🕑 Historique et comparaison</h3>

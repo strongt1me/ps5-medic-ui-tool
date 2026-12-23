@@ -50,7 +50,7 @@
   <tr>
     <td valign="top">
       <h3>📚 Códigos de error</h3>
-      Obra de consulta con 151 mensajes como CE-108262-9: explicación, pasos según Sony, fuente como texto y como código QR. Después de un chequeo, la entrada muestra lo que Medic ve en la consola.
+      Obra de consulta con 152 mensajes como CE-108262-9: explicación, pasos según Sony, fuente como texto y como código QR. Después de un chequeo, la entrada muestra lo que Medic ve en la consola.
     </td>
     <td valign="top">
       <h3>🕑 Historial y comparación</h3>

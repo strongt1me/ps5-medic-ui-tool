@@ -2,6 +2,8 @@
 
 ## Unveröffentlicht
 
+- **English:** CE-105773-3 explained (error codes `2026.11.20`, now 152 codes). The console reports it when a tile is started whose files it cannot find, for games from folders or images usually because they are not mounted (yet). The meaning was read from the system files of firmware 12.00.
+- **Deutsch:** CE-105773-3 erklärt (Fehlercodes `2026.11.20`, jetzt 152 Codes). Die Konsole meldet ihn, wenn sie die Dateien einer gestarteten Kachel nicht findet, bei Spielen aus Ordnern oder Images meist, weil sie (noch) nicht eingehängt sind. Die Bedeutung ist aus den Systemdateien der Firmware 12.00 gelesen.
 - **English:** CE-116960-3 is not an error (rules `2026.11.84`, error codes `2026.11.19`). The console browser reports it when it cannot load a file from the network, which is expected if Sony's servers are blocked (for example by nanoDNS). Medic no longer counts it as a recurring error of a system application, and the error code reference (now 151 codes) explains it.
 - **Deutsch:** CE-116960-3 ist kein Fehler (Regeln `2026.11.84`, Fehlercodes `2026.11.19`). Der Browser der Konsole meldet ihn, wenn er eine Datei aus dem Netz nicht laden kann; sind Sonys Server gesperrt (zum Beispiel durch nanoDNS), ist das zu erwarten. Medic zählt ihn nicht mehr als wiederkehrenden Fehler einer Systemanwendung, und das Nachschlagewerk (jetzt 151 Codes) erklärt ihn.
 - **English:** Crash log of the service. If the service crashes, `/data/ps5medic/service.log` now holds the signal, instruction pointer, registers and stack (until now a crash left no trace there). The log also states what the startup check for new rules found. The crash itself proceeds as before.

@@ -152,6 +152,19 @@
     "Nom interne selon le PS5 Dev Wiki : SCE_LNC_UTIL_ERROR_LAUNCH_APP_NOT_FOUND, code de retour 0x80940031."
    ]
   },
+  "CE-105773-3": {
+   "title": "Lancement : fichiers du jeu introuvables",
+   "text": "Il n'existe pas de page Sony pour ce code. La tuile est toujours là, mais la console ne trouve pas les fichiers du jeu ou de l'application. Pour les jeux en dossier ou en image, cela signifie qu'ils ne sont pas montés en ce moment. Ce n'est pas une panne de la console.",
+   "steps": [
+    "Après l'allumage, charger d'abord le jailbreak et attendre que ShadowMount+ (ou Kraken Mount, UniMount) ait monté les jeux. Puis relancer la tuile.",
+    "Vérifier que le lecteur contenant le jeu est branché et que le dossier ou l'image se trouve toujours au même endroit.",
+    "Si le problème persiste : lancer un check-up dans PS5 Medic. Il indique les tuiles dont le dossier ou l'image manque."
+   ],
+   "notes": [
+    "Nom interne selon les fichiers système du firmware 12.00 : SCE_LNC_UTIL_ERROR_INVALID_CONTENTS_LOCATION, code de retour 0x80940033. Le service de lancement le signale quand eboot.bin manque sous /system_ex/app/<ID du titre> et que le titre est enregistré sans paquet installé.",
+    "L'historique des erreurs de la console n'indique pas quelle tuile a été lancée. Lu dans le code du programme, non reproduit."
+   ]
+  },
   "CE-105799-1": {
    "title": "Connexion au serveur impossible",
    "text": "La console ne peut pas joindre le serveur PlayStation ; souvent, la ligne n'est que momentanément saturée.",

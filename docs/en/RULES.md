@@ -772,3 +772,13 @@ On the second test console (CFI-2116, FW 12.00) CE-116960-3 appeared three times
 - **Rule:** `errors.recurring_system_app` leaves out exactly this code (Marc, 22 Dec 2026). All other CE codes count as before.
 - **Reference:** new entry CE-116960-3 (`community`, now 151 codes).
 - Fixtures: `e1_browser_file_neg` (four times only this code), `e1_browser_file_mixed` (plus CE-100003-0 three times: finding only for that one).
+
+## Addendum: CE-105773-3 explained (23 Dec 2026, error codes 2026.11.20)
+
+On the second test console (CFI-2116, FW 12.00) CE-105773-3 was in the error history 45 times (title NPXS40087, "The game or app cannot be started.", internally `0x80940033`). The finding `errors.recurring_system_app` points to the reference for the meaning, but the code was missing there.
+
+- **Name:** The system files of FW 12.00 map `0x80940033` to this code and call it `SCE_LNC_UTIL_ERROR_INVALID_CONTENTS_LOCATION`.
+- **Condition (read from the program code):** The launch service looks for `<title ID>/eboot.bin` under `/system/vsh/app/` and `/system_ex/app/`. If the file is missing in both places, it reads `_contents_location` from `appinfo.db`. 0 (`HDD`) and 1 (`BD`) are allowed; with 2 (`HDD_NO_PKG`, registered without a package) the launch ends with this code.
+- **Read on the console:** Folder apps and mounted games have the value 2 there, installed packages 0 or 1. ShadowMount+ mounts the source under `/system_ex/app/<title ID>`; if it is not mounted, the condition is met.
+- **Not reproduced:** The history does not say which tile was started. One entry was written 87 seconds after switching on.
+- **Reference:** new entry CE-105773-3 (`community`, now 152 codes). The rules stay unchanged (2026.11.84).
