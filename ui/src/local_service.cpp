@@ -384,16 +384,20 @@ bool starts_with(const std::string& s, const char* prefix) { return s.rfind(pref
 
 }  // namespace
 
-// Einstieg des Controller-Tests: was der letzte Check-up an Controller-Werkzeugen erkannt hat (collect_pad_tools). Liest nur.
+// Einstieg des Controller-Tests: welche Controller-Werkzeuge jetzt da sind (collect_pad_tools: wenige Dateien, nur lesend). Bewusst nicht aus dem letzten
+// Check-up: ohne Check-up (der Controller-Test ist direkt nach dem Start erreichbar) fehlten die Hinweise sonst immer. Nur die Prozessliste kommt von dort.
 std::vector<ContextLine> LocalService::pad_tool_notes() {
     std::vector<ContextLine> out;
-    const nlohmann::json* t = facts_.get("pad.tools");
+    medic::Facts live;
+    if (const nlohmann::json* r = facts_.get("proc.running")) live.set("proc.running", *r);
+    medic::collect_pad_tools(p_, live);
+    const nlohmann::json* t = live.get("pad.tools");
     if (!t || !t->is_array()) return out;
     for (const auto& e : *t) {
         const std::string name = e.is_object() ? e.value("name", std::string()) : std::string();
         if (name == "OmniPad CE" || name == "AnyPad/OmniPad") {  // AnyPad, OmniPad PS5 und OmniPad CE teilen sich /data/anypad
             out.push_back({"omnipad", {}});
-            if (!fact_string(facts_, "omnipad.old_desc").empty()) out.push_back({"omnipad_old", {{"v", fact_string(facts_, "omnipad.version")}}});
+            if (!fact_string(live, "omnipad.old_desc").empty()) out.push_back({"omnipad_old", {{"v", fact_string(live, "omnipad.version")}}});
         } else if (name == "HearBridge") {
             out.push_back({"hearbridge", {}});
         } else if (name == "PoorDS4") {

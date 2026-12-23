@@ -494,7 +494,7 @@ static bool version_older(const std::string& v, const std::string& than) {
     return parts(v) < parts(than);  // lexikografisch, kuerzere Listen davor: "1.7" < "1.7.4"
 }
 
-static void collect_pad_tools(const Platform& p, Facts& f) {
+void collect_pad_tools(const Platform& p, Facts& f) {
     const IFileSystem& fs = p.fs();
     json tools = json::array();
     auto first_file = [&](std::initializer_list<const char*> paths) -> std::string {

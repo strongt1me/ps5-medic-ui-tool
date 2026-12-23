@@ -204,8 +204,8 @@ public:
         (void)code;
         return {};
     }
-    // Hinweise zu Werkzeugen, die Controller oder Bluetooth der Konsole beeinflussen, fuer den Einstieg des Controller-Tests. Aus den Fakten des letzten
-    // Check-ups; leer, wenn noch keiner lief oder nichts erkannt wurde. kind: "omnipad", "omnipad_old" (args: v), "hearbridge".
+    // Hinweise zu Werkzeugen, die Controller oder Bluetooth der Konsole beeinflussen, fuer den Einstieg des Controller-Tests. Sieht beim
+    // Aufruf selbst nach (wenige Dateien, nur lesend), auch ohne Check-up; leer, wenn nichts erkannt wurde. kind: "omnipad", "omnipad_old" (args: v), "hearbridge", "poords4".
     virtual std::vector<ContextLine> pad_tool_notes() { return {}; }
     // Vermerkt einen Fehlercode fuer den naechsten Bericht (leer = keinen). Nur im Speicher; geschrieben wird erst beim Bericht.
     virtual void set_reported_error(const std::string& id) { (void)id; }
