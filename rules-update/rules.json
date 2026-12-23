@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "db_version": "2026.11.84",
+  "db_version": "2026.11.85",
   "metrics": [
     {
       "id": "cpu_temp",
@@ -2199,29 +2199,61 @@
       "verified": "doc"
     },
     {
-      "id": "nanodns.log_problem",
+      "id": "nanodns.upstream_down",
       "severity": "info",
       "when": {
-        "any": [
+        "all": [
           {
-            "fact": "nanodns.log.upstream_failed",
-            "gt": "2"
-          },
-          {
-            "fact": "nanodns.log.bind_failed",
-            "gt": "0"
-          },
-          {
-            "fact": "nanodns.log.config_warnings",
-            "gt": "0"
+            "fact": "nanodns.upstream_failed_now",
+            "gt": "4"
           }
         ]
       },
       "text": {
-        "de": "Das nanoDNS-Log enthält Fehler: nanoDNS erreicht seine Upstream-DNS-Server nicht (dann scheitert jede Namensauflösung, Apps und Payload Manager wirken „offline“), kann Port 53 nicht öffnen oder meldet ungültige Zeilen in nanodns.ini. Prüfe die Upstream-Server in nanodns.ini (z. B. die Router-Adresse als ersten Eintrag) und sende nanoDNS neu.",
-        "en": "The nanoDNS log contains errors: nanoDNS cannot reach its upstream DNS servers (then every name lookup fails and apps and the Payload Manager look “offline”), cannot open port 53 or reports invalid lines in nanodns.ini. Check the upstream servers in nanodns.ini (e.g. the router address as the first entry) and send nanoDNS again."
+        "de": "nanoDNS bekommt gerade von keinem seiner DNS-Server eine Antwort; Apps und der Payload Manager wirken dann „offline“. Prüfe zuerst, ob die Konsole mit dem Netzwerk verbunden ist: Ohne Verbindung ist das normal und kein Fehler von nanoDNS. Steht die Verbindung, prüfe die server-Einträge in /data/nanodns/nanodns.ini (am besten die Router-Adresse zuerst) und sende nanoDNS danach neu.",
+        "en": "nanoDNS currently gets no answer from any of its DNS servers; apps and the Payload Manager then look “offline”. First check whether the console is connected to the network: without a connection this is normal and not a fault of nanoDNS. If the connection is up, check the server entries in /data/nanodns/nanodns.ini (ideally the router address first) and then send nanoDNS again."
       },
-      "evidence": "nanodns.log.lines",
+      "evidence": "nanodns.upstream_line",
+      "fix": null,
+      "source": "https://github.com/drakmor/nanoDNS",
+      "verified": "doc"
+    },
+    {
+      "id": "nanodns.port_blocked",
+      "severity": "info",
+      "when": {
+        "all": [
+          {
+            "fact": "nanodns.port_blocked",
+            "exists": true
+          }
+        ]
+      },
+      "text": {
+        "de": "nanoDNS konnte Port 53 nicht öffnen und beantwortet deshalb keine Anfragen. Der Grund steht im Beleg: „Address already in use“ heißt, ein anderes DNS-Programm belegt den Port; beende es und sende nanoDNS neu. Bei einem anderen Grund prüfe die Zeile bind= in /data/nanodns/nanodns.ini (üblich ist 127.0.0.1).",
+        "en": "nanoDNS could not open port 53 and therefore answers no queries. The evidence gives the reason: “Address already in use” means another DNS program holds the port; stop it and send nanoDNS again. For any other reason, check the bind= line in /data/nanodns/nanodns.ini (127.0.0.1 is usual)."
+      },
+      "evidence": "nanodns.port_blocked",
+      "fix": null,
+      "source": "https://github.com/drakmor/nanoDNS",
+      "verified": "doc"
+    },
+    {
+      "id": "nanodns.config_invalid",
+      "severity": "info",
+      "when": {
+        "all": [
+          {
+            "fact": "nanodns.config_lines",
+            "exists": true
+          }
+        ]
+      },
+      "text": {
+        "de": "nanoDNS hat beim Start einzelne Zeilen in nanodns.ini nicht übernommen, der Rest der Datei gilt. Der Beleg nennt Zeilennummer und Grund. Korrigiere die Zeile und sende nanoDNS danach neu, denn die Datei wird nur beim Start gelesen.",
+        "en": "At startup nanoDNS did not accept some lines in nanodns.ini; the rest of the file applies. The evidence gives the line number and the reason. Correct the line and then send nanoDNS again, because the file is read only at startup."
+      },
+      "evidence": "nanodns.config_lines",
       "fix": null,
       "source": "https://github.com/drakmor/nanoDNS",
       "verified": "doc"
