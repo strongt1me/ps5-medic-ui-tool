@@ -185,8 +185,14 @@
   "payload.elf_invalid": {
    "text": "Au moins un fichier ELF est inutilisable : trop petit, sans signature ELF (souvent une page d'erreur HTML enregistrée) ou coupé (transfert interrompu). Le chargeur le rejette et le payload ne démarre pas. Retransférez le fichier (FTP en mode binaire) ou retéléchargez-le. Le correctif ne supprime rien : il déplace le fichier défectueux dans le dossier caché .medic_broken à côté (l'annulation le remet)."
   },
-  "nanodns.log_problem": {
-   "text": "Le journal de nanoDNS contient des erreurs : nanoDNS ne joint pas ses serveurs DNS en amont (toute résolution de nom échoue alors, applications et Payload Manager semblent « hors ligne »), ne peut pas ouvrir le port 53 ou signale des lignes invalides dans nanodns.ini. Vérifiez les serveurs en amont dans nanodns.ini (p. ex. l'adresse du routeur en première entrée) et renvoyez nanoDNS."
+  "nanodns.upstream_down": {
+   "text": "nanoDNS ne reçoit actuellement de réponse d'aucun de ses serveurs DNS ; les applications et Payload Manager semblent alors « hors ligne ». Vérifiez d'abord que la console est connectée au réseau : sans connexion, c'est normal et ce n'est pas un défaut de nanoDNS. Si la connexion est établie, vérifiez les entrées server dans /data/nanodns/nanodns.ini (de préférence l'adresse du routeur en premier), puis renvoyez nanoDNS."
+  },
+  "nanodns.port_blocked": {
+   "text": "nanoDNS n'a pas pu ouvrir le port 53 et ne répond donc à aucune requête. La preuve indique la raison : « Address already in use » signifie qu'un autre programme DNS occupe le port ; arrêtez-le et renvoyez nanoDNS. Pour une autre raison, vérifiez la ligne bind= dans /data/nanodns/nanodns.ini (127.0.0.1 est habituel)."
+  },
+  "nanodns.config_invalid": {
+   "text": "Au démarrage, nanoDNS n'a pas accepté certaines lignes de nanodns.ini ; le reste du fichier s'applique. La preuve indique le numéro de ligne et la raison. Corrigez la ligne puis renvoyez nanoDNS, car le fichier n'est lu qu'au démarrage."
   },
   "hen.etahen_crashed": {
    "text": "etaHEN signale un plantage de son service principal ('main etaHEN has crashed') ; la Toolbox et les plugins sont ensuite indisponibles. Redémarrez la console et rechargez la chaîne de jailbreak ; si cela se reproduit, retirez les plugins ajoutés récemment."

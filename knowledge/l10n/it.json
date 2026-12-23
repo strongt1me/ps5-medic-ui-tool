@@ -185,8 +185,14 @@
   "payload.elf_invalid": {
    "text": "Almeno un file ELF è inutilizzabile: troppo piccolo, senza firma ELF (spesso una pagina di errore HTML salvata) o troncato (trasferimento interrotto). Il loader lo rifiuta e il payload non si avvia. Trasferisci di nuovo il file (FTP in modalità binaria) o scaricalo di nuovo. La riparazione non elimina nulla: sposta il file difettoso nella cartella nascosta .medic_broken accanto al file (l'annullamento lo ripristina)."
   },
-  "nanodns.log_problem": {
-   "text": "Il log di nanoDNS contiene errori: nanoDNS non raggiunge i suoi server DNS upstream (allora ogni risoluzione di nomi fallisce e app e Payload Manager sembrano «offline»), non riesce ad aprire la porta 53 o segnala righe non valide in nanodns.ini. Controlla i server upstream in nanodns.ini (per esempio l'indirizzo del router come prima voce) e invia di nuovo nanoDNS."
+  "nanodns.upstream_down": {
+   "text": "nanoDNS al momento non riceve risposta da nessuno dei suoi server DNS; le app e Payload Manager sembrano allora «offline». Controlla prima se la console è collegata alla rete: senza connessione è normale e non è un difetto di nanoDNS. Se la connessione c'è, controlla le voci server in /data/nanodns/nanodns.ini (preferibilmente prima l'indirizzo del router) e poi invia di nuovo nanoDNS."
+  },
+  "nanodns.port_blocked": {
+   "text": "nanoDNS non è riuscito ad aprire la porta 53 e quindi non risponde a nessuna richiesta. La prova indica il motivo: «Address already in use» significa che un altro programma DNS occupa la porta; chiudilo e invia di nuovo nanoDNS. Per un altro motivo, controlla la riga bind= in /data/nanodns/nanodns.ini (di solito 127.0.0.1)."
+  },
+  "nanodns.config_invalid": {
+   "text": "All'avvio nanoDNS non ha accettato alcune righe di nanodns.ini; il resto del file vale. La prova indica il numero di riga e il motivo. Correggi la riga e poi invia di nuovo nanoDNS, perché il file viene letto solo all'avvio."
   },
   "hen.etahen_crashed": {
    "text": "etaHEN segnala un crash del suo servizio principale ('main etaHEN has crashed'); poi Toolbox e plugin non sono più disponibili. Riavvia la console e ricarica la catena del jailbreak; se si ripete, rimuovi i plugin aggiunti di recente."

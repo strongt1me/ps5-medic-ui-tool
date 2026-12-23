@@ -1,1 +1,1 @@
-{"expect": ["nanodns.log_problem"]}
+{"expect": ["nanodns.upstream_down"], "neg_for": ["nanodns.port_blocked", "nanodns.config_invalid"]}

@@ -1,0 +1,20 @@
+NanoDNS v0.4
+[nanodns] query from=127.0.0.1:5353 id=0x1 qname=example.test qtype=A(1) qclass=1
+[nanodns] upstream 192.0.2.1 connect failed: Network is unreachable
+[nanodns] all upstreams failed for example.test
+[nanodns] response via=local-servfail id=0x1 qname=example.test qtype=A(1) rcode=SERVFAIL(2) answers=0 authority=0 additional=0
+[nanodns] upstream 192.0.2.1 connect failed: Network is unreachable
+[nanodns] all upstreams failed for example.test
+[nanodns] response via=local-servfail id=0x1 qname=example.test qtype=A(1) rcode=SERVFAIL(2) answers=0 authority=0 additional=0
+[nanodns] upstream 192.0.2.1 connect failed: Network is unreachable
+[nanodns] all upstreams failed for example.test
+[nanodns] response via=local-servfail id=0x1 qname=example.test qtype=A(1) rcode=SERVFAIL(2) answers=0 authority=0 additional=0
+[nanodns] upstream 192.0.2.1 connect failed: Network is unreachable
+[nanodns] all upstreams failed for example.test
+[nanodns] response via=local-servfail id=0x1 qname=example.test qtype=A(1) rcode=SERVFAIL(2) answers=0 authority=0 additional=0
+[nanodns] upstream 192.0.2.1 connect failed: Network is unreachable
+[nanodns] all upstreams failed for example.test
+[nanodns] response via=local-servfail id=0x1 qname=example.test qtype=A(1) rcode=SERVFAIL(2) answers=0 authority=0 additional=0
+[nanodns] query from=127.0.0.1:5353 id=0x1 qname=example.test qtype=A(1) qclass=1
+[nanodns] response via=192.0.2.1 id=0x1 qname=example.test qtype=A(1) rcode=NOERROR(0) answers=4 authority=0 additional=0
+[nanodns] response via=override id=0x1 qname=example.test qtype=A(1) rcode=NOERROR(0) answers=1 authority=0 additional=0

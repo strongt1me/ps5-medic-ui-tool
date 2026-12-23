@@ -258,42 +258,63 @@ void collect_elfs(const IFileSystem& fs, Facts& f) {
 
 // ---- nanoDNS und etaHEN ----------------------------------------------------------------------------------------------
 
-// Das nanoDNS-Log enthaelt jede DNS-Abfrage samt Domain und Client-IP. Hier werden Fehlerzeilen GEZAEHLT; als Beleg im Befund steht je Art nur die LETZTE
-// Fehlerzeile, bei "all upstreams failed for <Domain>" ohne die Domain (Formate aus nanoDNS main.c, v0.4). Abfragezeilen gelangen nie in Fakten.
+// Das nanoDNS-Log enthaelt jede DNS-Abfrage samt Domain und Client-IP. Als Beleg steht je Art nur die Fehlerzeile, bei "all upstreams failed for
+// <Domain>" ohne die Domain und bei der nanodns.ini ohne die eingetragenen Werte (Zeilennummer und Grund genuegen); Abfragezeilen gelangen nie in Fakten (Formate aus nanoDNS main.c, v0.1 bis v0.4).
+// Gemeldet wird nur, was JETZT noch gilt (Marc, 23. Dez. 2026: der Hinweis kam nach jedem Ruhemodus, obwohl nanoDNS laengst wieder antwortete):
+//  - eine Antwort eines Upstream-Servers ("response via=<IPv4>", steht in jeder Fassung im Log) hebt fruehere Fehlschlaege auf,
+//  - ein geoeffneter Port ("listening on", "listening socket restored on") hebt einen frueheren bind-Fehler auf,
+//  - ein neuer Start von nanoDNS (Kopfzeile "NanoDNS v") hebt alles auf (v0.1 haengt ans alte Log an),
+//  - ein Log von vor diesem Start der Konsole sagt nichts ueber jetzt.
+// Warnungen zu IPv6 ("IPv6 listener unavailable", "IPv6 bind") sind kein Fehler der nanodns.ini: nanoDNS laeuft ohne IPv6 weiter.
+// nanodns.upstream_failed_now = Fehlschlaege seit der letzten Antwort, nanodns.upstream_line, nanodns.port_blocked (Zeile), nanodns.config_lines[],
 // nanodns.log.problems[]: kind (upstream|bind|warning), count, line
-void collect_nanodns(const IFileSystem& fs, Facts& f) {
+void collect_nanodns(const Platform& p, Facts& f) {
+    static const char* kLog = "/data/nanodns/nanodns.log";
+    const IFileSystem& fs = p.fs();
+    const std::int64_t start = session_start(p), mt = fs.mtime(kLog);
+    if (start > 0 && mt > 0 && mt + 120 < start) return;
     std::string text;
-    if (!read_tail(fs, "/data/nanodns/nanodns.log", kMaxLogBytes, text)) return;
-    static const std::regex up(R"(\[nanodns\] all upstreams failed for )");
-    static const std::regex bind(R"(\[nanodns\] bind\(.*\) failed)");
-    static const std::regex warn(R"(\[nanodns\] warning: )");
-    int upstream = 0, bind_failed = 0, warnings = 0;
-    std::string up_line, bind_line, warn_line;
+    if (!read_tail(fs, kLog, kMaxLogBytes, text)) return;
+    static const std::regex answer(R"(^\[nanodns\] response via=[0-9])");
+    static const std::regex bind(R"(^\[nanodns\] bind\(.*\) failed)");
+    static const std::regex listening(R"(^\[nanodns\] (listening on|listening socket restored on) [0-9])");
+    static const std::regex config(R"(^\[nanodns\] warning: .*\.ini:[0-9]+ )");
+    static const std::regex address(R"(bind\([^)]*\))"), value("'[^']*'");  // eingetragene Werte (Adressen, Domainmuster) bleiben aus dem Beleg
+    int upstream = 0, binds = 0, warnings = 0;
+    std::string bind_line, warn_line;
+    json config_lines = json::array();
     auto lines = split_lines(text);
     for (std::size_t i = lines.size() > kMaxLogLines ? lines.size() - kMaxLogLines : 0; i < lines.size(); ++i) {
-        cap_line(lines[i]);
-        if (std::regex_search(lines[i], up)) {
+        std::string& l = lines[i];
+        cap_line(l);
+        if (l.rfind("NanoDNS v", 0) == 0) {
+            upstream = binds = warnings = 0;
+            config_lines = json::array();
+        } else if (l.rfind("[nanodns] all upstreams failed for ", 0) == 0) {
             ++upstream;
-            up_line = "[nanodns] all upstreams failed";  // die Domain der Abfrage bleibt aussen vor
-        } else if (std::regex_search(lines[i], bind)) {
-            ++bind_failed;
-            bind_line = lines[i].substr(0, 200);
-        } else if (std::regex_search(lines[i], warn)) {
+        } else if (std::regex_search(l, answer)) {
+            upstream = 0;
+        } else if (std::regex_search(l, bind)) {
+            ++binds;
+            bind_line = std::regex_replace(l, address, "bind(…:53)").substr(0, 200);
+        } else if (std::regex_search(l, listening)) {
+            binds = 0;
+        } else if (std::regex_search(l, config)) {
             ++warnings;
-            warn_line = lines[i].substr(0, 200);
+            warn_line = std::regex_replace(l.substr(0, 400), value, "'…'");
+            if (config_lines.size() < 5) config_lines.push_back(warn_line);
         }
     }
+    const std::string up_line = "[nanodns] all upstreams failed";  // die Domain der Abfrage bleibt aussen vor
     json problems = json::array();
     if (upstream) problems.push_back({{"kind", "upstream"}, {"count", upstream}, {"line", up_line}});
-    if (bind_failed) problems.push_back({{"kind", "bind"}, {"count", bind_failed}, {"line", bind_line}});
+    if (binds) problems.push_back({{"kind", "bind"}, {"count", binds}, {"line", bind_line}});
     if (warnings) problems.push_back({{"kind", "warning"}, {"count", warnings}, {"line", warn_line}});
-    json lines_ev = json::array();
-    for (const auto& pr : problems) lines_ev.push_back(pr["line"]);
-    f.set("nanodns.log.lines", std::move(lines_ev));  // Beleg von nanodns.log_problem (Regel ohne []-Bindung)
     f.set("nanodns.log.problems", std::move(problems));
-    f.set("nanodns.log.upstream_failed", upstream);
-    f.set("nanodns.log.bind_failed", bind_failed);
-    f.set("nanodns.log.config_warnings", warnings);
+    f.set("nanodns.upstream_failed_now", upstream);
+    if (upstream) f.set("nanodns.upstream_line", up_line + " (" + std::to_string(upstream) + "x)");
+    if (binds) f.set("nanodns.port_blocked", bind_line);
+    if (!config_lines.empty()) f.set("nanodns.config_lines", std::move(config_lines));
 }
 
 // etaHEN (Source Code/daemon): config.ini mit "Game_rest_kill=1" beendet beim Ruhemodus das offene Spiel; der Daemon schreibt
@@ -599,7 +620,7 @@ static void collect_scene_tools(const Platform& p, Facts& f) {
 }
 
 void collect_helpers(const Platform& p, Facts& f) {
-    collect_nanodns(p.fs(), f);
+    collect_nanodns(p, f);
     collect_etahen(p, f);
     collect_update_files(p.fs(), f);
     collect_placeholder_files(p, f);

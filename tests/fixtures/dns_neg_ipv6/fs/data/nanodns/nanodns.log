@@ -1,0 +1,4 @@
+NanoDNS v0.4
+[nanodns] warning: IPv6 listener unavailable: Protocol not supported
+[nanodns] listening on 127.0.0.1:53
+[nanodns] continuing without IPv6 listener

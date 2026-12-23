@@ -185,8 +185,14 @@
   "payload.elf_invalid": {
    "text": "Al menos un archivo ELF es inservible: demasiado pequeño, sin firma ELF (a menudo una página de error HTML guardada) o cortado (transferencia interrumpida). El cargador lo rechaza y el payload no arranca. Transfiere el archivo de nuevo (FTP en modo binario) o descárgalo otra vez. La corrección no borra nada: mueve el archivo defectuoso a la carpeta oculta .medic_broken junto a él (deshacer lo devuelve)."
   },
-  "nanodns.log_problem": {
-   "text": "El log de nanoDNS contiene errores: nanoDNS no alcanza sus servidores DNS ascendentes (entonces falla toda resolución de nombres y las apps y el Payload Manager parecen «sin conexión»), no puede abrir el puerto 53 o notifica líneas no válidas en nanodns.ini. Revisa los servidores ascendentes en nanodns.ini (p. ej. la dirección del router como primera entrada) y envía de nuevo nanoDNS."
+  "nanodns.upstream_down": {
+   "text": "nanoDNS no recibe ahora mismo respuesta de ninguno de sus servidores DNS; las apps y el Payload Manager parecen entonces «sin conexión». Comprueba primero si la consola está conectada a la red: sin conexión es normal y no es un fallo de nanoDNS. Si hay conexión, revisa las entradas server en /data/nanodns/nanodns.ini (mejor la dirección del router en primer lugar) y después envía de nuevo nanoDNS."
+  },
+  "nanodns.port_blocked": {
+   "text": "nanoDNS no pudo abrir el puerto 53 y por eso no responde a ninguna consulta. La evidencia indica el motivo: «Address already in use» significa que otro programa DNS ocupa el puerto; ciérralo y envía de nuevo nanoDNS. Si el motivo es otro, revisa la línea bind= en /data/nanodns/nanodns.ini (lo habitual es 127.0.0.1)."
+  },
+  "nanodns.config_invalid": {
+   "text": "Al arrancar, nanoDNS no aceptó algunas líneas de nanodns.ini; el resto del archivo se aplica. La evidencia indica el número de línea y el motivo. Corrige la línea y después envía de nuevo nanoDNS, porque el archivo solo se lee al arrancar."
   },
   "hen.etahen_crashed": {
    "text": "etaHEN notifica un cuelgue de su servicio principal ('main etaHEN has crashed'); después ya no están disponibles la Toolbox ni los plugins. Reinicia la consola y recarga la cadena de jailbreak; si se repite, quita los plugins añadidos recientemente."

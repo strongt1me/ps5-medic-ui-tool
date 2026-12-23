@@ -45,7 +45,7 @@ def stored(ts, ids, sev_override, setup, resolved):
         fs.append({'rule_id': i, 'severity': sev_override.get(i, r['severity']), 'text_de': '', 'text_en': '', 'evidence': [], 'fix': '', 'status': '', 'seen_runs': 1})
     return {'version': 1, 'ts': ts, 'fw': '12.00', 'model': 'CFI-DEMO', 'rules_version': '2026.11.55', 'findings': fs, 'coverage': [], 'resolved': resolved, 'metrics': [], 'setup': setup}
 
-old_ids = [i for i in present if i not in ('game.ng_index_too_big', 'nanodns.log_problem', 'smp.launch_busy')] + [fixed_id, gone_id]
+old_ids = [i for i in present if i not in ('game.ng_index_too_big', 'nanodns.upstream_down', 'smp.launch_busy')] + [fixed_id, gone_id]
 changed = 'game.needs_backport' if 'game.needs_backport' in present else present[0]
 older_sev = {changed: 'info'}
 d = os.path.join(demo, 'fs', 'data', 'ps5medic', 'checks')
