@@ -1,5 +1,10 @@
 # Changelog
 
+## Unveröffentlicht
+
+- **English:** Rest mode no longer counts as a restart. The console's own start time moves forward by the time spent in rest mode, so after waking up Medic took the running session for a new one: it began a new kernel log file and the lines from before were missing in the next check-up. For the same reason a running UniMount could be reported as left over from an earlier start after a few minutes of rest mode, and a crash of etaHEN or a failed start of kstuff-a53 could go unnoticed after a longer one. Medic now uses the "Boot up" entry in the console's start log and falls back to the old behaviour if that entry does not fit.
+- **Deutsch:** Der Ruhemodus zählt nicht mehr als Neustart. Die Startzeit, die die Konsole selbst angibt, rückt um die Zeit im Ruhemodus vor; nach dem Aufwachen hielt Medic die laufende Sitzung deshalb für eine neue, begann eine neue Datei für das Kernel-Log, und die Zeilen von davor fehlten im nächsten Check-up. Aus demselben Grund konnte ein laufendes UniMount nach einigen Minuten Ruhemodus als Rest eines früheren Starts gemeldet werden, und ein Absturz von etaHEN oder ein gescheiterter Start von kstuff-a53 konnte nach längerem Ruhemodus unbemerkt bleiben. Medic richtet sich jetzt nach dem Eintrag „Boot up“ im Startverlauf der Konsole und verhält sich wie bisher, wenn dieser Eintrag nicht passt.
+
 ## 0.7.0 (2026-12-23)
 
 - **English:** Controller test: the notes about controller tools (AnyPad/OmniPad, HearBridge, PoorDS4) now also appear when no check-up has run yet. Until now they came from the last check-up, so opening the controller test right after the start never showed any. Medic now looks at the few files itself when the test is opened (read-only), so a tool set up or removed since the check-up is shown correctly too.

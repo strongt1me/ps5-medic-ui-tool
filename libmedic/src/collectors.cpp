@@ -1511,6 +1511,47 @@ static bool parse_vsh_line(const std::string& line, std::int64_t& epoch, std::st
     return true;
 }
 
+// Spielraum zwischen kern.boottime und dem Eintrag "Boot up" (gemessen 5 bis 8 s an beiden Test-Konsolen). Ein frueherer Start faellt nie hinein:
+// zwischen seinem Beginn und dem naechsten liegen ein Check-up, das Herunterfahren und rund 20 s bis zum neuen Eintrag.
+constexpr std::int64_t kBootSlack = 60;
+
+std::int64_t session_start(const Platform& p) {
+    const std::int64_t boot = p.sys().boot_epoch();
+    if (boot <= 0) return 0;
+    std::string text;
+    if (!read_tail(p.fs(), "/system_data/priv/vshlog/vshlog.0.txt", 64u << 10, text)) return boot;
+    std::size_t pos = text.rfind(" Boot up (");
+    if (pos == std::string::npos) return boot;
+    pos = text.rfind('\n', pos);
+    std::int64_t start = 0, suspended = 0, asleep = 0;  // suspended = Beginn einer noch offenen Ruhezeit
+    for (auto line : split_lines(text.substr(pos == std::string::npos ? 0 : pos + 1))) {
+        while (!line.empty() && line.back() == '\r') line.pop_back();
+        cap_line(line);
+        std::int64_t t = 0;
+        std::string msg;
+        if (!parse_vsh_line(line, t, msg)) {
+            if (start == 0) return boot;  // der Starteintrag selbst ist nicht lesbar
+            continue;
+        }
+        if (start == 0) {
+            start = t;
+        } else if (msg.compare(0, 7, "Suspend") == 0) {
+            suspended = t;
+        } else if (msg.compare(0, 6, "Resume") == 0 && suspended > 0) {
+            asleep += std::max<std::int64_t>(0, t - suspended);
+            suspended = 0;
+        }
+    }
+    // Der Eintrag muss zum laufenden Start gehoeren: Ein Abstand, den die Ruhezeiten nicht erklaeren, heisst verstellte Uhr oder fehlender Eintrag.
+    if (start <= 0 || start > boot + kBootSlack || boot - start > asleep + kBootSlack) return boot;
+    return std::min(start, boot);
+}
+
+bool same_session(const Platform& p, std::int64_t old_boot_epoch) {
+    const std::int64_t boot = p.sys().boot_epoch();
+    return boot > 0 && old_boot_epoch > 0 && old_boot_epoch >= session_start(p) - kBootSlack && old_boot_epoch <= boot + kBootSlack;
+}
+
 void collect_system_logs(const Platform& p, Facts& f) {
     const IFileSystem& fs = p.fs();
     // Neustarts ohne protokolliertes Herunterfahren, nach denen die Konsole von selbst hochfuhr (Startgrund MAIN_SOC). So sieht ein Neustart aus, den ein
@@ -2020,6 +2061,13 @@ void collect_clock(const Platform& p, Facts& f) {
     if (!ok) f.set("sys.clock_desc", iso_from_epoch(now) + ", PS5 Medic " + kMedicVersion + " " + kMedicReleaseDate);
 }
 
+// Startzeit aus der Kopfzeile "# boot <Zahl>" von klog_boot.txt; 0 = keine gueltige Kopfzeile
+static std::int64_t klog_header_epoch(const std::string& line) {
+    const std::string digits = line.rfind("# boot ", 0) == 0 ? line.substr(7) : std::string();
+    if (digits.empty() || digits.size() > 18 || digits.find_first_not_of("0123456789") != std::string::npos) return 0;
+    return std::stoll(digits);
+}
+
 // Kernel-Log (klogsrv, Port 3232; Freigabe von Marc, D10). Das Lesen VERBRAUCHT, was sich seit dem letzten Leser angesammelt hat; ein Check-up
 // sieht also den Rueckstau seit dem letzten Lesen (nach dem Start: alles seit dem Start, soweit der Puffer reicht), spaeter nur Neues. "Nichts im
 // Kernel-Log" heisst deshalb nie "in Ordnung". Gelesen wird hoechstens 256 KiB in 1,5 s, nichts wird gesendet. Es bleiben nur Zeilen mit
@@ -2052,11 +2100,10 @@ void collect_klog(const Platform& p, Facts& f) {
     // Zeilen aus fruehren Check-ups desselben Konsolenstarts (Datei von persist_klog) dazunehmen: die neuen kommen zuletzt
     json all = json::array();
     std::set<std::string> have;
-    const std::int64_t boot = p.sys().boot_epoch();
     std::string stored;
     if (p.fs().read_file(kKlogBootPath, stored)) {
         const auto old_lines = split_lines(stored);
-        if (!old_lines.empty() && old_lines[0] == "# boot " + std::to_string(boot) && boot != 0)
+        if (!old_lines.empty() && same_session(p, klog_header_epoch(old_lines[0])))
             for (std::size_t i = 1; i < old_lines.size() && all.size() < 200; ++i)
                 if (!old_lines[i].empty() && have.insert(old_lines[i]).second) all.push_back(old_lines[i]);
     }
@@ -2072,12 +2119,13 @@ bool persist_klog(Platform& p, const Facts& facts) {
     if (!rw || !fresh || !fresh->is_array() || fresh->empty()) return false;
     const std::int64_t boot = p.sys().boot_epoch();
     if (boot == 0) return false;  // ohne bekannte Startzeit laesst sich nicht sagen, zu welchem Start die Zeilen gehoeren
-    const std::string header = "# boot " + std::to_string(boot);
+    std::string header = "# boot " + std::to_string(boot);
     std::string text;
     std::vector<std::string> have;
     if (p.fs().read_file(kKlogBootPath, text)) {
         const auto lines = split_lines(text);
-        if (!lines.empty() && lines[0] == header) {
+        if (!lines.empty() && same_session(p, klog_header_epoch(lines[0]))) {
+            header = lines[0];  // nach dem Ruhemodus weicht die Startzeit ab: die Kopfzeile der Datei bleibt
             have.assign(lines.begin() + 1, lines.end());
         } else if (!lines.empty() && lines[0].rfind("# boot ", 0) == 0) {
             // anderer Konsolenstart: die alte Datei beiseite legen (nie loeschen); gelingt das nicht, wird nichts ueberschrieben

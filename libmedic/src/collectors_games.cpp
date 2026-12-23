@@ -1097,9 +1097,10 @@ static void collect_unimount_ledger(const Platform& p, Facts& f, bool api_says_u
     if (const json* r = f.get("proc.running"); r && r->is_array())
         for (const auto& e : *r)
             if (e.is_string() && e.get<std::string>().find("shadowmountplus") != std::string::npos) running = true;
-    // boot_time ist kern.boottime in Sekunden; weicht er um mehr als zwei Minuten vom Start dieser Sitzung ab, stammt der Ledger aus einem frueheren Lauf
-    const std::int64_t ledger_boot = jint(o, "boot_time"), boot = p.sys().boot_epoch();
-    const bool old_boot = ledger_boot > 0 && boot > 0 && (ledger_boot > boot + 120 || ledger_boot + 120 < boot);
+    // boot_time ist kern.boottime in Sekunden, gelesen beim Start von UniMount. Passt er nicht zur laufenden Sitzung (nach dem Ruhemodus rueckt er vor,
+    // siehe session_start), stammt der Ledger aus einem frueheren Lauf.
+    const std::int64_t ledger_boot = jint(o, "boot_time");
+    const bool old_boot = ledger_boot > 0 && p.sys().boot_epoch() > 0 && !same_session(p, ledger_boot);
     if (api_says_unimount) return;  // laeuft nachweislich; die Fassung kommt aus der Antwort
     if (running && !old_boot) {
         f.set("unimount.present", true);
@@ -1781,7 +1782,7 @@ void collect_tool_traces(const Platform& p, Facts& f) {
     // es nichts ueber jetzt (wer kstuff-a53 einmal probiert hat und wieder das normale kstuff-lite laedt, bekam sonst dauerhaft Befunde;
     // Pruefung 1. Dez. 2026). Ohne Prozessliste (Lesefehler) gibt es keine Aussage.
     const auto a53_log_current = [&]() {
-        const std::int64_t boot = p.sys().boot_epoch(), mt = fs.mtime("/data/kstuff-startup.log");
+        const std::int64_t boot = session_start(p), mt = fs.mtime("/data/kstuff-startup.log");
         return !(boot > 0 && mt > 0 && mt + 120 < boot);
     };
     const json* procs_known = f.get("proc.running");
