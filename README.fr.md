@@ -6,7 +6,7 @@
 
 **Diagnostic, explications en clair et réparation sûre pour les consoles PS5 jailbreakées, sous forme d'application plein écran pour la télévision, avec la DualSense.**
 
-![Version](https://img.shields.io/badge/Version-0.6.5-1f6feb)
+![Version](https://img.shields.io/badge/Version-0.7.0-1f6feb)
 ![Firmware](https://img.shields.io/badge/FW-1.00%20%C3%A0%2014.22-2ea44f)
 ![Licence](https://img.shields.io/badge/Licence-GPL--3.0--or--later-blue)
 ![Plateforme](https://img.shields.io/badge/Plateforme-PS5%20Payload-003791)
@@ -139,7 +139,7 @@ make host        # medic-cli et l'aperçu de l'interface sur PC
 make preview SNAP=tests/fixtures/g1_pos OUT=build/preview PREVIEW_ARGS="--lang fr"   # images de l'interface sur PC (de en fr it es)
 ```
 
-Pour la console, il faut le [ps5-payload-sdk](https://github.com/ps5-payload-dev/sdk) **version 0.50** (`PS5_PAYLOAD_SDK`) et SDL2 pour la PS5 (uniquement pour l'interface de secours) ; la procédure de compilation correspondante se trouve dans [docs/PHASE3.md](docs/en/PHASE3.md), la structure et la compilation de l'application native dans [docs/NATIVE.md](docs/en/NATIVE.md).
+Pour la console, il faut le [ps5-payload-sdk](https://github.com/ps5-payload-dev/sdk) **version 0.52** ([EchoStretch/sdk](https://github.com/EchoStretch/sdk/releases/tag/v0.52)) (`PS5_PAYLOAD_SDK`) et SDL2 pour la PS5 (uniquement pour l'interface de secours) ; la procédure de compilation correspondante se trouve dans [docs/PHASE3.md](docs/en/PHASE3.md), la structure et la compilation de l'application native dans [docs/NATIVE.md](docs/en/NATIVE.md).
 
 ```bash
 make native-ui                      # application native (build-native/FAKE42007)

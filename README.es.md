@@ -6,7 +6,7 @@
 
 **Chequeo, diagnóstico en lenguaje claro y reparación segura para consolas PS5 con jailbreak, como aplicación a pantalla completa para el televisor con DualSense.**
 
-![Versión](https://img.shields.io/badge/Versión-0.6.5-1f6feb)
+![Versión](https://img.shields.io/badge/Versión-0.7.0-1f6feb)
 ![Firmware](https://img.shields.io/badge/FW-1.00%20a%2014.22-2ea44f)
 ![Licencia](https://img.shields.io/badge/Licencia-GPL--3.0--or--later-blue)
 ![Plataforma](https://img.shields.io/badge/Plataforma-PS5%20Payload-003791)
@@ -139,7 +139,7 @@ make host        # medic-cli y la vista previa de la interfaz en PC
 make preview SNAP=tests/fixtures/g1_pos OUT=build/preview PREVIEW_ARGS="--lang fr"   # imágenes de la interfaz en PC (de en fr it es)
 ```
 
-Para la consola se necesita el [ps5-payload-sdk](https://github.com/ps5-payload-dev/sdk) **versión 0.50** (`PS5_PAYLOAD_SDK`) y SDL2 para la PS5 (solo para la interfaz de reserva); las instrucciones de compilación están en [docs/PHASE3.md](docs/en/PHASE3.md), y la estructura y compilación de la aplicación nativa en [docs/NATIVE.md](docs/en/NATIVE.md).
+Para la consola se necesita el [ps5-payload-sdk](https://github.com/ps5-payload-dev/sdk) **versión 0.52** ([EchoStretch/sdk](https://github.com/EchoStretch/sdk/releases/tag/v0.52)) (`PS5_PAYLOAD_SDK`) y SDL2 para la PS5 (solo para la interfaz de reserva); las instrucciones de compilación están en [docs/PHASE3.md](docs/en/PHASE3.md), y la estructura y compilación de la aplicación nativa en [docs/NATIVE.md](docs/en/NATIVE.md).
 
 ```bash
 make native-ui                      # aplicación nativa (build-native/FAKE42007)
