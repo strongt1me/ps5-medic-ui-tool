@@ -6,7 +6,7 @@
 
 **Check-up, plain-language diagnosis and safe repair for jailbroken PS5 consoles, as a full-screen app for the TV with DualSense.**
 
-![Version](https://img.shields.io/badge/Version-0.6.5-1f6feb)
+![Version](https://img.shields.io/badge/Version-0.7.0-1f6feb)
 ![Firmware](https://img.shields.io/badge/FW-1.00%20to%2014.22-2ea44f)
 ![License](https://img.shields.io/badge/License-GPL--3.0--or--later-blue)
 ![Platform](https://img.shields.io/badge/Platform-PS5%20Payload-003791)
@@ -139,7 +139,7 @@ make host        # medic-cli and the PC preview of the UI
 make preview SNAP=tests/fixtures/g1_pos OUT=build/preview PREVIEW_ARGS="--lang fr"   # UI images on the PC (de en fr it es)
 ```
 
-For the console you need the [ps5-payload-sdk](https://github.com/ps5-payload-dev/sdk) **version 0.50** (`PS5_PAYLOAD_SDK`) and SDL2 for the PS5 (only for the fallback UI); the build instructions for it are in [docs/en/PHASE3.md](docs/en/PHASE3.md), the structure and build of the native app in [docs/en/NATIVE.md](docs/en/NATIVE.md).
+For the console you need the [ps5-payload-sdk](https://github.com/ps5-payload-dev/sdk) **version 0.52** ([EchoStretch/sdk](https://github.com/EchoStretch/sdk/releases/tag/v0.52)) (`PS5_PAYLOAD_SDK`) and SDL2 for the PS5 (only for the fallback UI); the build instructions for it are in [docs/en/PHASE3.md](docs/en/PHASE3.md), the structure and build of the native app in [docs/en/NATIVE.md](docs/en/NATIVE.md).
 
 ```bash
 make native-ui                      # native app (build-native/FAKE42007)

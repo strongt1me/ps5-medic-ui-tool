@@ -6,11 +6,11 @@
       "name": "PS5 Medic",
       "filename": "ps5medic-launcher.elf",
       "url": "https://raw.githubusercontent.com/strongt1me/ps5-medic-ui-tool/main/payload-manager/ps5medic-launcher.elf",
-      "version": "0.6.5",
-      "last_update": "2026-12-18",
+      "version": "0.7.0",
+      "last_update": "2026-12-23",
       "category": "Utilities",
       "description": "Full-screen app: checks the live state of the homebrew setup (firmware, HEN, kstuff, ShadowMount+, payloads, files, configs), explains errors in plain language and repairs safely with backup and undo. This payload installs the app: it creates the folder FAKE42007 under /data/homebrew, ShadowMount+ then adds the tile; start PS5 Medic from there.",
-      "checksum": "26e7c7d88e7578f36917f5efe584b9cb61522412d3c2bece32112084aef8bc7c",
+      "checksum": "90ec4fa4d91fe1ac7b29949620a58f3def0d80af558c8fda13cdaceed5a240cf",
       "author": "strongt1me"
     },
     {
@@ -18,11 +18,11 @@
       "name": "PS5 Medic Diagnose",
       "filename": "ps5medic.elf",
       "url": "https://raw.githubusercontent.com/strongt1me/ps5-medic-ui-tool/main/payload-manager/ps5medic.elf",
-      "version": "0.6.5",
-      "last_update": "2026-12-18",
+      "version": "0.7.0",
+      "last_update": "2026-12-23",
       "category": "Utilities",
       "description": "Small diagnostic payload without a user interface: writes the report to /data/ps5medic/last_check.txt and stores a snapshot in /data/ps5medic/snapshots/.",
-      "checksum": "eeb542bc58d83cef02682ba35ee5c9db630aabff9931b12ebb4b08151dceb8dd",
+      "checksum": "7f5c4b30688778524b8ef69ab8e00703894e871ff6022408f21f991053950341",
       "author": "strongt1me"
     }
   ]
