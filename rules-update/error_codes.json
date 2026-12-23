@@ -2,7 +2,7 @@
   "_license": "SPDX-License-Identifier: GPL-3.0-or-later (wie knowledge/rules.json; JSON kennt keine Kommentare)",
   "_note": "Nachschlagewerk fuer Fehlercodes: nur lesen und erklaeren, nichts wird veraendert. Jeder Eintrag nennt seine Quelle. level doc = Sony-Hilfeseite (am 9., 11. und 13. Nov. 2026 gegen die Seiten geprueft), community = keine Sony-Seite, nur Community-Angaben. Eintraege nach id sortiert. Schema: libmedic/src/error_codes.cpp",
   "schema_version": 1,
-  "db_version": "2026.11.19",
+  "db_version": "2026.11.20",
   "codes": [
     {
       "id": "0x80268001",
@@ -428,6 +428,39 @@
       "source_sha256": "59437f6c8d88121e9c2f8efccec27f043cc03a7c3572190ec97be6e0b7133045",
       "checked": "2026-11-13",
       "level": "doc"
+    },
+    {
+      "id": "CE-105773-3",
+      "title": { "de": "Start: Dateien des Spiels nicht gefunden", "en": "Launch: files of the game not found" },
+      "text": {
+        "de": "Zu diesem Code gibt es keine Sony-Seite. Die Kachel ist noch da, aber die Konsole findet die Dateien des Spiels oder der App nicht. Bei Spielen aus Ordnern oder Images heißt das: Sie sind gerade nicht eingehängt. Ein Defekt der Konsole ist das nicht.",
+        "en": "There is no Sony page for this code. The tile is still there, but the console does not find the files of the game or app. For games from folders or images this means: they are not mounted right now. It is not a defect of the console."
+      },
+      "steps": {
+        "de": [
+          "Nach dem Einschalten erst den Jailbreak laden und warten, bis ShadowMount+ (oder Kraken Mount, UniMount) die Spiele eingehängt hat. Dann die Kachel noch einmal starten.",
+          "Prüfen, ob das Laufwerk mit dem Spiel angeschlossen ist und ob Ordner oder Image noch am alten Ort liegen.",
+          "Bleibt es dabei: Check-up in PS5 Medic machen. Er nennt Kacheln, deren Ordner oder Image fehlt."
+        ],
+        "en": [
+          "After switching on, load the jailbreak first and wait until ShadowMount+ (or Kraken Mount, UniMount) has mounted the games. Then start the tile again.",
+          "Check that the drive with the game is connected and that the folder or image is still in its old place.",
+          "If it stays that way: run a check-up in PS5 Medic. It names tiles whose folder or image is missing."
+        ]
+      },
+      "notes": {
+        "de": [
+          "Interner Name laut Systemdateien der Firmware 12.00: SCE_LNC_UTIL_ERROR_INVALID_CONTENTS_LOCATION, Rückgabecode 0x80940033. Der Startdienst meldet ihn, wenn eboot.bin unter /system_ex/app/<Titel-ID> fehlt und der Titel ohne installiertes Paket angemeldet ist.",
+          "Der Fehlerverlauf der Konsole nennt nicht, welche Kachel gestartet wurde. Aus dem Programmcode gelesen, nicht nachgestellt."
+        ],
+        "en": [
+          "Internal name according to the system files of firmware 12.00: SCE_LNC_UTIL_ERROR_INVALID_CONTENTS_LOCATION, return code 0x80940033. The launch service reports it when eboot.bin is missing under /system_ex/app/<title ID> and the title is registered without an installed package.",
+          "The error history of the console does not say which tile was started. Read from the program code, not reproduced."
+        ]
+      },
+      "source": "https://github.com/strongt1me/ps5-medic-ui-tool/blob/main/docs/RULES.md",
+      "checked": "2026-12-23",
+      "level": "community"
     },
     {
       "id": "CE-105799-1",
