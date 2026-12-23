@@ -52,6 +52,13 @@ bool smp_v2_value_valid(const std::string& section, const std::string& key, cons
 // Fortschritt zeigen kann; der Aufruf laeuft im selben Thread zwischen zwei Collectors.
 Facts collect_all(const Platform& p, const std::function<void(int, int)>& progress = {});
 
+// Beginn der laufenden Sitzung (Unix-Sekunden), auch nach dem Ruhemodus richtig; 0 = unbekannt. boot_epoch() (kern.boottime) rueckt nach jedem
+// Ruhemodus um die geschlafene Zeit vor, weil die Uhr des Kernels so lange steht (Test-Konsole, 23. Dez. 2026: 54 s Ruhe, 34 s Versatz). Deshalb gilt
+// der letzte "Boot up"-Eintrag des Startverlaufs, aber nur, wenn protokollierte Ruhezeiten den Abstand erklaeren; sonst boot_epoch().
+std::int64_t session_start(const Platform& p);
+// Gehoert eine frueher gelesene Startzeit (boot_epoch() von damals) zur laufenden Sitzung?
+bool same_session(const Platform& p, std::int64_t old_boot_epoch);
+
 // Gesammelter Kernel-Log je Konsolenstart (D10b): Weil das Lesen von klogsrv verbraucht, haengt die App die neu gelesenen, gefilterten Zeilen
 // (Fakt klog.new_lines) an diese Datei und liest sie beim naechsten Check-up wieder ein. Erste Zeile: "# boot <Startzeit>"; bei einem neuen
 // Konsolenstart wird die alte Datei nach klog_boot_<alte Startzeit>.txt verschoben (nie geloescht) und eine neue begonnen.

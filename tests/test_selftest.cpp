@@ -13,6 +13,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <ctime>
 #include <thread>
 #include <filesystem>
 #include <fstream>
@@ -582,6 +583,102 @@ void selftest_tests() {
         spit(w.real(kKlogBootPath), "fremder Inhalt\n");
         klog("<118>[kstuff.elf] noch eine failed\n");
         CHECK(!persist_klog(*rw, collect_all(*rw)) && slurp(w.real(kKlogBootPath)) == "fremder Inhalt\n", "klog sammeln: fremde Datei gleichen Namens bleibt unangetastet");
+    }
+    {  // Ruhemodus: kern.boottime rueckt um die geschlafene Zeit vor, die Sitzung ist trotzdem dieselbe (Zeiten wie an der Test-Konsole am 23. Dez. 2026)
+        const std::int64_t b = 1798038386, before = b - 8;  // Eintrag "Boot up" 16:06:26 +0100, kern.boottime 8 s davor
+        const std::string older = "Wed, 23 Dec 2026 10:00:00 +0100 Boot up (build#1, MAIN_SOC)\nWed, 23 Dec 2026 16:06:00 +0100 Shutdown for reboot\n";
+        const std::string up = "Wed, 23 Dec 2026 16:06:26 +0100 Boot up (build#1, BLUETOOTH)\n";
+        const std::string rest = "Wed, 23 Dec 2026 20:58:23 +0100 Enter main-on-standby mode\nWed, 23 Dec 2026 20:58:35 +0100 Suspend for EAP-standby mode\n"
+                                 "Wed, 23 Dec 2026 20:59:29 +0100 Resume (build#1, EAP, BLUETOOTH)\n";
+        const std::string night = "Wed, 23 Dec 2026 23:00:00 +0100 Suspend for EAP-standby mode\nThu, 24 Dec 2026 07:00:00 +0100 Resume (build#1, EAP, BLUETOOTH)\n";
+        const std::string open = "Wed, 23 Dec 2026 23:00:00 +0100 Suspend for EAP-standby mode\n";
+        const std::int64_t slept = before + 34 + 8 * 3600;  // kern.boottime nach beiden Ruhezeiten
+        const char* vsh = "/system_data/priv/vshlog/vshlog.0.txt";
+        auto plat = [&](Sandbox& s, std::int64_t boot, const std::string& log) {
+            spit(s.dir / "system.json", R"({"fw":"12.00","model":"T","storage":[],"components":{},"boot":)" + std::to_string(boot) + "}");
+            if (!log.empty()) spit(s.real(vsh), log);
+            return make_snapshot_platform(s.dir.string(), true);
+        };
+        struct Case {
+            const char* what;
+            std::int64_t boot;
+            std::string log;
+            std::int64_t want;
+        };
+        for (const Case& c : std::initializer_list<Case>{
+                 {"ohne Ruhemodus bleibt kern.boottime", before, older + up, before},
+                 {"nach 54 s Ruhemodus gilt der Starteintrag", before + 34, older + up + rest, b},
+                 {"nach einer Nacht im Ruhemodus gilt der Starteintrag", slept, older + up + rest + night, b},
+                 {"Zeilenenden mit CR", before + 34, "Wed, 23 Dec 2026 16:06:26 +0100 Boot up (build#1, BLUETOOTH)\r\nWed, 23 Dec 2026 20:58:35 +0100 Suspend for EAP-standby mode\r\nWed, 23 Dec 2026 20:59:29 +0100 Resume (build#1)\r\n", b},
+                 {"ohne Startverlauf bleibt kern.boottime", before + 34, "", before + 34},
+                 {"Startverlauf ohne Starteintrag", before + 34, rest, before + 34},
+                 {"grosser Abstand ohne Ruhezeit: Eintrag fehlt oder Uhr verstellt", before + 5000, older + up, before + 5000},
+                 {"Abstand groesser als die Ruhezeit", before + 5000, older + up + rest, before + 5000},
+                 {"Ruhezeit ohne Aufwachen zaehlt nicht", before + 5000, older + up + open, before + 5000},
+                 {"Uhr zurueckgestellt: Eintrag liegt nach der Startzeit", before - 3600, older + up, before - 3600},
+                 {"unlesbarer Starteintrag", before + 34, "kaputt Boot up (x)\n" + rest, before + 34},
+                 {"unbekannte Startzeit bleibt unbekannt", 0, older + up, 0},
+             }) {
+            Sandbox s;
+            CHECK(session_start(*plat(s, c.boot, c.log)) == c.want, std::string("Sitzungsbeginn: ") + c.what);
+        }
+        {
+            Sandbox s;
+            const auto p = plat(s, slept, older + up + rest + night);
+            CHECK(same_session(*p, before) && same_session(*p, before + 34) && same_session(*p, slept), "Sitzung: Startzeiten vor, zwischen und nach den Ruhezeiten gehoeren dazu");
+            CHECK(!same_session(*p, before - 120) && !same_session(*p, slept + 120) && !same_session(*p, 0), "Sitzung: fruehere, spaetere und unbekannte Startzeiten nicht");
+        }
+        const std::string l1 = "[kstuff.elf] patch_shellui failed", l2 = "[KERNEL] WARNING: etwas", head = "# boot " + std::to_string(before) + "\n";
+        const std::string moved = "/data/ps5medic/klog_boot_" + std::to_string(before) + ".txt";
+        {  // Kernel-Log: nach dem Ruhemodus weiter in dieselbe Datei
+            Sandbox s;
+            spit(s.real(kKlogBootPath), head + l1 + "\n");
+            spit(s.dir / "klog.txt", "<118>" + l2 + "\n");
+            auto p = plat(s, slept, older + up + rest + night);
+            const Facts f = collect_all(*p);
+            CHECK(f.get("klog.persisted_lines")->get<long>() == 1 && f.get("klog.lines")->size() == 2, "klog sammeln: Zeilen von vor dem Ruhemodus zaehlen weiter");
+            CHECK(persist_klog(*p, f) && slurp(s.real(kKlogBootPath)) == head + l1 + "\n" + l2 + "\n" && !p->fs().exists(moved), "klog sammeln: nach dem Ruhemodus dieselbe Datei, Kopfzeile bleibt");
+        }
+        {  // echter Neustart nach dem Ruhemodus: wie bisher beiseitelegen
+            Sandbox s;
+            spit(s.real(kKlogBootPath), head + l1 + "\n");
+            spit(s.dir / "klog.txt", "<118>" + l2 + "\n");
+            auto p = plat(s, before + 20000, older + up + rest + "Wed, 23 Dec 2026 21:39:20 +0100 Shutdown for reboot\nWed, 23 Dec 2026 21:39:46 +0100 Boot up (build#1, MAIN_SOC)\n");
+            const Facts f = collect_all(*p);
+            CHECK(f.get("klog.persisted_lines")->get<long>() == 0, "klog sammeln: nach einem echten Neustart zaehlen die alten Zeilen nicht");
+            CHECK(persist_klog(*p, f) && slurp(s.real(moved)) == head + l1 + "\n" && slurp(s.real(kKlogBootPath)) == "# boot " + std::to_string(before + 20000) + "\n" + l2 + "\n",
+                  "klog sammeln: nach einem echten Neustart neue Datei, alte verschoben");
+        }
+        {  // UniMount merkt sich kern.boottime beim Start; nach einer Nacht im Ruhemodus ist es trotzdem derselbe Lauf
+            for (const bool rested : {true, false}) {
+                Sandbox s;
+                spit(s.dir / "procs.json", R"(["shadowmountplus"])");
+                spit(s.real("/data/shadowmount/owner.json"), R"({"product":"UniMount","version":"0.1.4","pid":85,"boot_time":)" + std::to_string(before) + "}");
+                const Facts f = collect_all(*plat(s, before + 8 * 3600, rested ? older + up + night : older + up + "Thu, 24 Dec 2026 00:06:26 +0100 Boot up (build#1, MAIN_SOC)\n"));
+                CHECK((f.get("unimount.present") != nullptr) == rested && (f.get("unimount.ledger_stale") != nullptr) == !rested,
+                      std::string("UniMount: Ledger ") + (rested ? "nach dem Ruhemodus gilt weiter" : "eines frueheren Starts gilt nicht"));
+            }
+        }
+        {  // etaHEN-Absturzspur und kstuff-a53-Protokoll: vor dem Ruhemodus geschrieben, gelten weiter
+            const std::int64_t now = static_cast<std::int64_t>(std::time(nullptr));
+            auto stamp = [](std::int64_t t, const std::string& what) {
+                const std::time_t tt = static_cast<std::time_t>(t);
+                char buf[64];
+                std::strftime(buf, sizeof buf, "%a, %d %b %Y %H:%M:%S +0000 ", std::gmtime(&tt));
+                return buf + what + "\n";
+            };
+            for (const bool rested : {true, false}) {
+                Sandbox s;
+                spit(s.dir / "procs.json", R"(["shadowmountplus"])");
+                spit(s.real("/data/etaHEN/etaHEN_crash.log"), "main etaHEN has crashed with signal 11\n");
+                spit(s.real("/data/kstuff-startup.log"), "[0.0] start: 0 ms\n[0.9] A53/PPR total: 800 ms\n");
+                const std::string log = stamp(now - 600, "Boot up (build#1, MAIN_SOC)") + stamp(now + 60, "Suspend for EAP-standby mode") + stamp(now + 60 + 8 * 3600, "Resume (build#1, EAP, BLUETOOTH)") +
+                                        (rested ? std::string() : stamp(now + 60 + 8 * 3600, "Boot up (build#1, MAIN_SOC)"));
+                const Facts f = collect_all(*plat(s, now - 608 + 8 * 3600 + (rested ? 0 : 660), log));
+                CHECK((f.get("etahen.crashed") != nullptr) == rested, std::string("etaHEN-Absturzspur ") + (rested ? "gilt nach dem Ruhemodus weiter" : "gilt nach einem Neustart nicht"));
+                CHECK((f.get("kstuff.a53_ppr_failed") != nullptr) == rested, std::string("kstuff-a53-Protokoll ") + (rested ? "gilt nach dem Ruhemodus weiter" : "gilt nach einem Neustart nicht"));
+            }
+        }
     }
     {  // Lokaler Netztest (Standard): nur das Gateway im eigenen Netz, nie das Internet
         auto net = [&](const std::string& gateway, const std::string& probe) {

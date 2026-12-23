@@ -315,7 +315,7 @@ void collect_etahen(const Platform& p, Facts& f) {
     std::string log;
     // Nur der naechste Start von etaHEN raeumt die Spuren weg. Stammen sie von vor dem letzten Hochfahren, sagen sie ueber jetzt nichts (zwei Minuten Spielraum).
     const auto current = [&](const char* path) {
-        const std::int64_t boot = p.sys().boot_epoch(), mt = fs.mtime(path);
+        const std::int64_t boot = session_start(p), mt = fs.mtime(path);
         return !(boot > 0 && mt > 0 && mt + 120 < boot);
     };
     const bool crashed = (fs.exists("/data/etaHEN/etaHEN_crash.log") && current("/data/etaHEN/etaHEN_crash.log")) ||
