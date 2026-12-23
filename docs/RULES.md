@@ -772,3 +772,13 @@ Auf der zweiten Test-Konsole (CFI-2116, FW 12.00) stand CE-116960-3 dreimal im F
 - **Regel:** `errors.recurring_system_app` lässt genau diesen Code aus (Marc, 22. Dez. 2026). Alle anderen CE-Codes zählen wie bisher.
 - **Nachschlagewerk:** neuer Eintrag CE-116960-3 (`community`, jetzt 151 Codes).
 - Fixtures: `e1_browser_file_neg` (viermal nur dieser Code), `e1_browser_file_mixed` (dazu dreimal CE-100003-0: Befund nur dafür).
+
+## Nachtrag: CE-105773-3 erklärt (23. Dez. 2026, Fehlercodes 2026.11.20)
+
+Auf der zweiten Test-Konsole (CFI-2116, FW 12.00) stand CE-105773-3 45-mal im Fehlerverlauf (Titel NPXS40087, „Das Spiel oder die App kann nicht gestartet werden.“, intern `0x80940033`). Der Befund `errors.recurring_system_app` verweist für die Bedeutung auf das Nachschlagewerk, dort fehlte der Code.
+
+- **Name:** Die Systemdateien der FW 12.00 ordnen `0x80940033` diesem Code zu und nennen ihn `SCE_LNC_UTIL_ERROR_INVALID_CONTENTS_LOCATION`.
+- **Bedingung (aus dem Programmcode gelesen):** Der Startdienst sucht `<Titel-ID>/eboot.bin` unter `/system/vsh/app/` und `/system_ex/app/`. Fehlt die Datei an beiden Orten, liest er `_contents_location` aus `appinfo.db`. Erlaubt sind 0 (`HDD`) und 1 (`BD`), bei 2 (`HDD_NO_PKG`, angemeldet ohne Paket) endet der Start mit diesem Code.
+- **Auf der Konsole gelesen:** Die Ordner-Apps und eingehängten Spiele haben dort den Wert 2, installierte Pakete 0 oder 1. ShadowMount+ hängt die Quelle unter `/system_ex/app/<Titel-ID>` ein; ist sie nicht eingehängt, trifft die Bedingung zu.
+- **Nicht nachgestellt:** Welche Kachel gestartet wurde, steht nicht im Verlauf. Ein Eintrag entstand 87 Sekunden nach dem Einschalten.
+- **Nachschlagewerk:** neuer Eintrag CE-105773-3 (`community`, jetzt 152 Codes). Die Regeln bleiben unverändert (2026.11.84).

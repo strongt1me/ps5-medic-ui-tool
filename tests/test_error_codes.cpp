@@ -174,7 +174,7 @@ void content_tests() {
         "CE-105733-9", "CE-107098-5", "0x80268001", "0x80551618", "0x80960005", "0x809F8032",                        // nur Community (keine Sony-Seite)
         "CE-100008-9", "NW-102261-2", "WV-109145-0", "WV-109168-5",                                                 // aus dem Fehlerverlauf der Konsole (11. Nov. 2026), Sony-Seiten
         // 13. Nov. 2026: Sony-Seiten und PS5 Dev Wiki (ohne Codes, die nur ein Update der Systemsoftware nennen, und ohne E2-Codes)
-        "CE-100002-3", "CE-100022-5", "CE-105638-3", "CE-105771-1", "CE-105841-9", "CE-106439-3",
+        "CE-100002-3", "CE-100022-5", "CE-105638-3", "CE-105771-1", "CE-105773-3", "CE-105841-9", "CE-106439-3",
         "CE-106444-9", "CE-106449-4", "CE-107031-2", "CE-107255-0", "CE-107649-7", "CE-107863-5",
         "CE-107928-7", "CE-107938-8", "CE-107958-0", "CE-108360-8", "CE-108862-5", "CE-108877-1",
         "CE-109258-5", "CE-109503-8", "CE-109506-1", "CE-109531-9", "CE-110032-7", "CE-110538-8",
@@ -200,7 +200,7 @@ void content_tests() {
     CHECK(std::is_sorted(set.codes.begin(), set.codes.end(), [](const ErrorCode& a, const ErrorCode& b) { return a.id < b.id; }),
           "error_codes.json: nach id sortiert (die Liste in der UI sucht man so)");
 
-    const std::set<std::string> community = {"CE-105733-9", "CE-107098-5", "0x80268001", "0x80551618", "0x80960005", "0x809F8032",
+    const std::set<std::string> community = {"CE-105733-9", "CE-105773-3", "CE-107098-5", "0x80268001", "0x80551618", "0x80960005", "0x809F8032",
                                            "CE-107031-2", "CE-107958-0", "CE-113661-8", "CE-116960-3", "CE-117625-2", "WS-116327-0", "WS-116518-5"};
     for (const ErrorCode& c : set.codes) {
         const std::string tag = "error_codes.json " + c.id + ": ";

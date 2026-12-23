@@ -50,7 +50,7 @@
   <tr>
     <td valign="top">
       <h3>📚 Fehlercodes</h3>
-      Nachschlagewerk zu 151 Meldungen wie CE-108262-9: Erklärung, Schritte laut Sony, Quelle als Text und QR-Code. Nach einem Check-up zeigt der Eintrag, was Medic an der Konsole sieht.
+      Nachschlagewerk zu 152 Meldungen wie CE-108262-9: Erklärung, Schritte laut Sony, Quelle als Text und QR-Code. Nach einem Check-up zeigt der Eintrag, was Medic an der Konsole sieht.
     </td>
     <td valign="top">
       <h3>🕑 Verlauf und Vergleich</h3>
