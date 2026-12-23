@@ -2704,7 +2704,7 @@ void error_context_tests() {
         return svc.code_context(*codes.find(id));
     };
 
-    {  // Hinweise zu Controller-Werkzeugen: aus den Fakten des letzten Check-ups
+    {  // Hinweise zu Controller-Werkzeugen: der Einstieg des Controller-Tests sieht selbst nach, auch ohne Check-up
         auto notes = [&](const std::string& fixture, bool run_check) {
             TempCopy t(fixture);
             auto platform = make_snapshot_platform(t.dir.string());
@@ -2718,7 +2718,19 @@ void error_context_tests() {
         CHECK(notes("pad_omnipad_new_neg", true) == "omnipad;", "Controller-Hinweise: aktueller OmniPad CE ohne Altfassungs-Hinweis");
         CHECK(notes("pad_hearbridge_neg", true) == "hearbridge;", "Controller-Hinweise: HearBridge");
         CHECK(notes("pad_poords4_neg", true) == "poords4;", "Controller-Hinweise: PoorDS4");
-        CHECK(notes("pad_omnipad_old_pos", false).empty(), "Controller-Hinweise: ohne Check-up nichts");
+        CHECK(notes("pad_omnipad_old_pos", false) == "omnipad;omnipad_old=1.7.0;", "Controller-Hinweise: OmniPad CE auch ohne Check-up");
+        CHECK(notes("pad_poords4_neg", false) == "poords4;", "Controller-Hinweise: PoorDS4 auch ohne Check-up (Controller-Test direkt nach dem Start)");
+        CHECK(notes("g1_pos", false).empty(), "Controller-Hinweise: ohne Check-up und ohne Werkzeuge nichts");
+        {  // nach dem Check-up eingerichtet bzw. entfernt: es zaehlt der Stand beim Oeffnen, nicht der des Check-ups
+            TempCopy t("pad_poords4_neg");
+            auto platform = make_snapshot_platform(t.dir.string());
+            LocalService svc(*platform, rules);
+            svc.run_check();
+            fs::rename(t.dir / "fs/data/poords4", t.dir / "fs/data/poords4-weg");
+            CHECK(svc.pad_tool_notes().empty(), "Controller-Hinweise: PoorDS4 nach dem Check-up entfernt, kein Hinweis mehr");
+            fs::rename(t.dir / "fs/data/poords4-weg", t.dir / "fs/data/poords4");
+            CHECK(svc.pad_tool_notes().size() == 1, "Controller-Hinweise: PoorDS4 wieder da, Hinweis wieder da");
+        }
         CHECK(notes("g1_pos", true).empty(), "Controller-Hinweise: ohne Werkzeuge nichts");
     }
     {  // vor dem ersten Check-up gibt es nichts zu zeigen
