@@ -1,0 +1,6 @@
+[10:00:00] ShadowMount+ v1.7beta12 exFAT/UFS/PFS/LVD/MD. FW: 12.00. Build: 2026-11-08T20:05:53Z.
+[10:01:00]   [SHELLCORE] AppInstallAll hook is no longer installed
+[10:01:00]   [REG] internal AppInstallTitleDir bridge unavailable
+[10:01:00] NOTIFY: Register failed: Beispiel Spiel (PPSA99100)
+TitleDir bridge unavailable
+[10:01:30]   [SHELLCORE] lost hooks restored: pid=57

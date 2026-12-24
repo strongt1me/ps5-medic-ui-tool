@@ -1,0 +1,4 @@
+[10:00:00] ShadowMount+ v1.7beta12 exFAT/UFS/PFS/LVD/MD. FW: 12.00. Build: 2026-11-08T20:05:53Z.
+[10:02:30]   [RETRY] limit reached (2/2): Beispiel Spiel (PPSA99100)
+[10:02:31]   [IMG] retry limit reached (3/3), skipping image: /mnt/usb0/Zweites.exfat
+[10:06:00]   [SCAN] reset retry counters before requested full scan: titles=1 images=1

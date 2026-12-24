@@ -798,3 +798,22 @@ Auf der zweiten Test-Konsole (CFI-2116, FW 12.00) stand CE-105773-3 45-mal im Fe
 - **IPv6:** `IPv6 listener unavailable` und `IPv6 bind … failed` galten als ungültige Zeile der `nanodns.ini`. Das ist falsch (nanoDNS läuft ohne IPv6 weiter), sie zählen nicht mehr.
 - **Texte:** drei Regeln statt einer, jede mit nur ihrer Ursache und ihrem Schritt. Ältere Fassungen der App kennen die neuen Fakten nicht; mit den neuen Regeln melden sie zu nanoDNS nichts.
 - **Fixtures:** `dns_pos_upstream`, `dns_pos_port`, `dns_pos_config`, `dns_neg_normal`, `dns_neg_rest_mode`, `dns_neg_port_restored`, `dns_neg_ipv6`; Tests in `tests/test_game_issues.cpp`.
+
+## Nachtrag: erledigte Fehler im ShadowMount+-Log (24. Dez. 2026, Regeln unverändert 2026.11.85)
+
+Fünf Regeln zu ShadowMount+ (und `smp.register_console_db`) zählten Fehlerzeilen aus dem ganzen `debug.log`, auch wenn der Fehler längst behoben war. An den beiden Test-Konsolen gab es deshalb noch keinen Fehlalarm; gefunden bei der Durchsicht nach dem nanoDNS-Fall.
+
+Beim Einlesen fallen erledigte Fehlerzeilen jetzt aus `smp.log.lines` heraus (`SmpOpenErrors` in `libmedic/src/collectors.cpp`). Regeln und Texte bleiben gleich, die Änderung wirkt erst mit der nächsten App-Version. Was einen Fehler erledigt, steht so im Quelltext von ShadowMount+ (1.6beta4 bis 1.7):
+
+| Regel | Erledigt durch |
+|---|---|
+| `smp.shellcore_hook_lost` | `lost hooks restored`, `hooks installed: … install=1` oder eine Registrierung über den Haken |
+| `smp.launch_busy` | `launch mount ready` oder Freigabe des haltenden Titels (`runtime release start`). Die Freigabe des gescheiterten Titels selbst zählt nicht: ShadowMount+ räumt nach jedem Fehlstart auf |
+| `smp.register_failed` | derselbe Titel ist danach angemeldet (`Installed`, `Restored`, `already present in app.db`) |
+| `smp.retry_limit` | `reset retry counters`, Titel angemeldet, Image eingehängt oder Datei nicht mehr da |
+| `smp.source_not_stable` | `[ACTION] Installing` oder `Remounting` für dieselbe Quelle, oder Datei nicht mehr da |
+
+- **Neuer Start:** Nach der Kopfzeile `ShadowMount+ v…` beginnt alles von vorn. Ein `debug.log` von vor dem letzten Start der Konsole zählt für keine Regel mehr.
+- **Eine Ursache:** Die Meldung `Register failed` direkt nach `bridge unavailable` gehört zum verlorenen Haken und löst `smp.register_failed` nicht mehr aus.
+- **Fixtures:** `smp_ok_*` (Fehler, danach wieder in Ordnung) und `smp_pos_*` (Fehler besteht noch); Tests `smp_resolved_tests` in `tests/test_game_issues.cpp`.
+- **Offen:** `smp.register_console_db` sucht Meldung und Code in einer Zeile. ShadowMount+ schreibt den Code in eine eigene Zeile (nachgesehen in sechs Fassungen von 1.5beta6 bis 1.7beta14a), die Regel kann an einer Konsole also nicht auslösen. Die Vorlage aus Issue 156 war von der Meldung auf dem Bildschirm abgeschrieben, nicht aus dem Log.
