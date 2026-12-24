@@ -802,6 +802,10 @@ void smp_resolved_tests() {
     CHECK(left(inst + fail + remount + skip) == inst + remount + skip, "SM+-Log: beim Wiedereinhaengen steht nur der Name (mit Klammern) da");
     CHECK(left(fail + "[1] NOTIFY: Registrierung: X (PPSA99100)\n[1] NOTIFY: etwas anderes\n" + ok_a) == "[1] NOTIFY: etwas anderes\n" + ok_a, "SM+-Log: nur die Meldung direkt nach dem Fehler gehoert dazu");
 
+    const std::string consumed = "[1]   [SHELLCORE] AppInstallAll bridge consumed: PPSA99100 result=0x80a30008\n", db = "[1]   [REG] FAIL: 0x80a30008\n";
+    CHECK(left(consumed + db + note + ok_a) == ok_a, "SM+-Log: 'bridge consumed' direkt vor dem Fehler wird mit ihm erledigt");
+    CHECK(left(consumed + db + note + ok_b) == consumed + db + note + ok_b, "SM+-Log: 'bridge consumed' bleibt, solange der Fehler besteht");
+
     const std::string hook = "[1]   [REG] internal AppInstallTitleDir bridge unavailable\n", inst0 = "[2]   [SHELLCORE] hooks installed: fw=12.00 pid=1 install=0\n", inst1 = "[2]   [SHELLCORE] hooks installed: fw=12.00 pid=1 install=1\n";
     CHECK(left(hook + inst1) == inst1 && left(hook + inst0) == hook + inst0 && left(inst1 + hook) == inst1 + hook, "SM+-Log: Haken neu gesetzt (install=1) erledigt, install=0 nicht");
 

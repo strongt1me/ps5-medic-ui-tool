@@ -3,7 +3,7 @@
 
 **Deutsch** · [English](en/RULE_TABLE.md)
 
-Erzeugt von `tools/gen_rule_table.py` aus `knowledge/rules.json` (db_version 2026.11.85, 176 Regeln). Nicht von Hand aendern.
+Erzeugt von `tools/gen_rule_table.py` aus `knowledge/rules.json` (db_version 2026.11.86, 176 Regeln). Nicht von Hand aendern.
 
 | Regel | Stufe | Firmware | Reparatur | Nachweis | Aussage |
 |---|---|---|---|---|---|
@@ -148,7 +148,7 @@ Erzeugt von `tools/gen_rule_table.py` aus `knowledge/rules.json` (db_version 202
 | `smp.launch_busy` | warning | alle | - | community | Spiele starten nicht mehr: ShadowMount+ meldet mehrfach 'launch mount unavailable … status=16 (Device busy)'. |
 | `smp.leak_pre_beta11` | warning | alle | - | community | ShadowMount+ 1.7beta9 oder 1.7beta10 verliert bei jedem Scan Arbeitsspeicher (rund 5 bis 8 MB pro Minute); nach Stunden drohen Ruckeln, A... |
 | `smp.parentheses_in_pfs_name` | info | alle | `rename_image_parentheses` | community | Der Name eines .ffpfs/.ffpfsc-Images enthält Klammern. |
-| `smp.register_console_db` | warning | alle | - | community | ShadowMount+ konnte ein Spiel oder eine App nicht registrieren („Register failed: … code=0x80A30008“). |
+| `smp.register_console_db` | warning | alle | - | community | ShadowMount+ konnte ein Spiel oder eine App nicht registrieren (Fehlercode 0x80A30008). |
 | `smp.register_failed` | warning | alle | - | community | Die Registrierung eines Spiels ist fehlgeschlagen. |
 | `smp.retry_limit` | warning | alle | - | doc | ShadowMount+ hat bei einem Titel oder Image nach mehreren Fehlversuchen aufgegeben (2 je Titel, 3 je Image) und überspringt es bis zum nä... |
 | `smp.scan_depth` | info | alle | `smp_set_key` | doc | Diese Spiele liegen tiefer als die eingestellte Scan-Tiefe und werden nicht gefunden. |

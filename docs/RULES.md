@@ -42,7 +42,7 @@ Regeln immer **versionsgebunden** formulieren – die Szene ändert sich wöchen
 | B11 `smp.source_not_stable` | `debug.log` enthält `source not stable yet` wiederholt **für dieselbe Quelle** (mindestens 3 Zeilen je Quelle) | Kopiervorgang noch nicht fertig oder `stability_wait_seconds` zu hoch/niedrig. | Hinweis | [SM+ README](https://github.com/drakmor/ShadowMountPlus) | doc |
 | B12 `smp.exfat_cluster` | `.exfat`-Image mit Cluster < 64 KB | Langsamer; Images mit 64-KB-Clustern bauen. | Anleitung | [SM+ README](https://github.com/drakmor/ShadowMountPlus) | doc |
 | B13 `smp.debug_off` | `debug=0` | Ohne Debug-Log keine Diagnose möglich – für die Fehlersuche `debug=1`. | `smp_set_key` | [SM+ README](https://github.com/drakmor/ShadowMountPlus) | doc |
-| B14 `smp.register_failed` | `debug.log`: `Register failed` **oder** `[REG] FAIL` | Launcher-Icon entfernen/neu registrieren; als letzter Schritt Spieldaten löschen (Achtung: Saves weg). Der Fehlercode steht in der `[REG] FAIL`-Zeile. | Anleitung | [Issue 141](https://github.com/drakmor/ShadowMountPlus/issues/141) | community (Zeilenformat an einem echten Log belegt, siehe Nachtrag) |
+| B14 `smp.register_failed` | `debug.log`: `Register failed` **oder** `[REG] FAIL`; nicht, wenn nur der Code `0x80A30008` vorkommt (dann `smp.register_console_db`) | Launcher-Icon entfernen/neu registrieren; als letzter Schritt Spieldaten löschen (Achtung: Saves weg). Der Fehlercode steht in der `[REG] FAIL`-Zeile. | Anleitung | [Issue 141](https://github.com/drakmor/ShadowMountPlus/issues/141) | community (Zeilenformat an einem echten Log belegt, siehe Nachtrag) |
 | B16 `smp.shellcore_hook_lost` | `debug.log`: `AppInstallAll hook is no longer installed` oder `AppInstallTitleDir bridge unavailable` | Der Registrierungs-Haken in ShellCore ging verloren (nach Ruhemodus/Spielwechsel): neue Spiele lassen sich nicht registrieren. Payload erneut senden; ab 1.7beta5 stellt SM+ den Haken selbst wieder her. | Hinweis | [Issue 145](https://github.com/drakmor/ShadowMountPlus/issues/145), [Issue 147](https://github.com/drakmor/ShadowMountPlus/issues/147) | community (Zeilen aus echten Logs der Issues) |
 | B17 `smp.shellcore_hooks_failed` | `debug.log`: `Failed to Install ShellCore Hooks` | SM+ konnte beim Start keine Haken in ShellCore installieren; Ursache unbestätigt. Sauberer Neustart in der Reihenfolge Jailbreak, kstuff-lite, SM+; neuere Version (ab 1.7beta6 verbesserte Haken). | Hinweis | [Issue 109](https://github.com/drakmor/ShadowMountPlus/issues/109) | community (Meldungstext aus dem Issue; Zeilenformat im Log ungeprüft) |
 | B18 `smp.image_cache_full` | `debug.log`: `image cache full` | SM+ nahm einen Mount zurück, weil der Image-Cache voll war (gemeldet bei 64 Einträgen, über 100 Images). Weniger Quellen/Duplikate, Cache nicht von Hand löschen. | Hinweis | [Issue 32](https://github.com/drakmor/ShadowMountPlus/issues/32) | community (Zeile aus dem echten Log des Issues; der Fall war 1.6test11, ob 1.7 noch ein Limit hat, ist offen) |
@@ -345,7 +345,7 @@ Aus der Recherche (`docs/DIAGNOSE.md`) sind drei Kandidaten aufgenommen, jeweils
 | Regel | Auslöser | Quelle und Befund aus dem Original |
 |---|---|---|
 | `smp.image_mount_0x60` (Warnung, community) | Log: `nmount rdonly failed: error_code=0x00000060` oder `Image mount failed: 0x00000060` | ShadowMount+ #72: Image hängt an, das Dateisystem lässt sich nicht öffnen. Zitiert wird der MkPFS-Autor: ein Fehler in 0.0.6 erzeugte beschädigte Images, die die eigene Prüfung bestanden, häufiger beim direkten Umwandeln eines Ordners, seltener über Ordner → .exfat → .ffpfsc. Ein zweiter Nutzer berichtet, dass auch so gebaute Images nicht liefen. Der Text behauptet deshalb keine Behebung, nur „mögliche Ursache“. |
-| `smp.register_console_db` (Warnung, community) | Log: `Register failed … code=0x80A30008` | ShadowMount+ #156: ein einziger Satz des Entwicklers („console database issue, try re-creating it through safe mode“); der Melder hat nicht zurückgemeldet, ob es half. Text mit den Vorbehalten aus D2 (Wirkung auf eingebundene Titel ungeprüft, vorher Titel notieren und Spielstände sichern; Medic ändert Datenbanken nicht). Überschneidet sich bewusst mit `smp.register_failed` (allgemein). |
+| `smp.register_console_db` (Warnung, community) | Log: `[REG] FAIL: 0x80a30008` (so schreibt es ShadowMount+) oder `Register failed … code=0x80A30008` in einer Zeile | ShadowMount+ #156: ein einziger Satz des Entwicklers („console database issue, try re-creating it through safe mode“); der Melder hat nicht zurückgemeldet, ob es half. Text mit den Vorbehalten aus D2 (Wirkung auf eingebundene Titel ungeprüft, vorher Titel notieren und Spielstände sichern; Medic ändert Datenbanken nicht). Seit 2026.11.86 ersetzt er bei diesem Code `smp.register_failed` (allgemein). |
 | `pldmgr.loose_elfs` (Hinweis, doc) | Fakt `pldmgr.layout` = 2 (`payloads/.layout`) und ELF-Dateien direkt in `/data/pldmgr/payloads/` | Payload Manager #135, Entwickler: lose abgelegte Payloads seien „never a supported feature“ gewesen und hätten nur über einen losen rekursiven Scan funktioniert. Neue Fakten `pldmgr.layout`, `pldmgr.loose_elfs[]`. Kein Fix: Der Payload Manager verwaltet den Ordner selbst. |
 
 Alle drei tragen eine ausdrückliche Verlässlichkeit mit Grund (mittel). Fixtures (synthetisch): `m1_*`, `m2_*`, `pl1_*` mit je einem Negativ. Der Export schreibt `payloads/.layout` nach dem Spiegeln (das Spiegeln hätte die Datei sonst leer überschrieben). Auf der Test-Konsole (Layout 2, keine losen Dateien) feuert keine der drei Regeln.
@@ -816,4 +816,24 @@ Beim Einlesen fallen erledigte Fehlerzeilen jetzt aus `smp.log.lines` heraus (`S
 - **Neuer Start:** Nach der Kopfzeile `ShadowMount+ v…` beginnt alles von vorn. Ein `debug.log` von vor dem letzten Start der Konsole zählt für keine Regel mehr.
 - **Eine Ursache:** Die Meldung `Register failed` direkt nach `bridge unavailable` gehört zum verlorenen Haken und löst `smp.register_failed` nicht mehr aus.
 - **Fixtures:** `smp_ok_*` (Fehler, danach wieder in Ordnung) und `smp_pos_*` (Fehler besteht noch); Tests `smp_resolved_tests` in `tests/test_game_issues.cpp`.
-- **Offen:** `smp.register_console_db` sucht Meldung und Code in einer Zeile. ShadowMount+ schreibt den Code in eine eigene Zeile (nachgesehen in sechs Fassungen von 1.5beta6 bis 1.7beta14a), die Regel kann an einer Konsole also nicht auslösen. Die Vorlage aus Issue 156 war von der Meldung auf dem Bildschirm abgeschrieben, nicht aus dem Log.
+- **Behoben mit 2026.11.86:** `smp.register_console_db` konnte an einer Konsole nicht auslösen, siehe nächster Nachtrag.
+
+## Nachtrag: Hinweis zur Konsolen-Datenbank (24. Dez. 2026, Regeln 2026.11.86)
+
+`smp.register_console_db` suchte die Meldung und den Code `0x80A30008` in einer Zeile. So stand es in Issue 156, abgeschrieben von der Meldung auf dem Bildschirm. Im `debug.log` schreibt ShadowMount+ aber mehrere Zeilen (nachgesehen in sechs Fassungen von 1.5beta6 bis 1.7beta14a), hier mit erfundenem Titel:
+
+```
+[SHELLCORE] AppInstallAll bridge consumed: PPSA99100 result=0x80a30008
+[REG] FAIL: 0x80a30008
+NOTIFY: Registrierung fehlgeschlagen: Beispiel Spiel (PPSA99100)
+Code=0x80A30008
+```
+
+Der Hinweis konnte an einer Konsole also nie erscheinen. Es kam nur `smp.register_failed` mit dem Rat, das Icon zu entfernen und notfalls die Spieldaten zu löschen, obwohl der Entwickler bei diesem Code die Datenbank vermutet.
+
+- **Auslöser** ist jetzt die Zeile `[REG] FAIL: 0x80a30008`. Sie ist nicht übersetzt, die Sprache der Konsole spielt keine Rolle. Die einzeilige Form aus Issue 156 zählt weiterhin.
+- **Eine Ursache, ein Hinweis:** `smp.register_failed` schweigt, wenn nur dieser Code vorkommt. Scheitert daneben ein anderer Titel mit anderem Code, erscheinen beide.
+- **Text:** nennt nur noch den Fehlercode statt der Meldung im Wortlaut, denn im Log steht sie je nach Sprache anders.
+- **Beleg:** Die Zeile `bridge consumed` direkt davor nennt Titel und Code; sie gilt mit dem Fehler zusammen als erledigt (wirkt mit der nächsten App-Version).
+- **Mit 0.7.0:** Die Regeln wirken auch dort, erledigte Fehler erkennt aber erst die nächste App-Version.
+- **Fixtures:** `m2_pos_register_db_real` (deutsche Meldung), `m2_pos_register_db_english`, `m2_pos_register_both`, `m2_pos_register_db` (einzeilig), `m2_neg_other_code`. Ein echtes Log mit diesem Code liegt nicht vor; die Zeilen stammen aus dem Quelltext.
