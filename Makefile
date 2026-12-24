@@ -16,12 +16,13 @@
 #   make serve-rules  dist/rules/ per HTTP im LAN anbieten (RULES_PORT, RULES_BIND); die Konsole holt sie unter Regel-Update
 #   make set-update-url  update_url in /data/ps5medic/config.ini der Konsole setzen (PS5_HOST=<ip> UPDATE_URL=http://...)
 #
-# SDK: PS5_PAYLOAD_SDK zeigt auf den Ordner mit bin/, target/, toolchain/ (Standard: ~/ps5-sdk-052/PS5_PAYLOAD_SDK, ps5-payload-sdk 0.52).
+# SDK: PS5_PAYLOAD_SDK zeigt auf den Ordner mit bin/, target/, toolchain/ (Standard: ~/ps5-sdk-052-1442/PS5_PAYLOAD_SDK,
+# ps5-payload-sdk 0.52 mit FW 14.42 und drei Korrekturen, siehe docs/NATIVE.md).
 # SDL2 fuer ps5-ui liegt im selben SDK-Sysroot unter target/user/homebrew/ (dort von `make deps` o.ae. installiert,
 # siehe docs/PHASE3.md): nicht im Repo, kein Netzzugriff beim normalen Bauen noetig.
 BUILD ?= build
 PS5_BUILD ?= build-ps5
-PS5_PAYLOAD_SDK ?= $(HOME)/ps5-sdk-052/PS5_PAYLOAD_SDK
+PS5_PAYLOAD_SDK ?= $(HOME)/ps5-sdk-052-1442/PS5_PAYLOAD_SDK
 PS5_HOMEBREW := $(PS5_PAYLOAD_SDK)/target/user/homebrew
 PS5_HOST ?=
 PS5_FTP_PORT ?= 2121

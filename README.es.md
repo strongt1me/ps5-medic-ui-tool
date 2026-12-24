@@ -139,7 +139,7 @@ make host        # medic-cli y la vista previa de la interfaz en PC
 make preview SNAP=tests/fixtures/g1_pos OUT=build/preview PREVIEW_ARGS="--lang fr"   # imágenes de la interfaz en PC (de en fr it es)
 ```
 
-Para la consola se necesita el [ps5-payload-sdk](https://github.com/ps5-payload-dev/sdk) **versión 0.52** ([EchoStretch/sdk](https://github.com/EchoStretch/sdk/releases/tag/v0.52)) (`PS5_PAYLOAD_SDK`) y SDL2 para la PS5 (solo para la interfaz de reserva); las instrucciones de compilación están en [docs/PHASE3.md](docs/en/PHASE3.md), y la estructura y compilación de la aplicación nativa en [docs/NATIVE.md](docs/en/NATIVE.md).
+Para la consola se necesita el [ps5-payload-sdk](https://github.com/ps5-payload-dev/sdk) **versión 0.52** ([EchoStretch/sdk](https://github.com/EchoStretch/sdk/releases/tag/v0.52)) con el firmware 14.42 y tres correcciones del proyecto principal (estado [dfcd88c](https://github.com/ps5-payload-dev/sdk/commit/dfcd88c5b30c6afd60a8ee771e46fef23e6a6aa0)) (`PS5_PAYLOAD_SDK`) y SDL2 para la PS5 (solo para la interfaz de reserva); las instrucciones de compilación están en [docs/PHASE3.md](docs/en/PHASE3.md), y la estructura y compilación de la aplicación nativa en [docs/NATIVE.md](docs/en/NATIVE.md).
 
 ```bash
 make native-ui                      # aplicación nativa (build-native/FAKE42007)
