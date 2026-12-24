@@ -209,7 +209,7 @@
    "confidence_reason": "El código está en la línea del log. La causa viene de un informe del autor de MkPFS sobre la versión 0.0.6; a un segundo usuario .exfat no le sirvió; no se reprodujo en la consola de prueba."
   },
   "smp.register_console_db": {
-   "text": "ShadowMount+ no pudo registrar un juego o app («Register failed: … code=0x80A30008»). El desarrollador sospecha de la base de datos de la consola y aconseja recrearla en modo seguro. Que ayude no está confirmado y el efecto en los títulos montados no se ha comprobado: anota antes los títulos, haz copia de los datos guardados. Primero reinicia la consola con normalidad una vez. Medic no modifica bases de datos.",
+   "text": "ShadowMount+ no pudo registrar un juego o app (código de error 0x80A30008). El desarrollador sospecha de la base de datos de la consola y aconseja recrearla en modo seguro. Que ayude no está confirmado y el efecto en los títulos montados no se ha comprobado: anota antes los títulos, haz copia de los datos guardados. Primero reinicia la consola con normalidad una vez. Medic no modifica bases de datos.",
    "confidence_reason": "El código está en la línea del log. Que la culpa sea de la base de datos de la consola es una sola frase del desarrollador en el issue 156; no está confirmado que recrearla ayudara."
   },
   "pldmgr.loose_elfs": {

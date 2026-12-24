@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "db_version": "2026.11.85",
+  "db_version": "2026.11.86",
   "metrics": [
     {
       "id": "cpu_temp",
@@ -1038,6 +1038,26 @@
               "regex": "Register failed|\\[REG\\] FAIL",
               "gte": 1
             }
+          },
+          {
+            "any": [
+              {
+                "fact": "smp.log.lines",
+                "count_matches": {
+                  "regex": "\\[REG\\] FAIL: 0x(?!80[Aa]30008)",
+                  "gte": 1
+                }
+              },
+              {
+                "not": {
+                  "fact": "smp.log.lines",
+                  "count_matches": {
+                    "regex": "\\[REG\\] FAIL: 0x80[Aa]30008|Register failed.*code=0x80[Aa]30008",
+                    "gte": 1
+                  }
+                }
+              }
+            ]
           }
         ]
       },
@@ -1046,7 +1066,7 @@
         "en": "Registering a game failed. First remove the launcher icon and register again; only as a last resort delete the game data (warning: saves are lost). The error code is in the log line “[REG] FAIL: 0x…”."
       },
       "evidence": "smp.log.lines",
-      "evidence_filter": "Register failed|\\[REG\\] FAIL",
+      "evidence_filter": "Register failed|\\[REG\\] FAIL(?!: 0x80[Aa]30008)",
       "fix": null,
       "source": "https://github.com/drakmor/ShadowMountPlus/issues/141",
       "verified": "community"
@@ -2403,18 +2423,18 @@
           {
             "fact": "smp.log.lines",
             "count_matches": {
-              "regex": "Register failed.*code=0x80[Aa]30008",
+              "regex": "\\[REG\\] FAIL: 0x80[Aa]30008|Register failed.*code=0x80[Aa]30008",
               "gte": 1
             }
           }
         ]
       },
       "text": {
-        "de": "ShadowMount+ konnte ein Spiel oder eine App nicht registrieren („Register failed: … code=0x80A30008“). Der Entwickler vermutet die Datenbank der Konsole und rät, sie im Sicherheitsmodus neu zu erstellen. Ob das hilft, ist unbestätigt, die Wirkung auf eingebundene Titel ungeprüft: vorher Titel notieren, Spielstände sichern. Zuerst die Konsole einmal normal neu starten. Medic ändert keine Datenbanken.",
-        "en": "ShadowMount+ could not register a game or app (“Register failed: … code=0x80A30008”). The developer suspects the console's database and advises re-creating it in safe mode. Whether that helps is unconfirmed and its effect on mounted titles is unchecked: note your titles and back up saves first. Restart the console normally once first. Medic does not change databases."
+        "de": "ShadowMount+ konnte ein Spiel oder eine App nicht registrieren (Fehlercode 0x80A30008). Der Entwickler vermutet die Datenbank der Konsole und rät, sie im Sicherheitsmodus neu zu erstellen. Ob das hilft, ist unbestätigt, die Wirkung auf eingebundene Titel ungeprüft: vorher Titel notieren, Spielstände sichern. Zuerst die Konsole einmal normal neu starten. Medic ändert keine Datenbanken.",
+        "en": "ShadowMount+ could not register a game or app (error code 0x80A30008). The developer suspects the console's database and advises re-creating it in safe mode. Whether that helps is unconfirmed and its effect on mounted titles is unchecked: note your titles and back up saves first. Restart the console normally once first. Medic does not change databases."
       },
       "evidence": "smp.log.lines",
-      "evidence_filter": "Register failed.*code=0x80[Aa]30008",
+      "evidence_filter": "0x80[Aa]30008",
       "fix": null,
       "source": "https://github.com/drakmor/ShadowMountPlus/issues/156",
       "verified": "community",

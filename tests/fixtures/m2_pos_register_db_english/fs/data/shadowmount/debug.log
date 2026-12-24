@@ -1,0 +1,6 @@
+[10:00:00] ShadowMount+ v1.7beta12 exFAT/UFS/PFS/LVD/MD. FW: 12.00. Build: 2026-11-08T20:05:53Z.
+[10:02:00]   [ACTION] Installing: Beispiel Spiel (PPSA99100)
+[10:02:01]   [SHELLCORE] AppInstallAll bridge consumed: PPSA99100 result=0x80a30008
+[10:02:01]   [REG] FAIL: 0x80a30008
+[10:02:01] NOTIFY: Register failed: Beispiel Spiel (PPSA99100)
+code=0x80A30008

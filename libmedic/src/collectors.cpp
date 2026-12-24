@@ -503,7 +503,7 @@ private:
     }
 
     void read(const std::string& l) {
-        // Zu einem Fehlschlag gehoeren bis zu drei Zeilen: "[REG] FAIL: 0x...", "NOTIFY: <Text> <Name> (<ID>)" und "code=0x..." (Zeilenumbruch in der Meldung)
+        // Zu einem Fehlschlag gehoeren die Zeile "bridge consumed" davor und bis zu zwei danach: "NOTIFY: <Text> <Name> (<ID>)" und "code=0x..." (Zeilenumbruch in der Meldung)
         const bool after_fail = at_ > 0 && fail_at_ == at_ - 1, after_notify = at_ > 0 && notify_at_ == at_ - 1;
         if (has(l, "ShadowMount+ v") && has(l, " FW: ")) {
             for (int k = 0; k < kKinds; ++k) close_all(static_cast<Kind>(k));
@@ -525,6 +525,7 @@ private:
             close_all(kHook);
         } else if (has(l, "AppInstallAll bridge consumed: ")) {
             title_ = last_title_id(l);
+            consumed_at_ = at_;
             close_all(kHook);
         } else if (has(l, "[REG] Installed NEW!") || has(l, "[REG] Restored.")) {
             close_all(kHook);
@@ -536,6 +537,8 @@ private:
         } else if (has(l, "[REG] FAIL")) {
             const std::string id = last_title_id(l);
             fail_key_ = id.empty() ? title_ : id;
+            // "AppInstallAll bridge consumed: <ID> result=0x..." direkt davor nennt Titel und Code und dient als Beleg: gehoert zum selben Fehlschlag
+            if (at_ > 0 && consumed_at_ == at_ - 1) open_[kRegister][fail_key_].push_back(consumed_at_);
             add(kRegister, fail_key_);
             fail_at_ = at_;
         } else if (after_notify && l.compare(0, 7, "code=0x") == 0) {
@@ -599,7 +602,7 @@ private:
     std::map<std::string, std::vector<std::size_t>> open_[kKinds];  // Schluessel (Titel-ID, Pfad oder leer) -> Zeilen
     std::map<std::string, std::string> id_of_, source_name_;        // Name -> Titel-ID, Pfad -> Name
     std::string title_, fail_key_;                                  // Titel, den ShadowMount+ gerade bearbeitet
-    std::size_t at_ = 0, fail_at_ = kNever, notify_at_ = kNever, bridge_at_ = kNever;
+    std::size_t at_ = 0, fail_at_ = kNever, notify_at_ = kNever, bridge_at_ = kNever, consumed_at_ = kNever;
 };
 
 void drop_resolved_smp_errors(const Platform& p, const std::string& log, Facts& f) {

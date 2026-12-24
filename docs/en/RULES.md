@@ -42,7 +42,7 @@ Always phrase rules **bound to a version** – the scene changes weekly.
 | B11 `smp.source_not_stable` | `debug.log` contains `source not stable yet` repeatedly **for the same source** (at least 3 lines per source) | Copy operation not finished yet, or `stability_wait_seconds` too high/low. | Hint | [SM+ README](https://github.com/drakmor/ShadowMountPlus) | doc |
 | B12 `smp.exfat_cluster` | `.exfat` image with cluster < 64 KB | Slower; build images with 64 KB clusters. | Instructions | [SM+ README](https://github.com/drakmor/ShadowMountPlus) | doc |
 | B13 `smp.debug_off` | `debug=0` | Without the debug log no diagnosis is possible – use `debug=1` for troubleshooting. | `smp_set_key` | [SM+ README](https://github.com/drakmor/ShadowMountPlus) | doc |
-| B14 `smp.register_failed` | `debug.log`: `Register failed` **or** `[REG] FAIL` | Remove/re-register the launcher icon; as a last step, delete the game data (caution: saves are gone). The error code is in the `[REG] FAIL` line. | Instructions | [Issue 141](https://github.com/drakmor/ShadowMountPlus/issues/141) | community (line format verified against a real log, see addendum) |
+| B14 `smp.register_failed` | `debug.log`: `Register failed` **or** `[REG] FAIL`; not if only the code `0x80A30008` occurs (then `smp.register_console_db`) | Remove/re-register the launcher icon; as a last step, delete the game data (caution: saves are gone). The error code is in the `[REG] FAIL` line. | Instructions | [Issue 141](https://github.com/drakmor/ShadowMountPlus/issues/141) | community (line format verified against a real log, see addendum) |
 | B16 `smp.shellcore_hook_lost` | `debug.log`: `AppInstallAll hook is no longer installed` or `AppInstallTitleDir bridge unavailable` | The registration hook in ShellCore was lost (after rest mode/game switch): new games cannot be registered. Send the payload again; from 1.7beta5 SM+ restores the hook itself. | Hint | [Issue 145](https://github.com/drakmor/ShadowMountPlus/issues/145), [Issue 147](https://github.com/drakmor/ShadowMountPlus/issues/147) | community (lines from real logs in the issues) |
 | B17 `smp.shellcore_hooks_failed` | `debug.log`: `Failed to Install ShellCore Hooks` | SM+ could not install any hooks in ShellCore at startup; cause unconfirmed. Clean restart in the order jailbreak, kstuff-lite, SM+; newer version (improved hooks from 1.7beta6). | Hint | [Issue 109](https://github.com/drakmor/ShadowMountPlus/issues/109) | community (message text from the issue; line format in the log unchecked) |
 | B18 `smp.image_cache_full` | `debug.log`: `image cache full` | SM+ rolled back a mount because the image cache was full (reported at 64 entries, over 100 images). Fewer sources/duplicates, do not clear the cache by hand. | Hint | [Issue 32](https://github.com/drakmor/ShadowMountPlus/issues/32) | community (line from the real log of the issue; the case was 1.6test11, whether 1.7 still has a limit is open) |
@@ -345,7 +345,7 @@ Three candidates from the research (`docs/en/DIAGNOSE.md`) are included, each af
 | Rule | Trigger | Source and finding from the original |
 |---|---|---|
 | `smp.image_mount_0x60` (warning, community) | Log: `nmount rdonly failed: error_code=0x00000060` or `Image mount failed: 0x00000060` | ShadowMount+ #72: the image hangs, the file system cannot be opened. The MkPFS author is quoted: a bug in 0.0.6 produced damaged images that passed its own check, more often when converting a folder directly, less often via folder → .exfat → .ffpfsc. A second user reports that images built that way did not work either. The text therefore claims no fix, only a "possible cause". |
-| `smp.register_console_db` (warning, community) | Log: `Register failed … code=0x80A30008` | ShadowMount+ #156: a single sentence from the developer ("console database issue, try re-creating it through safe mode"); the reporter did not report back whether it helped. Text with the caveats from D2 (effect on mounted titles unverified, note the titles first and back up save data; Medic does not change databases). Deliberately overlaps with `smp.register_failed` (general). |
+| `smp.register_console_db` (warning, community) | Log: `[REG] FAIL: 0x80a30008` (as ShadowMount+ writes it) or `Register failed … code=0x80A30008` on one line | ShadowMount+ #156: a single sentence from the developer ("console database issue, try re-creating it through safe mode"); the reporter did not report back whether it helped. Text with the caveats from D2 (effect on mounted titles unverified, note the titles first and back up save data; Medic does not change databases). Since 2026.11.86 it replaces `smp.register_failed` (general) for this code. |
 | `pldmgr.loose_elfs` (notice, doc) | Fact `pldmgr.layout` = 2 (`payloads/.layout`) and ELF files directly in `/data/pldmgr/payloads/` | Payload Manager #135, developer: loosely placed payloads were "never a supported feature" and only worked through a loose recursive scan. New facts `pldmgr.layout`, `pldmgr.loose_elfs[]`. No fix: the Payload Manager manages the folder itself. |
 
 All three carry an explicit confidence with reason (medium). Fixtures (synthetic): `m1_*`, `m2_*`, `pl1_*`, each with one negative. The export writes `payloads/.layout` after mirroring (mirroring would otherwise have overwritten the file with an empty one). On the test console (layout 2, no loose files) none of the three rules fires.
@@ -816,4 +816,24 @@ When the log is read, resolved error lines are now dropped from `smp.log.lines` 
 - **New start:** After the header line `ShadowMount+ v…` everything starts over. A `debug.log` from before the console last started no longer counts for any rule.
 - **One cause:** The message `Register failed` directly after `bridge unavailable` belongs to the lost hook and no longer triggers `smp.register_failed`.
 - **Fixtures:** `smp_ok_*` (error, then fine again) and `smp_pos_*` (error still present); tests `smp_resolved_tests` in `tests/test_game_issues.cpp`.
-- **Open:** `smp.register_console_db` looks for message and code on one line. ShadowMount+ writes the code on a line of its own (checked in six versions from 1.5beta6 to 1.7beta14a), so the rule cannot trigger on a console. The template from issue 156 was transcribed from the on-screen notification, not from the log.
+- **Fixed in 2026.11.86:** `smp.register_console_db` could not trigger on a console, see the next addendum.
+
+## Addendum: note about the console database (24 Dec 2026, rules 2026.11.86)
+
+`smp.register_console_db` looked for the message and the code `0x80A30008` on one line. That is how issue 156 shows it, transcribed from the on-screen notification. In the `debug.log`, however, ShadowMount+ writes several lines (checked in six versions from 1.5beta6 to 1.7beta14a), shown here with an invented title:
+
+```
+[SHELLCORE] AppInstallAll bridge consumed: PPSA99100 result=0x80a30008
+[REG] FAIL: 0x80a30008
+NOTIFY: Register failed: Example Game (PPSA99100)
+code=0x80A30008
+```
+
+So the note could never appear on a console. Only `smp.register_failed` did, advising to remove the icon and, as a last resort, to delete the game data, although the developer suspects the database for this code.
+
+- **Trigger** is now the line `[REG] FAIL: 0x80a30008`. It is not translated, so the console language does not matter. The one-line form from issue 156 still counts.
+- **One cause, one note:** `smp.register_failed` stays silent if only this code occurs. If another title fails with another code as well, both appear.
+- **Text:** names only the error code instead of quoting the message, because its wording in the log depends on the language.
+- **Evidence:** the line `bridge consumed` directly before it names title and code; it is resolved together with the error (takes effect with the next app version).
+- **With 0.7.0:** the rules work there too, but only the next app version recognises resolved errors.
+- **Fixtures:** `m2_pos_register_db_real` (German message), `m2_pos_register_db_english`, `m2_pos_register_both`, `m2_pos_register_db` (one line), `m2_neg_other_code`. No real log with this code is available; the lines come from the source code.
