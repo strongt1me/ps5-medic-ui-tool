@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Baut die Oberflaeche als native PS5-App (Ordner-App fuer /data/homebrew), in WSL oder Linux, mit dem ps5-payload-sdk 0.52.
+# Baut die Oberflaeche als native PS5-App (Ordner-App fuer /data/homebrew), in WSL oder Linux, mit dem ps5-payload-sdk 0.52 (FW 14.42).
 # Kette: clang-18, prospero-lld des SDK, ps5-native-tool (Anzeige: ps5/native_ui_main.cpp, ui/src/*). Die kleine C++-Laufzeit
 # (app_crt.cpp, app_cpp_runtime.cpp), das Linkerskript und die Symbolliste stammen aus ps5-native-app-boilerplate (kein libc++-Laufzeitpaket,
 # keine Ausnahmen, kein RTTI).
@@ -11,7 +11,7 @@ set -euo pipefail
 
 REPO=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 ID=${1:-FAKE42007}
-SDK=${PS5_PAYLOAD_SDK:-$HOME/ps5-sdk-052/PS5_PAYLOAD_SDK}
+SDK=${PS5_PAYLOAD_SDK:-$HOME/ps5-sdk-052-1442/PS5_PAYLOAD_SDK}
 BOILER=${PS5_BOILERPLATE:-$HOME/lmms-ps5/boilerplate}
 TOOL=${PS5_NATIVE_TOOL:-$BOILER/build/host/ps5-native-tool}
 LIBC=${PS5_LIBC_PRX:-$HOME/bfapp/dist/PPSA77505/sce_module/libc.prx}
