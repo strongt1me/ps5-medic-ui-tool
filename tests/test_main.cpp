@@ -476,7 +476,7 @@ static void new_fact_tests() {
         CHECK(count_of("b11_pos", "/data/homebrew/Big.ffpfs") == 3, "B11: dreimal dieselbe Quelle, nur der Pfad in der Zeile");
         CHECK(count_of("b11_pos_named", "/mnt/usb0/homebrew/Big Game (5).ffpfs") == 3 && count_of("b11_pos_named", "/data/homebrew/PPSA99001") == 1,
               "B11: Name und Pfad mit Klammern, die andere Quelle zaehlt extra");
-        CHECK(count_of("b11_neg_distinct_sources", "/data/homebrew/PPSA99210") == 2 && count_of("b11_neg_distinct_sources", "/data/homebrew/FAKE42007") == 1 &&
+        CHECK(count_of("b11_neg_distinct_sources", "/data/homebrew/PPSA99210") == 0 && count_of("b11_neg_distinct_sources", "/data/homebrew/FAKE42007") == 1 &&
                   count_of("b11_neg_distinct_sources", "/data/homebrew/Zweites Beispiel-lz4") == 1,
               "B11: die Zeilen des echten Logs verteilen sich auf drei Quellen");
         CHECK(count_of("a3_neg", "x") == 0, "B11: ohne solche Zeilen eine leere Liste");

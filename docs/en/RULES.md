@@ -798,3 +798,22 @@ On the second test console (CFI-2116, FW 12.00) CE-105773-3 was in the error his
 - **IPv6:** `IPv6 listener unavailable` and `IPv6 bind … failed` were taken for an invalid line in `nanodns.ini`. That is wrong (nanoDNS keeps running without IPv6); they no longer count.
 - **Texts:** three rules instead of one, each with only its own cause and step. Older versions of the app do not know the new facts; with the new rules they report nothing about nanoDNS.
 - **Fixtures:** `dns_pos_upstream`, `dns_pos_port`, `dns_pos_config`, `dns_neg_normal`, `dns_neg_rest_mode`, `dns_neg_port_restored`, `dns_neg_ipv6`; tests in `tests/test_game_issues.cpp`.
+
+## Addendum: resolved errors in the ShadowMount+ log (24 Dec 2026, rules unchanged 2026.11.85)
+
+Five ShadowMount+ rules (and `smp.register_console_db`) counted error lines from the whole `debug.log`, even when the error had long been fixed. This had not caused a false alarm on the two test consoles; it was found in the review after the nanoDNS case.
+
+When the log is read, resolved error lines are now dropped from `smp.log.lines` (`SmpOpenErrors` in `libmedic/src/collectors.cpp`). Rules and texts stay the same; the change takes effect with the next app version. What resolves an error is taken from the ShadowMount+ source (1.6beta4 to 1.7):
+
+| Rule | Resolved by |
+|---|---|
+| `smp.shellcore_hook_lost` | `lost hooks restored`, `hooks installed: … install=1`, or a registration through the hook |
+| `smp.launch_busy` | `launch mount ready`, or release of the title holding the slot (`runtime release start`). Release of the failed title itself does not count: ShadowMount+ cleans up after every failed start |
+| `smp.register_failed` | the same title is registered afterwards (`Installed`, `Restored`, `already present in app.db`) |
+| `smp.retry_limit` | `reset retry counters`, title registered, image mounted, or file no longer there |
+| `smp.source_not_stable` | `[ACTION] Installing` or `Remounting` for the same source, or file no longer there |
+
+- **New start:** After the header line `ShadowMount+ v…` everything starts over. A `debug.log` from before the console last started no longer counts for any rule.
+- **One cause:** The message `Register failed` directly after `bridge unavailable` belongs to the lost hook and no longer triggers `smp.register_failed`.
+- **Fixtures:** `smp_ok_*` (error, then fine again) and `smp_pos_*` (error still present); tests `smp_resolved_tests` in `tests/test_game_issues.cpp`.
+- **Open:** `smp.register_console_db` looks for message and code on one line. ShadowMount+ writes the code on a line of its own (checked in six versions from 1.5beta6 to 1.7beta14a), so the rule cannot trigger on a console. The template from issue 156 was transcribed from the on-screen notification, not from the log.

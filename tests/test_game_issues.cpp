@@ -775,6 +775,53 @@ void review_followup_tests() {
 }
 
 // nanoDNS: die letzte Fehlerzeile je Art steht im Befund, Domains nie
+// ShadowMount+-Log: Fehlerzeilen, die sich spaeter im selben Log erledigt haben, sieht keine Regel mehr
+void smp_resolved_tests() {
+    const std::string base = "/data/shadowmount/debug.log";
+    // Liefert die uebrig gebliebenen Zeilen; extra = Dateien, die es daneben gibt
+    auto left = [&](const std::string& log, const std::vector<std::string>& extra = {}, long long boot = 0) {
+        Sandbox s;
+        if (boot) spit(s.dir / "system.json", R"({"fw":"12.00","model":"T","boot":)" + std::to_string(boot) + "}");
+        spit(s.real(base), log);
+        for (const auto& e : extra) spit(s.real(e), "x");
+        auto q = make_snapshot_platform(s.dir.string());
+        Facts g;
+        collect_shadowmount(*q, g);
+        std::string out;
+        if (const json* l = g.get("smp.log.lines"))
+            for (const auto& x : *l) out += x.get<std::string>() + "\n";
+        return out;
+    };
+    const std::string fail = "[1]   [REG] FAIL: 0x80f50005\n", note = "[1] NOTIFY: Registrierung fehlgeschlagen: Spiel A (PPSA99100)\ncode=0x80F50005\n", ok_a = "[2] NOTIFY: installed game PPSA99100\n",
+                      ok_b = "[2] NOTIFY: installed game PPSA99200\n";
+    CHECK(left(fail + note + ok_a) == ok_a, "SM+-Log: Titel-ID erst in der Meldung, spaeter angemeldet: alle drei Zeilen erledigt");
+    CHECK(left(fail + note + ok_b) == fail + note + ok_b, "SM+-Log: ein anderer Titel erledigt den Fehler nicht");
+    CHECK(left(ok_a + fail + note) == ok_a + fail + note, "SM+-Log: ein Erfolg VOR dem Fehler erledigt ihn nicht");
+    CHECK(left(fail) == fail, "SM+-Log: Fehler ohne Titel bleibt stehen");
+    const std::string inst = "[0]   [ACTION] Installing: Spiel (2) (PPSA99100)\n", remount = "[2]   [ACTION] Remounting: Spiel (2)\n", skip = "[2]   [REG] Skip (already present in app.db)\n";
+    CHECK(left(inst + fail + remount + skip) == inst + remount + skip, "SM+-Log: beim Wiedereinhaengen steht nur der Name (mit Klammern) da");
+    CHECK(left(fail + "[1] NOTIFY: Registrierung: X (PPSA99100)\n[1] NOTIFY: etwas anderes\n" + ok_a) == "[1] NOTIFY: etwas anderes\n" + ok_a, "SM+-Log: nur die Meldung direkt nach dem Fehler gehoert dazu");
+
+    const std::string hook = "[1]   [REG] internal AppInstallTitleDir bridge unavailable\n", inst0 = "[2]   [SHELLCORE] hooks installed: fw=12.00 pid=1 install=0\n", inst1 = "[2]   [SHELLCORE] hooks installed: fw=12.00 pid=1 install=1\n";
+    CHECK(left(hook + inst1) == inst1 && left(hook + inst0) == hook + inst0 && left(inst1 + hook) == inst1 + hook, "SM+-Log: Haken neu gesetzt (install=1) erledigt, install=0 nicht");
+
+    const std::string busy = "[1]   [SHELLCORE] launch mount unavailable: PPSA99100 status=16 (Device busy)\n", other = "[1]   [SHELLCORE] launch mount unavailable: PPSA99100 status=5 (Input/output error)\n",
+                      ready = "[2]   [SHELLCORE] launch mount ready: PPSA99300\n";
+    CHECK(left(busy + busy + ready) == ready && left(ready + busy + busy) == ready + busy + busy, "SM+-Log: jeder spaetere gelungene Start erledigt 'belegt'");
+    CHECK(left(other + ready) == other + ready, "SM+-Log: ein anderer Startfehler (status=5) bleibt stehen");
+
+    const std::string img = "[1]   [IMG] retry limit reached (3/3), skipping image: /mnt/usb0/Spiel_2.exfat\n", up = "[2]   [IMG][LVD] Mounted (exfatfs) /dev/lvd1 -> /mnt/shadowmnt/Spiel_2_0a1b2c3d\n",
+                      up_other = "[2]   [IMG][LVD] Mounted (exfatfs) /dev/lvd1 -> /mnt/shadowmnt/Spiel_2_x_0a1b2c3d\n";
+    CHECK(left(img + up) == up && left(img + up_other) == img + up_other, "SM+-Log: dasselbe Image eingehaengt erledigt, ein aehnlich benanntes nicht");
+    CHECK(left(img) == img && left(img, {"/mnt/usb0/Spiel_2.exfat"}) == img, "SM+-Log: Laufwerk nicht zu sehen oder Image noch da: bleibt stehen");
+    CHECK(left(img, {"/mnt/usb0/Anderes.exfat"}).empty(), "SM+-Log: Image nicht mehr da: erledigt");
+    const std::string unst = "[1]   [SKIP] source not stable yet: Spiel (/data/homebrew/PPSA99100)\n";
+    CHECK(left(unst + unst, {"/data/homebrew/PPSA99200/x"}).empty() && left(unst + unst, {"/data/homebrew/PPSA99100/x"}) == unst + unst, "SM+-Log: Quelle verschoben: erledigt; noch da: bleibt");
+
+    const long long later = static_cast<long long>(std::time(nullptr)) + 86400;
+    CHECK(left(busy + busy + fail, {}, 1000) == busy + busy + fail && left(busy + busy + fail, {}, later).empty(), "SM+-Log: ein Log von vor diesem Start der Konsole zaehlt nicht");
+}
+
 void nanodns_tests() {
     Sandbox sb;
     spit(sb.real("/data/nanodns/nanodns.log"),
@@ -1187,6 +1234,7 @@ void game_issue_tests() {
     chmod_tests();
     misc_tests();
     nanodns_tests();
+    smp_resolved_tests();
     leftover_tests();
     rename_device_tests();
     backport_name_tests();

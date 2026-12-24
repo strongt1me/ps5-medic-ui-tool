@@ -1,0 +1,1 @@
+{"expect": ["smp.launch_busy"], "neg_for": ["smp.register_failed"]}

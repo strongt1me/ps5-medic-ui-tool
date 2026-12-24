@@ -1,0 +1,1 @@
+{"expect": [], "neg_for": ["smp.shellcore_hook_lost", "smp.launch_busy", "smp.register_failed", "smp.register_console_db", "smp.retry_limit", "smp.source_not_stable"]}

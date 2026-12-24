@@ -422,6 +422,202 @@ void collect_log_lines(const IFileSystem& fs, const std::string& path, Facts& f,
     f.set(fact, std::move(arr));
 }
 
+// Letzte Titel-ID (vier Buchstaben, fuenf Ziffern) in einer Logzeile; ShadowMount+ schreibt sie hinter den Namen: "... <Name> (<ID>)"
+std::string last_title_id(const std::string& s) {
+    auto up = [](char c) { return c >= 'A' && c <= 'Z'; };
+    auto dig = [](char c) { return c >= '0' && c <= '9'; };
+    for (std::size_t i = s.size() < 9 ? 0 : s.size() - 8; i-- > 0;) {
+        bool ok = (i == 0 || !up(s[i - 1])) && (i + 9 == s.size() || !dig(s[i + 9]));
+        for (std::size_t k = 0; ok && k < 9; ++k) ok = k < 4 ? up(s[i + k]) : dig(s[i + k]);
+        if (ok) return s.substr(i, 9);
+    }
+    return "";
+}
+
+// "<Name> (<ID>)" -> "<Name>"
+std::string without_paren_tail(const std::string& s) {
+    const auto open = s.rfind(" (");
+    return open != std::string::npos && !s.empty() && s.back() == ')' ? s.substr(0, open) : s;
+}
+
+// Nur melden, was JETZT gilt (docs/RULES.md): Aus dem Log von ShadowMount+ fallen Fehlerzeilen heraus, deren Fehler sich spaeter im selben Log
+// erledigt hat. Die Regeln sehen danach nur noch offene Fehler. Die Erfolgszeilen stammen aus dem Quelltext von ShadowMount+ (1.6beta4 bis 1.7):
+//  - Haken in ShellCore verloren     -> "lost hooks restored", "hooks installed: ... install=1" oder eine Registrierung ueber den Haken
+//  - Start belegt (status=16)        -> "launch mount ready" oder der haltende Titel wird freigegeben ("runtime release start"). Die Freigabe des
+//                                       gescheiterten Titels selbst zaehlt nicht: ShadowMount+ raeumt nach jedem Fehlstart auf.
+//  - Registrierung fehlgeschlagen    -> derselbe Titel ist danach angemeldet ("Installed", "Restored", "already present in app.db")
+//  - Versuche aufgebraucht           -> "reset retry counters", Titel angemeldet, Image eingehaengt oder Datei nicht mehr da
+//  - Quelle nicht fertig kopiert     -> "[ACTION] Installing/Remounting" fuer dieselbe Quelle oder Datei nicht mehr da
+// Ein neuer Start von ShadowMount+ (Kopfzeile) beginnt von vorn; ein Log von vor diesem Start der Konsole sagt nichts ueber jetzt.
+class SmpOpenErrors {
+public:
+    SmpOpenErrors(const IFileSystem& fs, const std::vector<std::string>& lines) : fs_(fs), lines_(lines), done_(lines.size(), false) {
+        for (at_ = 0; at_ < lines_.size(); ++at_) read(lines_[at_]);
+        drop_gone(kRetry);
+        drop_gone(kUnstable);
+    }
+    bool done(std::size_t i) const { return done_[i]; }
+
+private:
+    enum Kind { kHook, kBusy, kRegister, kRetry, kUnstable, kKinds };
+
+    static bool has(const std::string& l, const char* what) { return l.find(what) != std::string::npos; }
+    static std::string after(const std::string& l, const char* what) {
+        const auto pos = l.find(what);
+        return pos == std::string::npos ? "" : trim(l.substr(pos + std::char_traits<char>::length(what)));
+    }
+    void add(Kind k, const std::string& key) { open_[k][key].push_back(at_); }
+    void close(Kind k, const std::string& key) {
+        const auto it = open_[k].find(key);
+        if (it == open_[k].end()) return;
+        for (std::size_t i : it->second) done_[i] = true;
+        open_[k].erase(it);
+    }
+    void close_all(Kind k) {
+        while (!open_[k].empty()) close(k, std::string(open_[k].begin()->first));
+    }
+    void registered(const std::string& id) {
+        if (id.empty()) return;
+        close(kRegister, id);
+        close(kRetry, id);
+    }
+    // Nicht mehr vorhanden = der Ordner darueber ist lesbar, der Eintrag selbst fehlt (abgezogenes Laufwerk oder Snapshot ohne Ordner: unbekannt)
+    void drop_gone(Kind k) {
+        std::vector<std::string> gone;
+        for (const auto& [key, at] : open_[k]) {
+            const auto slash = key.rfind('/');
+            if (key[0] == '/' && slash > 0 && !fs_.exists(key) && !fs_.list_dir(key.substr(0, slash)).empty()) gone.push_back(key);
+        }
+        for (const auto& key : gone) close(k, key);
+    }
+    // Einhaengepunkt eines Images: <Ordner>/<Dateiname ohne Endung>_<8 Hexziffern>
+    static bool mount_line_of(const std::string& l, const std::string& image) {
+        std::string stem = image.substr(image.rfind('/') + 1);
+        stem = stem.substr(0, stem.rfind('.'));
+        if (stem.empty() || l.size() < 9) return false;
+        const std::size_t us = l.size() - 9;
+        for (std::size_t i = us + 1; i < l.size(); ++i)
+            if (!std::isxdigit(static_cast<unsigned char>(l[i]))) return false;
+        const auto slash = l.rfind('/');
+        return l[us] == '_' && slash != std::string::npos && slash < us && l.compare(slash + 1, us - slash - 1, stem) == 0;
+    }
+
+    void read(const std::string& l) {
+        // Zu einem Fehlschlag gehoeren bis zu drei Zeilen: "[REG] FAIL: 0x...", "NOTIFY: <Text> <Name> (<ID>)" und "code=0x..." (Zeilenumbruch in der Meldung)
+        const bool after_fail = at_ > 0 && fail_at_ == at_ - 1, after_notify = at_ > 0 && notify_at_ == at_ - 1;
+        if (has(l, "ShadowMount+ v") && has(l, " FW: ")) {
+            for (int k = 0; k < kKinds; ++k) close_all(static_cast<Kind>(k));
+            title_.clear();
+        } else if (has(l, "[ACTION] Installing: ")) {
+            title_ = last_title_id(l);
+            const std::string name = without_paren_tail(after(l, "[ACTION] Installing: "));
+            id_of_[name] = title_;
+            source_taken(name);
+        } else if (has(l, "[ACTION] Remounting: ")) {
+            const std::string name = after(l, "[ACTION] Remounting: ");
+            const auto it = id_of_.find(name);
+            title_ = it == id_of_.end() ? "" : it->second;
+            source_taken(name);
+        } else if (has(l, "AppInstallAll hook is no longer installed") || has(l, "AppInstallTitleDir bridge unavailable")) {
+            add(kHook, "");
+            bridge_at_ = at_;
+        } else if (has(l, "lost hooks restored") || (has(l, "] hooks installed: ") && !has(l, "install=0"))) {
+            close_all(kHook);
+        } else if (has(l, "AppInstallAll bridge consumed: ")) {
+            title_ = last_title_id(l);
+            close_all(kHook);
+        } else if (has(l, "[REG] Installed NEW!") || has(l, "[REG] Restored.")) {
+            close_all(kHook);
+            registered(title_);
+        } else if (has(l, "[REG] Skip (already present in app.db)")) {
+            registered(title_);
+        } else if (has(l, "[REG] Installed: ") || has(l, "NOTIFY: installed game ")) {
+            registered(last_title_id(l));
+        } else if (has(l, "[REG] FAIL")) {
+            const std::string id = last_title_id(l);
+            fail_key_ = id.empty() ? title_ : id;
+            add(kRegister, fail_key_);
+            fail_at_ = at_;
+        } else if (after_notify && l.compare(0, 7, "code=0x") == 0) {
+            add(kRegister, fail_key_);
+        } else if (after_fail && has(l, "NOTIFY: ")) {
+            const std::string id = last_title_id(l);
+            if (fail_key_.empty() && !id.empty()) {  // die Titel-ID steht erst in der Meldung
+                auto& named = open_[kRegister][id];
+                auto& unnamed = open_[kRegister][""];
+                named.push_back(unnamed.back());
+                unnamed.pop_back();
+                if (unnamed.empty()) open_[kRegister].erase("");
+                fail_key_ = id;
+            }
+            add(kRegister, fail_key_);
+            notify_at_ = at_;
+        } else if (has(l, "Register failed")) {
+            // Direkt nach "bridge unavailable" ist es dieselbe Ursache (Haken verloren), kein zweiter Befund mit falschem Rat
+            if (at_ > 0 && bridge_at_ == at_ - 1) {
+                done_[at_] = true;
+                return;
+            }
+            const std::string id = last_title_id(l);
+            fail_key_ = id.empty() ? title_ : id;
+            add(kRegister, fail_key_);
+            notify_at_ = at_;
+        } else if (has(l, "launch mount unavailable: ") && has(l, " status=16")) {
+            add(kBusy, last_title_id(l));
+        } else if (has(l, "launch mount ready: ")) {
+            close_all(kBusy);
+        } else if (has(l, "runtime release start: ")) {
+            if (!open_[kBusy].count(last_title_id(l))) close_all(kBusy);
+        } else if (has(l, "[RETRY] limit reached") || has(l, "retry limit reached (")) {
+            const std::string image = after(l, "skipping image: ");
+            add(kRetry, image.empty() ? last_title_id(l) : image);
+        } else if (has(l, "reset retry counters before")) {
+            close_all(kRetry);
+        } else if (has(l, "] Mounted (")) {
+            std::vector<std::string> mounted;
+            for (const auto& [key, at] : open_[kRetry])
+                if (!key.empty() && key[0] == '/' && mount_line_of(l, key)) mounted.push_back(key);
+            for (const auto& key : mounted) close(kRetry, key);
+        } else if (has(l, "source not stable yet:")) {
+            const std::string rest = after(l, "source not stable yet:");
+            const auto open = !rest.empty() && rest.back() == ')' ? rest.rfind(" (/") : std::string::npos;
+            const std::string path = open == std::string::npos ? rest : rest.substr(open + 2, rest.size() - open - 3);
+            if (path.empty()) return;
+            if (open != std::string::npos) source_name_[path] = rest.substr(0, open);
+            add(kUnstable, path);
+        }
+    }
+    void source_taken(const std::string& name) {
+        for (const auto& [path, n] : source_name_)
+            if (n == name) close(kUnstable, path);
+    }
+
+    static constexpr std::size_t kNever = static_cast<std::size_t>(-1);
+    const IFileSystem& fs_;
+    const std::vector<std::string>& lines_;
+    std::vector<bool> done_;
+    std::map<std::string, std::vector<std::size_t>> open_[kKinds];  // Schluessel (Titel-ID, Pfad oder leer) -> Zeilen
+    std::map<std::string, std::string> id_of_, source_name_;        // Name -> Titel-ID, Pfad -> Name
+    std::string title_, fail_key_;                                  // Titel, den ShadowMount+ gerade bearbeitet
+    std::size_t at_ = 0, fail_at_ = kNever, notify_at_ = kNever, bridge_at_ = kNever;
+};
+
+void drop_resolved_smp_errors(const Platform& p, const std::string& log, Facts& f) {
+    const json* all = f.get("smp.log.lines");
+    if (!all || !all->is_array() || all->empty()) return;
+    const std::int64_t start = session_start(p), mt = p.fs().mtime(log);
+    json kept = json::array();
+    if (start <= 0 || mt <= 0 || mt + 120 >= start) {
+        std::vector<std::string> lines;
+        lines.reserve(all->size());
+        for (const auto& l : *all) lines.push_back(l.is_string() ? l.get<std::string>() : std::string());
+        const SmpOpenErrors open(p.fs(), lines);
+        for (std::size_t i = 0; i < lines.size(); ++i)
+            if (!open.done(i)) kept.push_back(std::move(lines[i]));
+    }
+    f.set("smp.log.lines", std::move(kept));
+}
+
 // "source not stable yet: <Name> (<Pfad>)" (oder nur "<Pfad>"): je Quelle zaehlen. Jeder normale Kopiervorgang erzeugt ein bis
 // zwei solche Zeilen, bevor ShadowMount+ die Quelle installiert (echtes Log: zwei Zeilen, dann "Installing:"). Nur dieselbe
 // Quelle mehrfach hintereinander deutet auf ein Problem hin; Zeilen verschiedener Quellen zaehlen nicht zusammen.
@@ -1322,6 +1518,7 @@ void collect_shadowmount(const Platform& p, Facts& f) {
     f.set("smp.hidden_sources", std::move(hidden));
 
     collect_log_lines(fs, join_path(kSmpDir, "debug.log"), f, "smp.log.lines");
+    drop_resolved_smp_errors(p, join_path(kSmpDir, "debug.log"), f);
     collect_log_lines(fs, join_path(kSmpDir, "autotune.ini"), f, "smp.autotune.lines");
 
     // Hat SM+ die Konfiguration abgelehnt, steht das im Log: "[CFG] invalid <was> at line N: <Schluessel>=<Wert>" bzw.
