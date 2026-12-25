@@ -1,6 +1,6 @@
 # Changelog
 
-## Unveröffentlicht
+## 0.7.2 (2026-12-25)
 
 - **English:** Haul (rules `2026.11.87`): Medic recognises jobs that [Haul](https://github.com/Dang3rZone/Haul) did not finish. New warnings when a game is missing because Haul was interrupted while replacing it (`haul.replace_interrupted`) and when a game is incomplete because Haul was interrupted while removing languages (`haul.languages_interrupted`), plus a note about a leftover hidden copy (`haul.copy_leftover`). The way out is always the same: start Haul once, it puts things right itself. Medic no longer offers to move such a half-done game away as an unfinished pack folder. Read from the source code of Haul 2.4.2 and checked with recreated files, not on a console running Haul.
 - **Deutsch:** Haul (Regeln `2026.11.87`): Medic erkennt Vorgänge, die [Haul](https://github.com/Dang3rZone/Haul) nicht zu Ende gebracht hat. Neue Warnungen, wenn ein Spiel fehlt, weil Haul beim Ersetzen unterbrochen wurde (`haul.replace_interrupted`), und wenn ein Spiel unvollständig ist, weil Haul beim Entfernen von Sprachen unterbrochen wurde (`haul.languages_interrupted`), dazu ein Hinweis auf eine übrig gebliebene versteckte Kopie (`haul.copy_leftover`). Der Ausweg ist immer derselbe: Haul einmal starten, es bringt das selbst in Ordnung. Medic bietet nicht mehr an, ein so angefangenes Spiel als halbfertigen Packordner wegzuschieben. Aus dem Quelltext von Haul 2.4.2 gelesen und mit nachgebauten Dateien geprüft, nicht an einer Konsole mit Haul.
@@ -8,8 +8,10 @@
 - **Deutsch:** Das Kernel-Log für das Support-Paket braucht kein `klogsrv` mehr. Medic liest den Puffer des Kernels selbst (`kern.msgbuf`) und nimmt damit anderen Werkzeugen keine Zeilen weg; `klogsrv` dient nur noch als Ersatz, falls das nicht geht. Bei vielen Fehlerzeilen bleiben jetzt die neuesten statt der ältesten. An einer PS5 Pro (FW 12.00) bestätigt.
 - **English:** The note about missing execute permission now also names Haul before 2.4.2 as a possible cause (text only, detection and repair unchanged).
 - **Deutsch:** Der Hinweis auf fehlendes Ausführungsrecht nennt jetzt auch Haul vor 2.4.2 als mögliche Ursache (nur der Text, Erkennung und Reparatur sind unverändert).
-- **English:** The stated firmware range is now 1.00 to 14.42 (READMEs, badge, docs, default in `tools/fw_compat.py`), matching the SDK that 0.7.1 is built with. Only FW 12.00 is tested. The app itself is unchanged.
-- **Deutsch:** Der genannte Firmware-Bereich ist jetzt 1.00 bis 14.42 (READMEs, Badge, Doku, Standardwert in `tools/fw_compat.py`), passend zum SDK, mit dem 0.7.1 gebaut ist. Getestet ist nur FW 12.00. Die App selbst ist unverändert.
+- **English:** The stated firmware range is now 1.00 to 14.42 (READMEs, badge, docs, default in `tools/fw_compat.py`), matching the SDK used since 0.7.1. Only FW 12.00 is tested.
+- **Deutsch:** Der genannte Firmware-Bereich ist jetzt 1.00 bis 14.42 (READMEs, Badge, Doku, Standardwert in `tools/fw_compat.py`), passend zum SDK, das seit 0.7.1 benutzt wird. Getestet ist nur FW 12.00.
+- **State of testing:** 10938 checks on the PC. A development build with the same content ran on a PS5 Pro (FW 12.00); reading the kernel log directly was confirmed there. The Haul notes were only checked with recreated files, because Haul is not installed on the test consoles.
+- **Stand der Prüfung:** 10938 Prüfungen am PC. Ein Entwicklungsstand mit demselben Inhalt lief auf einer PS5 Pro (FW 12.00), das direkte Lesen des Kernel-Logs ist dort bestätigt. Die Hinweise zu Haul sind nur mit nachgebauten Dateien geprüft, weil Haul auf den Test-Konsolen nicht installiert ist.
 
 ## 0.7.1 (2026-12-25)
 
