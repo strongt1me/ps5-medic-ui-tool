@@ -837,3 +837,27 @@ So the note could never appear on a console. Only `smp.register_failed` did, adv
 - **Evidence:** the line `bridge consumed` directly before it names title and code; it is resolved together with the error (takes effect with the next app version).
 - **With 0.7.0:** the rules work there too, but only the next app version recognises resolved errors.
 - **Fixtures:** `m2_pos_register_db_real` (German message), `m2_pos_register_db_english`, `m2_pos_register_both`, `m2_pos_register_db` (one line), `m2_neg_other_code`. No real log with this code is available; the lines come from the source code.
+
+## Addendum: Haul and the kernel log without klogsrv (25 Dec 2026, rules 2026.11.87, approved by Marc)
+
+[Haul](https://github.com/Dang3rZone/Haul) (GPL-3.0, version 2.4.2, source code read) moves, copies, replaces and trims games. Only the knowledge was taken over, no code. Its author names only FW 13.00 as tested; Haul is not installed on Marc's consoles, so the detection has only been checked with recreated files.
+
+**Interrupted jobs** (`collect_haul` in `collectors_games.cpp`). Haul notes the running step under `/data/haul` and only puts things right at its next start after an interruption (`tasks_clean_leftovers`, `repack_recover`, `replace_recover`):
+
+- `haul.replace_interrupted` (warning): `/data/haul/replace` names the copy set aside (`.replaced.haul-<n>`) and its actual place, but nothing is there. The game is missing until Haul puts it back.
+- `haul.languages_interrupted` (warning): `/data/haul/languages` names a game and the folder `.<name>.languages` is next to it. Some of the files have been moved there. Removed languages that only wait for confirmation in Haul have no such note and are not a finding.
+- `haul.copy_leftover` (note): a hidden copy that is no longer needed (`.haul-<n>` from `/data/haul/temp`, or the copy set aside when the new one is already in place). `/data/haul/temp` stays after success too, so only the existence of the named path counts.
+- **Only when Haul is not running:** no process `haul`, port 8910 not open, process list readable. The note about leftovers does not appear next to one of the other two, because one start of Haul settles everything.
+- **Protecting the half-done game:** it is taken out of `games.partial_folders`, `games.incomplete`, `games.pack_problems`, `games.index_problems` and `tiles.ghost`, also while Haul is working. Haul moves the index first; otherwise the game would look like a half-finished pack folder, and the fix for that would move it away before Haul can put its files back.
+- Medic repairs nothing here and does not talk to Haul.
+- **Fixtures:** `haul_replace_pos`, `haul_languages_pos`, `haul_leftover_pos`, `haul_running_neg`, `haul_done_neg`; tests in `tests/test_main.cpp` and `tests/test_fixes.cpp` (export).
+
+**Execute permission:** the text of `game.no_exec_permission` now also names Haul before 2.4.2. According to its changelog, games that Haul uploaded, restored or moved out of the library to internal storage or the M.2 lacked the permission. Detection and repair are unchanged.
+
+**Kernel log (D10):** Medic first reads `kern.msgbuf`, the kernel's snapshot that `dmesg` uses too (`ISystemInfo::kernel_log_snapshot`; approach from Haul, `src/klog.c`). This needs no `klogsrv`, does not open `/dev/klog` and takes no lines away from other readers.
+
+- If `kern.msgbuf` is not readable or empty, the previous way via `klogsrv` applies. `klog.source` names the way used (`msgbuf` or `klogsrv`).
+- Filter, truncation and privacy are unchanged. The **newest** 120 lines now count (previously the first 120), and the newest 200 together with the collected ones: the snapshot starts with the oldest line every time, otherwise the new ones would be missing.
+- The first line and an unfinished last line are dropped, because the ring buffer can start in the middle of a line.
+- According to Haul the buffer only goes back about three minutes (128 KiB). Medic knows what came before only from earlier check-ups of the same boot (`klog_boot.txt`).
+- Fixture file `msgbuf.txt`, tests in `tests/test_selftest.cpp`. This way has not been checked on a console yet.

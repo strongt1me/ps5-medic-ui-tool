@@ -71,6 +71,12 @@ public:
                 have_klog_ = true;
             }
         }
+        {  // msgbuf.txt: die Momentaufnahme des Kernel-Logs (kern.msgbuf); fehlt die Datei, ist sie nicht lesbar
+            std::ifstream in(root / "msgbuf.txt", std::ios::binary);
+            std::ostringstream ss;
+            if (in) ss << in.rdbuf();
+            msgbuf_ = ss.str();
+        }
         auto j = load_json_or_null(root / "system.json");
         if (!j.is_object()) return;
         fw_ = field_or(j, "fw", std::string());
@@ -143,6 +149,10 @@ public:
         out = klog_.substr(0, max_bytes);
         return true;
     }
+    bool kernel_log_snapshot(std::string& out) const override {
+        out = msgbuf_;
+        return !out.empty();
+    }
     bool local_api_get(int port, const std::string& path, std::string& body) const override {
         body.clear();
         if (port != 8097 || (path != "/api/state" && path != "/api/ampr")) return false;
@@ -158,7 +168,7 @@ public:
 
 private:
     std::int64_t boot_ = 0, now_ = 0;
-    std::string klog_, gateway_;
+    std::string klog_, msgbuf_, gateway_;
     bool probe_scripted_ = false, probe_reply_ = true;
     double probe_rtt_ = 2.0;
     int probe_loss_every_ = 0;

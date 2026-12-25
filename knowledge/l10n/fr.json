@@ -229,7 +229,7 @@
    "confidence_reason": "La taille est lue ; un système de fichiers ne tient certainement pas dans moins de 512 octets. La façon dont ShadowMount+ traite ces fichiers n'a pas été observée sur la console de test."
   },
   "game.no_exec_permission": {
-   "text": "Les fichiers de programme d'un jeu (eboot.bin, modules) n'ont pas le droit d'exécution, par exemple 0666 au lieu de 0777. La console ne démarre pas ces fichiers et signale CE-107750-0. Cela arrive souvent lors d'une copie par FTP, selon le serveur FTP. Le correctif donne le droit d'exécution à ces fichiers (0666 devient 0777) ; le contenu reste intact, annuler rétablit les anciens droits. Ils peuvent manquer de nouveau à la prochaine copie par FTP : réglez 0777 (chmod 777) par défaut dans votre client FTP. Connu aussi pour les dossiers de jeu écrits par Alembic jusqu'à 0.6.5.",
+   "text": "Les fichiers de programme d'un jeu (eboot.bin, modules) n'ont pas le droit d'exécution, par exemple 0666 au lieu de 0777. La console ne démarre pas ces fichiers et signale CE-107750-0. Cela arrive souvent lors d'une copie par FTP, selon le serveur FTP. Le correctif donne le droit d'exécution à ces fichiers (0666 devient 0777) ; le contenu reste intact, annuler rétablit les anciens droits. Ils peuvent manquer de nouveau à la prochaine copie par FTP : réglez 0777 (chmod 777) par défaut dans votre client FTP. Connu aussi pour les dossiers de jeu écrits par Alembic jusqu'à 0.6.5 et pour les jeux que Haul avant 2.4.2 a envoyés, restaurés ou sortis de la bibliothèque sur PC ou NAS.",
    "confidence_reason": "Les droits sont lus. Que la console ne démarre pas un fichier sans droit d'exécution a été observé le 13 novembre 2026 sur la console de test avec notre propre eboot.bin, et confirmé par un utilisateur (ampr-emu-ng, issue 41) avec une copie FTP."
   },
   "game.leftover_parts": {
@@ -622,6 +622,18 @@
    "text": "UniMount ne s'est pas arrêté proprement la dernière fois : son fichier /data/shadowmount/owner.json est toujours là, mais UniMount ne tourne pas, ou le fichier date d'un démarrage antérieur de la console. Il reste quand UniMount a été arrêté de force ou que la console a planté. Au prochain démarrage, UniMount reprend les anciens montages et les nettoie lui-même. Selon UniMount : si un jeu issu d'un fichier .pkg tourne, rechargez d'abord UniMount, puis fermez le jeu, sinon la console peut planter. Medic ne modifie rien.",
    "confidence_reason": "owner.json, la liste des processus et l'heure de démarrage de la console sont lus. Qu'un arrêt propre supprime le fichier figure dans la documentation d'UniMount 0.1.4 ; cela n'a pas été vérifié sur une console avec UniMount."
   },
+  "haul.replace_interrupted": {
+   "text": "Haul a été interrompu pendant un remplacement (envoi ou restauration avec « Remplacer »). L'ancienne copie est toujours sur le disque, mais cachée sous le nom entre parenthèses. Il n'y a rien à son emplacement d'origine, un jeu manque donc. Lancez Haul une fois (envoyez haul.elf) : à son démarrage, il remet lui-même l'ancienne copie en place, ensuite vous pouvez recommencer l'envoi. Ne renommez pas et ne supprimez pas la copie cachée à la main. Medic ne modifie rien.",
+   "confidence_reason": "Medic lit la note de Haul (/data/haul/replace), vérifie si les deux chemins qu'elle contient existent et lit la liste des processus. Que Haul remette la copie en place au démarrage figure dans le code source de Haul 2.4.2 ; cela n'a pas été vérifié sur une console avec Haul."
+  },
+  "haul.languages_interrupted": {
+   "text": "Haul a été interrompu pendant qu'il retirait des langues d'un jeu ou les remettait. Une partie des fichiers se trouve donc dans le dossier caché à côté (nom entre parenthèses). D'ici là, le jeu est incomplet et ne démarre peut-être pas. Lancez Haul une fois (envoyez haul.elf) : à son démarrage, il remet lui-même les fichiers en place, ensuite vous pouvez de nouveau retirer les langues. Ne déplacez pas et ne supprimez pas à la main le dossier du jeu ni le dossier caché. Medic ne modifie rien.",
+   "confidence_reason": "Medic lit la note de Haul (/data/haul/languages), vérifie si le dossier caché existe et lit la liste des processus. Que Haul remette les fichiers en place au démarrage figure dans le code source de Haul 2.4.2 ; cela n'a pas été vérifié sur une console avec Haul."
+  },
+  "haul.copy_leftover": {
+   "text": "Une opération interrompue dans Haul (copie, déplacement, envoi ou retrait de langues) a laissé une copie cachée dont plus personne n'a besoin. Elle ne fait qu'occuper de l'espace. Lancez Haul une fois (envoyez haul.elf) : à son démarrage, il supprime lui-même ces restes. Medic ne modifie rien.",
+   "confidence_reason": "Medic lit les notes de Haul sous /data/haul, vérifie si le chemin qu'elles contiennent existe encore et lit la liste des processus. Que Haul supprime ces restes au démarrage figure dans le code source de Haul 2.4.2 ; cela n'a pas été vérifié sur une console avec Haul."
+  },
   "hen.aniketos_migration_failed": {
    "text": "AniketosHEN n'a pas pu reprendre les données d'OnionHEN (réglages, payloads, plugins, cheats). En attendant, AniketosHEN lit seulement les réglages de /data/OnionHEN/config.ini ; vos payloads, plugins et cheats manquent dans le menu. La ligne de migration.log (preuve) donne la raison, souvent trop peu d'espace libre : AniketosHEN veut encore 2 Go libres après la copie. Avec « failed », AniketosHEN réessaie au prochain démarrage. Avec « gave-up », il a abandonné après trois essais ou à cause de la taille (plus de 30 000 fichiers ou 1 Go) ; pour un nouvel essai, corrigez la cause et déplacez le fichier .migration_attempts hors de /data/AniketosHEN (sans le supprimer). /data/OnionHEN reste intact.",
    "confidence_reason": "AniketosHEN écrit lui-même le résultat de chaque essai dans migration.log ; Medic lit la dernière ligne tant que la marque du transfert terminé manque."
@@ -686,7 +698,7 @@
    "text": "Bases de données (contenu)"
   },
   "klog": {
-   "text": "Journal du noyau (depuis la dernière lecture)"
+   "text": "Journal du noyau (seulement ce que contient encore le tampon)"
   },
   "game_runtime": {
    "text": "Bibliothèque d'exécution et packs des jeux (dossiers et images)"

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "db_version": "2026.11.86",
+  "db_version": "2026.11.87",
   "metrics": [
     {
       "id": "cpu_temp",
@@ -217,8 +217,8 @@
     {
       "id": "klog",
       "text": {
-        "de": "Kernel-Log (Rückstau seit dem letzten Lesen)",
-        "en": "Kernel log (backlog since the last read)"
+        "de": "Kernel-Log (nur was der Puffer noch enthält)",
+        "en": "Kernel log (only what the buffer still holds)"
       },
       "tested_when": {
         "all": [
@@ -2580,8 +2580,8 @@
         ]
       },
       "text": {
-        "de": "Programmdateien eines Spiels (eboot.bin, Module) haben kein Ausführungsrecht, zum Beispiel 0666 statt 0777. Die Konsole startet solche Dateien nicht und meldet CE-107750-0. Das passiert oft beim Kopieren per FTP, je nach FTP-Server. Der Fix setzt das Ausführungsrecht dieser Dateien (aus 0666 wird 0777); der Inhalt bleibt unberührt, Rückgängig stellt die alten Rechte wieder her. Beim nächsten Kopieren per FTP können sie wieder fehlen: stelle im FTP-Programm 0777 (chmod 777) als Standard ein. Bekannt auch bei Spielordnern, die Alembic bis 0.6.5 geschrieben hat.",
-        "en": "Program files of a game (eboot.bin, modules) have no execute permission, for example 0666 instead of 0777. The console does not start such files and reports CE-107750-0. This often happens when copying over FTP, depending on the FTP server. The fix sets the execute permission of these files (0666 becomes 0777); the content stays untouched, undo restores the old permissions. They can be missing again the next time you copy over FTP: set 0777 (chmod 777) as the default in your FTP program. Also known for game folders written by Alembic up to 0.6.5."
+        "de": "Programmdateien eines Spiels (eboot.bin, Module) haben kein Ausführungsrecht, zum Beispiel 0666 statt 0777. Die Konsole startet solche Dateien nicht und meldet CE-107750-0. Das passiert oft beim Kopieren per FTP, je nach FTP-Server. Der Fix setzt das Ausführungsrecht dieser Dateien (aus 0666 wird 0777); der Inhalt bleibt unberührt, Rückgängig stellt die alten Rechte wieder her. Beim nächsten Kopieren per FTP können sie wieder fehlen: stelle im FTP-Programm 0777 (chmod 777) als Standard ein. Bekannt auch bei Spielordnern, die Alembic bis 0.6.5 geschrieben hat, und bei Spielen, die Haul vor 2.4.2 hochgeladen, wiederhergestellt oder aus der PC- oder NAS-Bibliothek geholt hat.",
+        "en": "Program files of a game (eboot.bin, modules) have no execute permission, for example 0666 instead of 0777. The console does not start such files and reports CE-107750-0. This often happens when copying over FTP, depending on the FTP server. The fix sets the execute permission of these files (0666 becomes 0777); the content stays untouched, undo restores the old permissions. They can be missing again the next time you copy over FTP: set 0777 (chmod 777) as the default in your FTP program. Also known for game folders written by Alembic up to 0.6.5 and for games that Haul before 2.4.2 uploaded, restored or moved out of the PC or NAS library."
       },
       "evidence": "games.noexec[].path",
       "fix": "chmod_exec",
@@ -4172,6 +4172,90 @@
         "reason": {
           "de": "Gelesen werden owner.json, die Prozessliste und die Startzeit der Konsole. Dass ein sauberes Ende die Datei löscht, steht in der Dokumentation von UniMount 0.1.4; an einer Konsole mit UniMount ist es nicht geprüft.",
           "en": "owner.json, the process list and the start time of the console are read. That a clean shutdown deletes the file is stated in the documentation of UniMount 0.1.4; it has not been checked on a console running UniMount."
+        }
+      }
+    },
+    {
+      "id": "haul.replace_interrupted",
+      "severity": "warning",
+      "when": {
+        "all": [
+          {
+            "fact": "haul.replace.desc",
+            "exists": true
+          }
+        ]
+      },
+      "text": {
+        "de": "Haul wurde unterbrochen, während es etwas ersetzt hat (Hochladen oder Wiederherstellen mit „Ersetzen“). Die bisherige Fassung liegt noch auf dem Laufwerk, aber versteckt unter dem Namen in Klammern. An ihrem eigentlichen Platz liegt nichts, ein Spiel fehlt deshalb. Starte Haul einmal (haul.elf senden): Es legt die bisherige Fassung beim Start selbst zurück, danach kannst du das Hochladen wiederholen. Benenne die versteckte Kopie nicht von Hand um und lösche sie nicht. Medic ändert nichts.",
+        "en": "Haul was interrupted while replacing something (upload or restore with “Replace”). The previous copy is still on the drive but hidden under the name in brackets. Nothing is in its actual place, so a game is missing. Start Haul once (send haul.elf): it puts the previous copy back by itself when it starts, after that you can repeat the upload. Do not rename or delete the hidden copy by hand. Medic changes nothing."
+      },
+      "evidence": "haul.replace.desc",
+      "fix": null,
+      "source": "https://github.com/Dang3rZone/Haul/blob/main/src/tasks.c",
+      "verified": "todo",
+      "confidence": {
+        "level": "medium",
+        "basis": "derived",
+        "reason": {
+          "de": "Gelesen werden die eigene Notiz von Haul (/data/haul/replace), ob es die beiden Pfade darin gibt und die Prozessliste. Dass Haul die Fassung beim Start zurücklegt, steht im Quelltext von Haul 2.4.2; an einer Konsole mit Haul ist es nicht geprüft.",
+          "en": "Haul's own note (/data/haul/replace), whether the two paths in it exist, and the process list are read. That Haul puts the copy back at start is in the source code of Haul 2.4.2; it has not been checked on a console running Haul."
+        }
+      }
+    },
+    {
+      "id": "haul.languages_interrupted",
+      "severity": "warning",
+      "when": {
+        "all": [
+          {
+            "fact": "haul.languages.desc",
+            "exists": true
+          }
+        ]
+      },
+      "text": {
+        "de": "Haul wurde unterbrochen, während es Sprachen aus einem Spiel entfernt oder zurückgelegt hat. Ein Teil der Dateien liegt deshalb im versteckten Ordner daneben (Name in Klammern). Das Spiel ist so lange unvollständig und startet womöglich nicht. Starte Haul einmal (haul.elf senden): Es legt die Dateien beim Start selbst zurück, danach kannst du die Sprachen erneut entfernen. Verschiebe oder lösche weder den Spielordner noch den versteckten Ordner von Hand. Medic ändert nichts.",
+        "en": "Haul was interrupted while removing languages from a game or putting them back. Some of the files are therefore in the hidden folder next to it (name in brackets). Until then the game is incomplete and may not start. Start Haul once (send haul.elf): it puts the files back by itself when it starts, after that you can remove the languages again. Do not move or delete the game folder or the hidden folder by hand. Medic changes nothing."
+      },
+      "evidence": "haul.languages.desc",
+      "fix": null,
+      "source": "https://github.com/Dang3rZone/Haul/blob/main/src/repack.c",
+      "verified": "todo",
+      "confidence": {
+        "level": "medium",
+        "basis": "derived",
+        "reason": {
+          "de": "Gelesen werden die eigene Notiz von Haul (/data/haul/languages), ob es den versteckten Ordner gibt und die Prozessliste. Dass Haul die Dateien beim Start zurücklegt, steht im Quelltext von Haul 2.4.2; an einer Konsole mit Haul ist es nicht geprüft.",
+          "en": "Haul's own note (/data/haul/languages), whether the hidden folder exists, and the process list are read. That Haul puts the files back at start is in the source code of Haul 2.4.2; it has not been checked on a console running Haul."
+        }
+      }
+    },
+    {
+      "id": "haul.copy_leftover",
+      "severity": "info",
+      "when": {
+        "all": [
+          {
+            "fact": "haul.leftover",
+            "exists": true
+          }
+        ]
+      },
+      "text": {
+        "de": "Von einem abgebrochenen Vorgang in Haul (Kopieren, Verschieben, Hochladen oder Sprachen entfernen) ist eine versteckte Kopie übrig, die niemand mehr braucht. Sie belegt nur Speicherplatz. Starte Haul einmal (haul.elf senden): Es löscht solche Reste beim Start selbst. Medic ändert nichts.",
+        "en": "An interrupted job in Haul (copying, moving, uploading or removing languages) left a hidden copy behind that is no longer needed. It only takes up space. Start Haul once (send haul.elf): it deletes such leftovers by itself when it starts. Medic changes nothing."
+      },
+      "evidence": "haul.leftover",
+      "fix": null,
+      "source": "https://github.com/Dang3rZone/Haul/blob/main/src/tasks.c",
+      "verified": "todo",
+      "confidence": {
+        "level": "medium",
+        "basis": "derived",
+        "reason": {
+          "de": "Gelesen werden die eigenen Notizen von Haul unter /data/haul, ob es den Pfad darin noch gibt und die Prozessliste. Dass Haul solche Reste beim Start löscht, steht im Quelltext von Haul 2.4.2; an einer Konsole mit Haul ist es nicht geprüft.",
+          "en": "Haul's own notes under /data/haul, whether the path in them still exists, and the process list are read. That Haul deletes such leftovers at start is in the source code of Haul 2.4.2; it has not been checked on a console running Haul."
         }
       }
     },

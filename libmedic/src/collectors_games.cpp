@@ -1899,4 +1899,79 @@ void collect_tool_traces(const Platform& p, Facts& f) {
     f.set("games.playgo_dat_bad", std::move(pdat));
 }
 
+// ---------------------------------------------------------------------------------------------------------------------------------------------------------------
+// Haul (Dang3rZone/Haul 2.4.2, GPL-3.0; src/tasks.c und src/repack.c am 25. Dez. 2026 gelesen) kopiert, ersetzt und kuerzt Spiele ueber versteckte Namen und
+// merkt sich den laufenden Schritt unter /data/haul. Bricht es ab, bringt erst sein naechster Start alles in Ordnung; bis dahin:
+//   haul.replace.{path,aside,desc}      /data/haul/replace ("<Ordner>/.replaced.haul-<n>", Nullbyte, eigentlicher Pfad): die bisherige Fassung liegt beiseite, am
+//                                       eigentlichen Platz liegt nichts (replace_recover legt sie zurueck)
+//   haul.languages.{path,shelf,desc}    /data/haul/languages (Spielordner): Dateien liegen zum Teil im Ordner ".<Name>.languages" daneben (repack_recover)
+//   haul.leftover                       versteckte Kopie, die niemand mehr braucht: /data/haul/temp ("<Ordner>/.haul-<n>"; die Datei bleibt auch nach Erfolg
+//                                       stehen, es zaehlt nur, ob es den Pfad noch gibt) oder die beiseitegelegte Fassung, wenn die neue schon am Platz liegt
+// Gemeldet wird nur, wenn Haul nachweislich nicht laeuft (sonst fehlen desc und leftover), und der Rest nicht neben den beiden anderen: Ein Start von Haul
+// erledigt alles zusammen. Laeuft als letzter Collector, denn das angefangene Spiel faellt aus den Listen der anderen heraus: Deren Rat waere falsch, und
+// der Fix fuer halbfertige Packordner (game.partial_folder) wuerde es wegschieben, bevor Haul seine Dateien zuruecklegen kann. Das gilt auch, waehrend Haul
+// gerade daran arbeitet.
+void collect_haul(const Platform& p, Facts& f) {
+    const IFileSystem& fs = p.fs();
+    auto good_path = [](const std::string& s) {
+        return s.size() > 2 && s.size() <= 1024 && s[0] == '/' && s.back() != '/' && (s + "/").find("/../") == std::string::npos &&
+               std::none_of(s.begin(), s.end(), [](unsigned char c) { return c < 0x20; });
+    };
+    auto dir_of = [](const std::string& s) { return s.substr(0, s.rfind('/') + 1); };
+    auto name_of = [](const std::string& s) { return s.substr(s.rfind('/') + 1); };
+
+    std::string replaced, aside, trimmed, shelf, leftover, text;
+    if (read_small(fs, "/data/haul/replace", 4096, text)) {
+        const auto nul = text.find('\0');
+        const std::string a = text.substr(0, nul), dest = nul == std::string::npos ? std::string() : text.substr(nul + 1);
+        if (good_path(a) && good_path(dest) && name_of(a).rfind(".replaced.haul-", 0) == 0 && dir_of(a) == dir_of(dest) && fs.exists(a)) {
+            if (fs.exists(dest)) {
+                leftover = a;
+            } else {
+                replaced = dest;
+                aside = a;
+            }
+        }
+    }
+    if (read_small(fs, "/data/haul/languages", 4096, text) && good_path(text)) {
+        const std::string s = dir_of(text) + "." + name_of(text) + ".languages";
+        if (fs.exists(s)) {
+            trimmed = text;
+            shelf = s;
+        }
+    }
+    if (read_small(fs, "/data/haul/temp", 4096, text) && good_path(text) && name_of(text).rfind(".haul-", 0) == 0 && fs.exists(text)) leftover = text;
+    if (replaced.empty() && trimmed.empty() && leftover.empty()) return;
+
+    json& root = f.root();
+    auto drop = [&](const char* group, const char* list, const char* key) {
+        if (!root.contains(group) || !root[group].is_object() || !root[group].contains(list) || !root[group][list].is_array()) return;
+        json kept = json::array();
+        for (auto& e : root[group][list])
+            if (const std::string path = jstr(e, key); path.empty() || (path != replaced && path != trimmed)) kept.push_back(std::move(e));
+        root[group][list] = std::move(kept);
+    };
+    for (const char* list : {"partial_folders", "incomplete", "pack_problems", "index_problems"}) drop("games", list, "path");
+    drop("tiles", "ghost", "source");
+    if (const json* rt = f.get("games.runtime"); rt && rt->is_array())
+        for (auto& e : root["games"]["runtime"])
+            if (e.is_object() && !trimmed.empty() && jstr(e, "path") == trimmed) e.erase("index_missing");
+
+    // Ohne Prozessliste keine Aussage: vielleicht arbeitet Haul gerade
+    const json* procs = f.get("proc.running");
+    const bool stopped = procs && procs->is_array() && std::find(procs->begin(), procs->end(), json("haul")) == procs->end() &&
+                         p.sys().local_port_state(8910) != PortState::Open;
+    if (!replaced.empty()) {
+        f.set("haul.replace.path", replaced);
+        f.set("haul.replace.aside", aside);
+        if (stopped) f.set("haul.replace.desc", replaced + " (" + name_of(aside) + ")");
+    }
+    if (!trimmed.empty()) {
+        f.set("haul.languages.path", trimmed);
+        f.set("haul.languages.shelf", shelf);
+        if (stopped) f.set("haul.languages.desc", trimmed + " (" + name_of(shelf) + ")");
+    }
+    if (stopped && replaced.empty() && trimmed.empty()) f.set("haul.leftover", leftover);
+}
+
 }  // namespace medic

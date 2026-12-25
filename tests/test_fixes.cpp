@@ -921,6 +921,25 @@ void stack_tests() {
         CHECK(cfg.find("password = ***") != std::string::npos || cfg.find("password=***") != std::string::npos || cfg.find("password= ***") != std::string::npos, "Export: Schluessel bleibt, Wert ist ***");
         CHECK(cfg.find("host = x.x.x.x") != std::string::npos && cfg.find("192.0.2.1") == std::string::npos && cfg.find("kommentar") == std::string::npos && cfg.find("# password = ***") != std::string::npos, "Export: IP-Adresse maskiert, auch ein auskommentiertes Passwort wird geschwaerzt");
     }
+    // Haul: ein Export ergibt am PC dieselben Fakten; auch wenn die neue Fassung schon am Platz liegt und nur die alte uebrig ist
+    for (const char* name : {"haul_replace_pos", "haul_languages_pos", "haul_leftover_pos", "haul_replace_pos+neu"}) {
+        const std::string n = name;
+        const bool both = n.size() > 4 && n.compare(n.size() - 4, 4, "+neu") == 0;
+        TempCopy tmp(both ? n.substr(0, n.size() - 4) : n);
+        if (both) {
+            fs::create_directories(tmp.dir / "fs/data/homebrew/PPSA09990-app");
+            fs::remove(tmp.dir / "fs/data/haul/temp");
+        }
+        auto p = make_snapshot_platform(tmp.dir.string(), true);
+        const Facts f = collect_all(*p);
+        const json* before = f.get("haul");
+        CHECK(before && before->size() == 1 && (!both || (f.get("haul.leftover") && f.get("haul.leftover")->get<std::string>() == "/data/homebrew/.replaced.haul-4")), "Haul (" + n + "): genau eine Sache gemeldet");
+        const fs::path dest = tmp.dir / "export";
+        const ExportResult er = export_snapshot(*p, f, dest.string(), "20261225T100000Z");
+        const Facts g = collect_all(*make_snapshot_platform(dest.string(), false));
+        const json* after = g.get("haul");
+        CHECK(er.ok && before && after && *before == *after, "Haul (" + n + "): der Export ergibt denselben Befund (" + (after ? after->dump() : std::string("fehlt")) + ")");
+    }
     // Ein Symlink als Zwischenordner fuehrt Schreiben nicht aus den erlaubten Ordnern hinaus (ab der dritten Pfadstufe)
     {
         TempCopy tmp("smp2_neg_same_names");

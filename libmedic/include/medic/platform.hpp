@@ -191,6 +191,12 @@ public:
         out.clear();
         return false;
     }
+    // Momentaufnahme des Kernel-Logs (sysctl kern.msgbuf, wie dmesg; Marc, 25. Dez. 2026, Weg aus Haul src/klog.c): braucht keinen klogsrv, oeffnet
+    // /dev/klog nicht und nimmt keinem anderen Leser Zeilen weg. Nur was der Ringpuffer noch enthaelt. false: nicht lesbar oder leer.
+    virtual bool kernel_log_snapshot(std::string& out) const {
+        out.clear();
+        return false;
+    }
 };
 
 // Buendelt die drei Interfaces.
@@ -208,6 +214,8 @@ struct Platform {
 //   <root>/procs.json    ["etaHEN", "shadowmountplus", ...]; Eintraege duerfen Objekte sein: {"name":"kstuff.elf","start":1794060758}
 //   <root>/modes.json    {"/data/homebrew/X/eboot.bin": "0666", ...} (Zahl oder Oktal-Text): Dateimodi fuer IFileSystem::file_mode; ohne die Datei sind
 //                        sie unbekannt (die echten Modi des Git-Checkouts zaehlen nie)
+//   <root>/klog.txt      Kernel-Log, wie ihn klogsrv liefert (Port 3232); fehlt die Datei, ist der Port nicht erreichbar
+//   <root>/msgbuf.txt    Kernel-Log als Momentaufnahme (kernel_log_snapshot); fehlt die Datei, ist sie nicht lesbar
 //   <root>/system.json   {"fw":"4.03","model":"...","storage":[{"mount":"/data","total":..,"free":..,"fstype":"bfs","ro":false}],
 //                         "components":{"kstuff":{"version":"1.10","origin":"echostretch"},"smp":{"version":"1.7"}},
 //                         "boot":1794060571, "now":1795500000, "ports":{"9021":true}, "temp":{"cpu":36,"soc":34}}

@@ -837,3 +837,27 @@ Der Hinweis konnte an einer Konsole also nie erscheinen. Es kam nur `smp.registe
 - **Beleg:** Die Zeile `bridge consumed` direkt davor nennt Titel und Code; sie gilt mit dem Fehler zusammen als erledigt (wirkt mit der nächsten App-Version).
 - **Mit 0.7.0:** Die Regeln wirken auch dort, erledigte Fehler erkennt aber erst die nächste App-Version.
 - **Fixtures:** `m2_pos_register_db_real` (deutsche Meldung), `m2_pos_register_db_english`, `m2_pos_register_both`, `m2_pos_register_db` (einzeilig), `m2_neg_other_code`. Ein echtes Log mit diesem Code liegt nicht vor; die Zeilen stammen aus dem Quelltext.
+
+## Nachtrag: Haul und das Kernel-Log ohne klogsrv (25. Dez. 2026, Regeln 2026.11.87, Freigabe von Marc)
+
+[Haul](https://github.com/Dang3rZone/Haul) (GPL-3.0, Fassung 2.4.2, Quelltext gelesen) verschiebt, kopiert, ersetzt und kürzt Spiele. Übernommen ist nur das Wissen, kein Code. Der Autor nennt nur FW 13.00 als getestet; auf Marcs Konsolen ist Haul nicht installiert, die Erkennung ist deshalb nur mit nachgebauten Dateien geprüft.
+
+**Abgebrochene Vorgänge** (`collect_haul` in `collectors_games.cpp`). Haul merkt sich den laufenden Schritt unter `/data/haul` und bringt nach einem Abbruch erst beim nächsten Start alles in Ordnung (`tasks_clean_leftovers`, `repack_recover`, `replace_recover`):
+
+- `haul.replace_interrupted` (Warnung): `/data/haul/replace` nennt die beiseitegelegte Fassung (`.replaced.haul-<n>`) und ihren eigentlichen Platz, dort liegt aber nichts. Das Spiel fehlt, bis Haul es zurücklegt.
+- `haul.languages_interrupted` (Warnung): `/data/haul/languages` nennt ein Spiel, und daneben liegt der Ordner `.<Name>.languages`. Die Dateien sind zum Teil dorthin verschoben. Entfernte Sprachen, die nur auf die Bestätigung in Haul warten, haben keine solche Notiz und sind kein Befund.
+- `haul.copy_leftover` (Hinweis): eine versteckte Kopie, die niemand mehr braucht (`.haul-<n>` aus `/data/haul/temp` oder die beiseitegelegte Fassung, wenn die neue schon am Platz liegt). `/data/haul/temp` bleibt auch nach Erfolg stehen, deshalb zählt nur, ob es den genannten Pfad noch gibt.
+- **Nur wenn Haul nicht läuft:** kein Prozess `haul`, Port 8910 nicht offen, Prozessliste lesbar. Der Hinweis zu Resten erscheint nicht neben einem der beiden anderen, denn ein Start von Haul erledigt alles zusammen.
+- **Schutz des angefangenen Spiels:** Es fällt aus `games.partial_folders`, `games.incomplete`, `games.pack_problems`, `games.index_problems` und `tiles.ghost` heraus, auch während Haul arbeitet. Haul verschiebt den Index zuerst; das Spiel sähe sonst wie ein halbfertiger Packordner aus, und der Fix dazu würde es wegschieben, bevor Haul seine Dateien zurücklegen kann.
+- Medic repariert hier nichts und spricht Haul nicht an.
+- **Fixtures:** `haul_replace_pos`, `haul_languages_pos`, `haul_leftover_pos`, `haul_running_neg`, `haul_done_neg`; Tests in `tests/test_main.cpp` und `tests/test_fixes.cpp` (Export).
+
+**Ausführungsrecht:** Der Text von `game.no_exec_permission` nennt jetzt auch Haul vor 2.4.2. Laut dessen Änderungsliste fehlte Spielen das Recht, die Haul auf den internen Speicher oder die M.2 hochgeladen, wiederhergestellt oder aus der Bibliothek geholt hat. Erkennung und Reparatur sind unverändert.
+
+**Kernel-Log (D10):** Medic liest zuerst `kern.msgbuf`, die Momentaufnahme des Kernels, die auch `dmesg` benutzt (`ISystemInfo::kernel_log_snapshot`; Weg aus Haul, `src/klog.c`). Das braucht keinen `klogsrv`, öffnet `/dev/klog` nicht und nimmt anderen Lesern keine Zeilen weg.
+
+- Ist `kern.msgbuf` nicht lesbar oder leer, bleibt es beim bisherigen Weg über `klogsrv`. `klog.source` nennt den benutzten Weg (`msgbuf` oder `klogsrv`).
+- Filter, Kürzung und Datenschutz sind unverändert. Es zählen jetzt die **neuesten** 120 Zeilen (vorher die ersten 120) und die neuesten 200 mit den gesammelten: Die Momentaufnahme beginnt jedes Mal beim Ältesten, sonst fehlte das Neue.
+- Die erste und eine unfertige letzte Zeile fallen weg, weil der Ringpuffer mitten in einer Zeile beginnen kann.
+- Der Puffer reicht laut Haul nur rund drei Minuten zurück (128 KiB). Was davor war, kennt Medic nur aus früheren Check-ups desselben Starts (`klog_boot.txt`).
+- Fixture-Datei `msgbuf.txt`, Tests in `tests/test_selftest.cpp`. An einer Konsole ist dieser Weg noch nicht geprüft.

@@ -2268,18 +2268,31 @@ static std::int64_t klog_header_epoch(const std::string& line) {
     return std::stoll(digits);
 }
 
-// Kernel-Log (klogsrv, Port 3232; Freigabe von Marc, D10). Das Lesen VERBRAUCHT, was sich seit dem letzten Leser angesammelt hat; ein Check-up
-// sieht also den Rueckstau seit dem letzten Lesen (nach dem Start: alles seit dem Start, soweit der Puffer reicht), spaeter nur Neues. "Nichts im
-// Kernel-Log" heisst deshalb nie "in Ordnung". Gelesen wird hoechstens 256 KiB in 1,5 s, nichts wird gesendet. Es bleiben nur Zeilen mit
-// Fehlerwoertern oder von kstuff bzw. dem Kernel (Warnung/Fehler), ohne Prioritaetsvorsatz, auf 220 Zeichen gekuerzt, ohne Doppelte, hoechstens 120;
-// Ausgaben von Payloads ("[payload.elf]", darunter Medic selbst) werden uebersprungen, sonst laese Medic seine eigene Ausgabe.
-// klog.readable (1 = Verbindung kam zustande), klog.total_lines, klog.lines[]
+// Kernel-Log (Freigabe von Marc, D10). Zuerst die Momentaufnahme des Kernels (kern.msgbuf, Marc 25. Dez. 2026): Sie braucht keinen klogsrv, und das
+// Lesen verbraucht nichts. Ist sie nicht lesbar, bleibt klogsrv (Port 3232); dort VERBRAUCHT das Lesen, was sich seit dem letzten Leser angesammelt hat.
+// Beide zeigen nur, was der Puffer noch enthaelt. "Nichts im Kernel-Log" heisst deshalb nie "in Ordnung". Von klogsrv kommen hoechstens 256 KiB in 1,5 s,
+// nichts wird gesendet. Es bleiben nur Zeilen mit Fehlerwoertern oder von kstuff bzw. dem Kernel (Warnung/Fehler), ohne Prioritaetsvorsatz, auf 220 Zeichen
+// gekuerzt, ohne Doppelte, die juengsten 120; Ausgaben von Payloads ("[payload.elf]", darunter Medic selbst) werden uebersprungen, sonst laese Medic
+// seine eigene Ausgabe.
+// klog.readable (1 = gelesen), klog.source (msgbuf | klogsrv), klog.total_lines, klog.lines[]
+constexpr std::size_t kKlogNewMax = 120, kKlogAllMax = 200;
+
 void collect_klog(const Platform& p, Facts& f) {
     std::string raw;
-    if (!p.sys().read_local_stream(3232, 256u << 10, 1500, raw)) return;
+    const bool snapshot = p.sys().kernel_log_snapshot(raw);
+    if (snapshot) {
+        std::replace(raw.begin(), raw.end(), '\0', '\n');
+        // Der Ringpuffer beginnt mitten in einer Zeile, und die letzte wird vielleicht gerade geschrieben: beide weglassen, sonst kaeme bei jedem
+        // Check-up ein anderes Bruchstueck in die gesammelte Datei.
+        const auto first = raw.find('\n'), last = raw.rfind('\n');
+        raw = first == std::string::npos ? std::string() : raw.substr(first + 1, last - first);
+    } else if (!p.sys().read_local_stream(3232, 256u << 10, 1500, raw)) {
+        return;
+    }
     f.set("klog.readable", 1);
+    f.set("klog.source", snapshot ? "msgbuf" : "klogsrv");
     static const std::regex interesting(R"(error|fail|panic|fatal|crash|assert|\[kstuff\.elf\]|\[KERNEL\] (WARNING|ERROR))", std::regex::icase | std::regex::ECMAScript);
-    json lines = json::array();
+    std::vector<std::string> found;
     std::set<std::string> seen;
     long total = 0;
     for (std::string line : split_lines(raw)) {
@@ -2291,26 +2304,30 @@ void collect_klog(const Platform& p, Facts& f) {
             if (gt != std::string::npos && gt <= 5) line.erase(0, gt + 1);
         }
         if (line.find("[payload.elf]") != std::string::npos) continue;
+        if (line.size() > 2000) line.resize(2000);  // vor dem regulaeren Ausdruck: eine ueberlange Zeile brachte std::regex schon zum Absturz
         if (!std::regex_search(line, interesting)) continue;
         if (line.size() > 220) line.resize(220);
-        if (lines.size() < 120 && seen.insert(line).second) lines.push_back(line);
+        if (seen.insert(line).second) found.push_back(line);
     }
+    if (found.size() > kKlogNewMax) found.erase(found.begin(), found.end() - kKlogNewMax);  // die Momentaufnahme beginnt jedes Mal beim Aeltesten: das Neueste zaehlt
+    const json lines = found;
     f.set("klog.total_lines", total);
     f.set("klog.new_lines", lines);  // nur der Strom dieses Lesens; persist_klog haengt sie an die Datei
     // Zeilen aus fruehren Check-ups desselben Konsolenstarts (Datei von persist_klog) dazunehmen: die neuen kommen zuletzt
-    json all = json::array();
+    std::vector<std::string> all;
     std::set<std::string> have;
     std::string stored;
     if (p.fs().read_file(kKlogBootPath, stored)) {
         const auto old_lines = split_lines(stored);
         if (!old_lines.empty() && same_session(p, klog_header_epoch(old_lines[0])))
-            for (std::size_t i = 1; i < old_lines.size() && all.size() < 200; ++i)
+            for (std::size_t i = 1; i < old_lines.size(); ++i)
                 if (!old_lines[i].empty() && have.insert(old_lines[i]).second) all.push_back(old_lines[i]);
     }
     f.set("klog.persisted_lines", static_cast<long>(all.size()));
-    for (const auto& l : lines)
-        if (all.size() < 200 && have.insert(l.get<std::string>()).second) all.push_back(l);
-    f.set("klog.lines", std::move(all));
+    for (const auto& l : found)
+        if (have.insert(l).second) all.push_back(l);
+    if (all.size() > kKlogAllMax) all.erase(all.begin(), all.end() - kKlogAllMax);
+    f.set("klog.lines", json(all));
 }
 
 bool persist_klog(Platform& p, const Facts& facts) {
@@ -2430,7 +2447,7 @@ static void apply_title_names(Facts& f) {
 Facts collect_all(const Platform& p, const std::function<void(int, int)>& progress) {
     Facts f;
     json failed = json::array();
-    constexpr int kSteps = 42;  // 40 Collectors + Namen + Gateway (nur fuer die Fortschrittsanzeige; Abweichungen schaden nicht)
+    constexpr int kSteps = 43;  // 41 Collectors + Namen + Gateway (nur fuer die Fortschrittsanzeige; Abweichungen schaden nicht)
     int done = 0;
     // Jeder Collector einzeln: ein Fehler (z. B. beschaedigtes JSON in einer von Hand bearbeiteten Datei) beendet nicht den ganzen Check-up,
     // sondern wird als collector.failed vermerkt; die uebrigen Fakten bleiben gueltig (Audit 12. Nov. 2026)
@@ -2485,6 +2502,7 @@ Facts collect_all(const Platform& p, const std::function<void(int, int)>& progre
     MEDIC_RUN(collect_app_registry);
     MEDIC_RUN(collect_content_leftovers);
     MEDIC_RUN(collect_ghost_tiles);
+    MEDIC_RUN(collect_haul);  // zuletzt: nimmt sein Spiel aus den Listen der anderen heraus
 #undef MEDIC_RUN
     run("titles.apply", [&] { apply_title_names(f); });
     run("net.gateway", [&] {
