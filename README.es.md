@@ -7,7 +7,7 @@
 **Chequeo, diagnóstico en lenguaje claro y reparación segura para consolas PS5 con jailbreak, como aplicación a pantalla completa para el televisor con DualSense.**
 
 ![Versión](https://img.shields.io/badge/Versión-0.7.1-1f6feb)
-![Firmware](https://img.shields.io/badge/FW-1.00%20a%2014.22-2ea44f)
+![Firmware](https://img.shields.io/badge/FW-1.00%20a%2014.42-2ea44f)
 ![Licencia](https://img.shields.io/badge/Licencia-GPL--3.0--or--later-blue)
 ![Plataforma](https://img.shields.io/badge/Plataforma-PS5%20Payload-003791)
 ![Idiomas](https://img.shields.io/badge/Idiomas-DE%20%C2%B7%20EN%20%C2%B7%20FR%20%C2%B7%20IT%20%C2%B7%20ES-lightgrey)
@@ -22,7 +22,7 @@
 
 **PS5 Medic** revisa en una PS5 con jailbreak el **estado en vivo** de la configuración de Homebrew (firmware, cadena de jailbreak, kstuff, ShadowMount+, payloads, juegos, archivos, configuración), explica las causas conocidas de los fallos **en lenguaje claro** y, cuando es posible hacerlo con seguridad, repara **con copia de seguridad y función de deshacer**. Un solo botón: *Iniciar chequeo*.
 
-> **Firmware:** La aplicación funciona con los firmwares **1.00 a 14.22** (siempre que el jailbreak funcione en ellos). Hasta ahora se ha probado en dos consolas con firmware 12.00: una PS5 Pro con ShadowMount+ 1.7beta12 y una PS5 con Kraken Mount. Otros firmwares y configuraciones no se han probado; por eso las reglas están formuladas ligadas a la versión y cada una está marcada por separado como *confirmada* o *aún no confirmada*.
+> **Firmware:** La aplicación funciona con los firmwares **1.00 a 14.42** (siempre que el jailbreak funcione en ellos). Hasta ahora se ha probado en dos consolas con firmware 12.00: una PS5 Pro con ShadowMount+ 1.7beta12 y una PS5 con Kraken Mount. Otros firmwares y configuraciones no se han probado; por eso las reglas están formuladas ligadas a la versión y cada una está marcada por separado como *confirmada* o *aún no confirmada*.
 
 ## Qué puede hacer
 

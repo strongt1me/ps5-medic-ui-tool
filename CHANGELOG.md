@@ -1,5 +1,10 @@
 # Changelog
 
+## Unveröffentlicht
+
+- **English:** The stated firmware range is now 1.00 to 14.42 (READMEs, badge, docs, default in `tools/fw_compat.py`), matching the SDK that 0.7.1 is built with. Only FW 12.00 is tested. The app itself is unchanged.
+- **Deutsch:** Der genannte Firmware-Bereich ist jetzt 1.00 bis 14.42 (READMEs, Badge, Doku, Standardwert in `tools/fw_compat.py`), passend zum SDK, mit dem 0.7.1 gebaut ist. Getestet ist nur FW 12.00. Die App selbst ist unverändert.
+
 ## 0.7.1 (2026-12-25)
 
 - **English:** Built with ps5-payload-sdk 0.52 plus firmware 14.42. The startup code of the SDK now also knows the kernel addresses of firmware 14.42 and contains three fixes from the main project ([dfcd88c](https://github.com/ps5-payload-dev/sdk/commit/dfcd88c5b30c6afd60a8ee771e46fef23e6a6aa0)): two against buffer overflows, one for the clean end of a payload. Nothing else in the SDK changed.
