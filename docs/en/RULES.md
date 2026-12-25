@@ -856,7 +856,7 @@ So the note could never appear on a console. Only `smp.register_failed` did, adv
 
 **Kernel log (D10):** Medic first reads `kern.msgbuf`, the kernel's snapshot that `dmesg` uses too (`ISystemInfo::kernel_log_snapshot`; approach from Haul, `src/klog.c`). This needs no `klogsrv`, does not open `/dev/klog` and takes no lines away from other readers.
 
-- If `kern.msgbuf` is not readable or empty, the previous way via `klogsrv` applies. `klog.source` names the way used (`msgbuf` or `klogsrv`).
+- If `kern.msgbuf` is not readable or empty, the previous way via `klogsrv` applies. `klog.source` names the way used (`msgbuf` or `klogsrv`) and is in `/data/ps5medic/last_facts.json` after a check-up on the console.
 - Filter, truncation and privacy are unchanged. The **newest** 120 lines now count (previously the first 120), and the newest 200 together with the collected ones: the snapshot starts with the oldest line every time, otherwise the new ones would be missing.
 - The first line and an unfinished last line are dropped, because the ring buffer can start in the middle of a line.
 - According to Haul the buffer only goes back about three minutes (128 KiB). Medic knows what came before only from earlier check-ups of the same boot (`klog_boot.txt`).

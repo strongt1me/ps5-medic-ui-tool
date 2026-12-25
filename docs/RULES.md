@@ -856,7 +856,7 @@ Der Hinweis konnte an einer Konsole also nie erscheinen. Es kam nur `smp.registe
 
 **Kernel-Log (D10):** Medic liest zuerst `kern.msgbuf`, die Momentaufnahme des Kernels, die auch `dmesg` benutzt (`ISystemInfo::kernel_log_snapshot`; Weg aus Haul, `src/klog.c`). Das braucht keinen `klogsrv`, öffnet `/dev/klog` nicht und nimmt anderen Lesern keine Zeilen weg.
 
-- Ist `kern.msgbuf` nicht lesbar oder leer, bleibt es beim bisherigen Weg über `klogsrv`. `klog.source` nennt den benutzten Weg (`msgbuf` oder `klogsrv`).
+- Ist `kern.msgbuf` nicht lesbar oder leer, bleibt es beim bisherigen Weg über `klogsrv`. `klog.source` nennt den benutzten Weg (`msgbuf` oder `klogsrv`) und steht nach einem Check-up auf der Konsole in `/data/ps5medic/last_facts.json`.
 - Filter, Kürzung und Datenschutz sind unverändert. Es zählen jetzt die **neuesten** 120 Zeilen (vorher die ersten 120) und die neuesten 200 mit den gesammelten: Die Momentaufnahme beginnt jedes Mal beim Ältesten, sonst fehlte das Neue.
 - Die erste und eine unfertige letzte Zeile fallen weg, weil der Ringpuffer mitten in einer Zeile beginnen kann.
 - Der Puffer reicht laut Haul nur rund drei Minuten zurück (128 KiB). Was davor war, kennt Medic nur aus früheren Check-ups desselben Starts (`klog_boot.txt`).
