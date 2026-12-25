@@ -1,1 +1,1 @@
-{"fw": "12.00", "model": "CFI-TEST", "now": 1797897600, "storage": [{"mount": "/data", "total": 900000000000, "free": 500000000000}], "local_api": {"8097/api/state": {"version": "0.6.0", "busy": false, "games": []}}}
+{"fw": "12.00", "model": "CFI-TEST", "now": 1798070400, "storage": [{"mount": "/data", "total": 900000000000, "free": 500000000000}], "local_api": {"8097/api/state": {"version": "0.6.0", "busy": false, "games": []}}}
