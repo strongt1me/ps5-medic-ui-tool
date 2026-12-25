@@ -172,7 +172,7 @@ CheckResult LocalService::run_check() {
         }
         saved = medic::save_check(p_, sc) && saved;
     }
-    // Die Fakten zu Spielen, Resten, nanoDNS, Kraken und kstuff dieses Check-ups (nur auf der Konsole, nicht im Bericht): zeigen, was Medic gelesen hat, auch wenn
+    // Die Fakten zu Spielen, Resten, nanoDNS, Kraken, kstuff und zur Quelle des Kernel-Logs dieses Check-ups (nur auf der Konsole, nicht im Bericht): zeigen, was Medic gelesen hat, auch wenn
     // kein Befund entstand (Laufzeit-Version in Images, Pack-Zustand, Beleg-Zeilen)
     if (saved && p_.fs_rw() && p_.fs().is_dir("/data/ps5medic")) {  // nur auf der Konsole (Medic-Ordner vorhanden) und zusammen mit dem gespeicherten Check-up
         nlohmann::json out = console_facts_json();
@@ -634,7 +634,8 @@ nlohmann::json LocalService::console_facts_json() const {
                           "kraken.log_present", "kraken.sparse_extent", "kraken.sysex_readonly", "kraken.pkg_other", "kraken.pkg_truncated", "kraken.cache_block", "kraken.ampr_foreign", "kraken.kstuff_missing", "kraken.launch_failed",
                           "kraken.crashes", "kraken.waiting_for_smp", "kraken.cc_managed", "kraken.old_folder", "kraken.ps4_in_folder", "kraken.api.present", "kraken.api.version", "kraken.api.games_error",
                           "kraken.api.games_duplicate", "kraken.api.cache_low_space", "kraken.api.ampr_kind", "kraken.api.ampr_version", "ampr.trace_problems", "ampr.stale_cache",
-                          "forge.version", "games.p5z", "games.two_mounters", "smp.deep_sources", "errors.payload_messages", "kstuff.file", "kstuff.file_version"})
+                          "forge.version", "games.p5z", "games.two_mounters", "smp.deep_sources", "errors.payload_messages", "kstuff.file", "kstuff.file_version",
+                          "klog.source", "klog.total_lines", "haul"})
         if (const nlohmann::json* v = facts_.get(k)) out[k] = *v;
     return out;
 }
