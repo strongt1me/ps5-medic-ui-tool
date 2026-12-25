@@ -58,7 +58,7 @@ The conservative recommendations from the report are set; they change nothing ab
 | D7 | Calibration of the thresholds | Measurement series on the test console before every rule via `info`; `sys.unclean_boot` (3 in 14 days) is provisional |
 | D8 | Write test | **Marc: overwrite one file in the own folder, never delete**; 256 MiB, 1 GiB per run, one run per day are suggestions |
 | D9 | Thorough level | only after batch 7, with explicit confirmation |
-| D10 | Reading `/dev/klog` ourselves | **approved by Marc (11 Nov)**, built via `klogsrv` (port 3232), consuming, filtered, without payload output; D10b (collecting per console start in `klog_boot.txt`) built |
+| D10 | Reading `/dev/klog` ourselves | **approved by Marc (11 Nov)**, built via `klogsrv` (port 3232), consuming, filtered, without payload output; D10b (collecting per console start in `klog_boot.txt`) built; since 25 Dec 2026 `kern.msgbuf` first (consumes nothing, needs no `klogsrv`), `klogsrv` only as a fallback, see `docs/en/RULES.md` |
 | D11 | Third-party tool data (Cooling Center, save tools) | own history first, import optional |
 | D12 | Case export | local only (USB/QR), masked (account ID, serial number, MAC, IP, title names, SMB passwords), never network |
 | D13 | Overall health score | **no**; traffic lights per domain with "insufficient data" |

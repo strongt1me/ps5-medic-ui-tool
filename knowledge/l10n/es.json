@@ -229,7 +229,7 @@
    "confidence_reason": "Se lee el tamaño; un sistema de archivos con seguridad no cabe en menos de 512 bytes. No se observó en la consola de prueba cómo trata ShadowMount+ esos archivos."
   },
   "game.no_exec_permission": {
-   "text": "Los archivos de programa de un juego (eboot.bin, módulos) no tienen permiso de ejecución, por ejemplo 0666 en lugar de 0777. La consola no inicia esos archivos y notifica CE-107750-0. Ocurre a menudo al copiar por FTP, según el servidor FTP. La corrección da permiso de ejecución a estos archivos (0666 pasa a 0777); el contenido no cambia, deshacer restaura los permisos antiguos. Pueden volver a faltar en la próxima copia por FTP: pon 0777 (chmod 777) como valor predeterminado en tu programa FTP. También conocido en carpetas de juego escritas por Alembic hasta la 0.6.5.",
+   "text": "Los archivos de programa de un juego (eboot.bin, módulos) no tienen permiso de ejecución, por ejemplo 0666 en lugar de 0777. La consola no inicia esos archivos y notifica CE-107750-0. Ocurre a menudo al copiar por FTP, según el servidor FTP. La corrección da permiso de ejecución a estos archivos (0666 pasa a 0777); el contenido no cambia, deshacer restaura los permisos antiguos. Pueden volver a faltar en la próxima copia por FTP: pon 0777 (chmod 777) como valor predeterminado en tu programa FTP. También conocido en carpetas de juego escritas por Alembic hasta la 0.6.5 y en juegos que Haul anterior a la 2.4.2 subió, restauró o sacó de la biblioteca del PC o NAS.",
    "confidence_reason": "Los permisos se leen. Que la consola no inicie un archivo sin permiso de ejecución se observó el 13 de noviembre de 2026 en la consola de prueba con nuestro propio eboot.bin y lo confirmó un usuario (ampr-emu-ng, issue 41) con una copia FTP."
   },
   "game.leftover_parts": {
@@ -622,6 +622,18 @@
    "text": "UniMount no se cerró correctamente la última vez: su archivo /data/shadowmount/owner.json sigue ahí, pero UniMount no se está ejecutando, o el archivo es de un arranque anterior de la consola. Queda cuando UniMount se cerró a la fuerza o la consola se colgó. En su próximo inicio UniMount retoma los montajes antiguos y los limpia él mismo. Según UniMount: si hay un juego de un archivo .pkg en marcha, carga primero UniMount de nuevo y luego cierra el juego; si no, la consola puede colgarse. Medic no cambia nada.",
    "confidence_reason": "Se leen owner.json, la lista de procesos y la hora de arranque de la consola. Que un cierre limpio borra el archivo figura en la documentación de UniMount 0.1.4; no se ha comprobado en una consola con UniMount."
   },
+  "haul.replace_interrupted": {
+   "text": "Haul se interrumpió mientras reemplazaba algo (subida o restauración con «Reemplazar»). La copia anterior sigue en la unidad, pero oculta con el nombre entre paréntesis. En su lugar original no hay nada, por eso falta un juego. Inicia Haul una vez (envía haul.elf): al arrancar vuelve a colocar por sí mismo la copia anterior y después puedes repetir la subida. No cambies el nombre de la copia oculta ni la elimines a mano. Medic no cambia nada.",
+   "confidence_reason": "Se leen la nota de Haul (/data/haul/replace), si existen las dos rutas que contiene y la lista de procesos. Que Haul vuelva a colocar la copia al arrancar figura en el código fuente de Haul 2.4.2; no se ha comprobado en una consola con Haul."
+  },
+  "haul.languages_interrupted": {
+   "text": "Haul se interrumpió mientras quitaba idiomas de un juego o los volvía a poner. Por eso una parte de los archivos está en la carpeta oculta de al lado (nombre entre paréntesis). Hasta entonces el juego está incompleto y puede que no arranque. Inicia Haul una vez (envía haul.elf): al arrancar devuelve por sí mismo los archivos a su sitio y después puedes volver a quitar los idiomas. No muevas ni elimines a mano la carpeta del juego ni la carpeta oculta. Medic no cambia nada.",
+   "confidence_reason": "Se leen la nota de Haul (/data/haul/languages), si existe la carpeta oculta y la lista de procesos. Que Haul devuelva los archivos a su sitio al arrancar figura en el código fuente de Haul 2.4.2; no se ha comprobado en una consola con Haul."
+  },
+  "haul.copy_leftover": {
+   "text": "Una operación interrumpida en Haul (copiar, mover, subir o quitar idiomas) dejó una copia oculta que ya no hace falta. Solo ocupa espacio. Inicia Haul una vez (envía haul.elf): al arrancar elimina por sí mismo esos restos. Medic no cambia nada.",
+   "confidence_reason": "Se leen las notas de Haul en /data/haul, si la ruta que contienen todavía existe y la lista de procesos. Que Haul elimine esos restos al arrancar figura en el código fuente de Haul 2.4.2; no se ha comprobado en una consola con Haul."
+  },
   "hen.aniketos_migration_failed": {
    "text": "AniketosHEN no pudo traspasar los datos de OnionHEN (ajustes, payloads, plugins, trucos). Mientras tanto, AniketosHEN solo lee los ajustes de /data/OnionHEN/config.ini; tus payloads, plugins y trucos faltan en el menú. La línea de migration.log (prueba) da el motivo, a menudo poco espacio libre: AniketosHEN quiere 2 GB libres tras copiar. Con «failed» AniketosHEN lo reintenta en el próximo inicio. Con «gave-up» se rindió tras tres intentos o por el tamaño (más de 30 000 archivos o 1 GB); para un nuevo intento corrige la causa y mueve el archivo .migration_attempts fuera de /data/AniketosHEN (sin borrarlo). /data/OnionHEN queda intacto.",
    "confidence_reason": "AniketosHEN escribe él mismo el resultado de cada intento en migration.log; Medic lee la última línea mientras falte la marca del traspaso terminado."
@@ -686,7 +698,7 @@
    "text": "Bases de datos (contenido)"
   },
   "klog": {
-   "text": "Log del kernel (acumulado desde la última lectura)"
+   "text": "Registro del kernel (solo lo que aún contiene el búfer)"
   },
   "game_runtime": {
    "text": "Biblioteca de ejecución y packs de los juegos (carpetas e imágenes)"

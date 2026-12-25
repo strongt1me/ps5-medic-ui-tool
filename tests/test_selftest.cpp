@@ -584,6 +584,33 @@ void selftest_tests() {
         klog("<118>[kstuff.elf] noch eine failed\n");
         CHECK(!persist_klog(*rw, collect_all(*rw)) && slurp(w.real(kKlogBootPath)) == "fremder Inhalt\n", "klog sammeln: fremde Datei gleichen Namens bleibt unangetastet");
     }
+    {  // Kernel-Log als Momentaufnahme (kern.msgbuf): hat Vorrang vor klogsrv, verbraucht nichts, Anfang und Ende koennen angeschnitten sein
+        Sandbox w;
+        spit(w.dir / "system.json", R"({"fw":"12.00","model":"T","storage":[],"components":{},"boot":1794000000})");
+        auto plat = [&](const std::string& msgbuf) {
+            spit(w.dir / "msgbuf.txt", msgbuf);
+            return make_snapshot_platform(w.dir.string(), true);
+        };
+        const std::string l1 = "[kstuff.elf] patch_shellui failed", l2 = "[KERNEL] WARNING: etwas";
+        spit(w.dir / "klog.txt", "<118>[SceShellCore] error nur im klogsrv\n");
+        auto p1 = plat("ror: angeschnitten\n<118>" + l1 + "\n<118>unauffaellig\n<118>[payload.elf] error eigene Ausgabe\n<118>" + l2 + "\n<118>[SceShell] error wird gera");
+        const Facts a = collect_all(*p1);
+        CHECK(a.get("klog.source")->get<std::string>() == "msgbuf" && *a.get("klog.lines") == nlohmann::json({l1, l2}) && a.get("klog.total_lines")->get<long>() == 4,
+              "klog msgbuf: Vorrang vor klogsrv, angeschnittene erste und letzte Zeile zaehlen nicht");
+        CHECK(persist_klog(*p1, a) && !persist_klog(*p1, collect_all(*p1)), "klog msgbuf: dieselben Zeilen kommen beim naechsten Check-up nicht noch einmal in die Datei");
+        auto p2 = plat(std::string("x\n<118>") + l2 + "\n" + std::string(3, '\0') + "<118>neu error\n");
+        const Facts b = collect_all(*p2);
+        CHECK(*b.get("klog.lines") == nlohmann::json({l1, l2, "neu error"}), "klog msgbuf: was aus dem Puffer gefallen ist, kommt aus der gesammelten Datei; Nullbytes trennen Zeilen");
+        std::string many = "x\n";
+        for (int i = 0; i < 300; ++i) many += "<118>error " + std::to_string(i) + "\n";
+        const Facts c = collect_all(*plat(many + "<118>error " + std::string(100000, 'y') + "\n"));
+        CHECK(c.get("klog.new_lines")->size() == 120 && c.get("klog.new_lines")->back().get<std::string>().size() == 220 &&
+                  c.get("klog.new_lines")->front().get<std::string>() == "error 181" && c.get("klog.lines")->size() == 122,
+              "klog msgbuf: die juengsten 120 Zeilen zaehlen, ueberlange werden gekuerzt");
+        CHECK(collect_all(*plat("nur ein Bruchstueck")).get("klog.lines")->size() == 2, "klog msgbuf: ohne ganze Zeile nur die gesammelten");
+        const Facts d = collect_all(*plat(""));
+        CHECK(d.get("klog.source")->get<std::string>() == "klogsrv" && d.get("klog.new_lines")->size() == 1, "klog msgbuf: nicht lesbar = weiter ueber klogsrv");
+    }
     {  // Ruhemodus: kern.boottime rueckt um die geschlafene Zeit vor, die Sitzung ist trotzdem dieselbe (Zeiten wie an der Test-Konsole am 23. Dez. 2026)
         const std::int64_t b = 1798038386, before = b - 8;  // Eintrag "Boot up" 16:06:26 +0100, kern.boottime 8 s davor
         const std::string older = "Wed, 23 Dec 2026 10:00:00 +0100 Boot up (build#1, MAIN_SOC)\nWed, 23 Dec 2026 16:06:00 +0100 Shutdown for reboot\n";

@@ -341,6 +341,23 @@ static void new_fact_tests() {
         CHECK(!old.get("unimount.present") && old.get("unimount.ledger_desc")->get<std::string>().find("frueheren Start") != std::string::npos,
               "UniMount: Ledger aus einem frueheren Start der Konsole ist veraltet, auch wenn shadowmountplus laeuft");
     }
+    {  // Haul (25. Dez. 2026): abgebrochene Vorgaenge aus seinen Notizen unter /data/haul
+        auto drops = [](const medic::Facts& f, const char* list) { return !f.get(list) || f.get(list)->empty(); };
+        const auto rep = facts_of("haul_replace_pos");
+        CHECK(rep.get("haul.replace.desc") && rep.get("haul.replace.desc")->get<std::string>() == "/data/homebrew/PPSA09990-app (.replaced.haul-4)" && !rep.get("haul.leftover"),
+              "Haul: ersetztes Spiel liegt beiseite; der Rest daneben wird nicht zusaetzlich gemeldet");
+        CHECK(drops(rep, "tiles.ghost"), "Haul: das beiseitegelegte Spiel ist keine Geisterkachel");
+        const auto lang = facts_of("haul_languages_pos");
+        CHECK(lang.get("haul.languages.desc") && lang.get("haul.languages.desc")->get<std::string>() == "/data/homebrew/PPSA09991-app (.PPSA09991-app.languages)",
+              "Haul: halb verschobene Sprachdateien");
+        CHECK(drops(lang, "games.partial_folders") && drops(facts_of("haul_running_neg"), "games.partial_folders"),
+              "Haul: der angefangene Spielordner gilt nicht als halbfertiger Packordner (der Fix wuerde ihn wegschieben), auch nicht, waehrend Haul arbeitet");
+        CHECK(facts_of("haul_leftover_pos").get("haul.leftover")->get<std::string>() == "/data/homebrew/.haul-7", "Haul: uebrige Kopie");
+        for (const char* n : {"haul_running_neg", "haul_done_neg"}) {
+            const auto quiet = facts_of(n);
+            CHECK(!quiet.get("haul.replace") && !quiet.get("haul.languages.desc") && !quiet.get("haul.leftover"), std::string("Haul: nichts zu melden (") + n + ")");
+        }
+    }
     {  // AniketosHEN und BBHEN (20. Dez. 2026): Abwandlungen von OnionHEN
         auto names = [](const auto& f) {
             std::string s;

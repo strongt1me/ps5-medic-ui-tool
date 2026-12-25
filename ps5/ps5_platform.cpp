@@ -267,6 +267,22 @@ public:
         body = r.body;
         return true;
     }
+    // kern.msgbuf liefert den ganzen Ringpuffer (laut Haul 128 KiB, dort auf FW 13.00 gelesen) mit einem Nullbyte am Ende; das Lesen verbraucht nichts.
+    bool kernel_log_snapshot(std::string& out) const override {
+        out.clear();
+        for (const std::size_t size : {std::size_t{256} << 10, std::size_t{1} << 20}) {
+            std::string buf(size, '\0');
+            std::size_t len = buf.size();
+            if (sysctlbyname("kern.msgbuf", buf.data(), &len, nullptr, 0) == 0) {
+                buf.resize(std::min(len, buf.size()));
+                while (!buf.empty() && buf.back() == '\0') buf.pop_back();
+                out = std::move(buf);
+                return !out.empty();
+            }
+            if (errno != ENOMEM) return false;  // ENOMEM: der Puffer ist groesser, einmal mit mehr Platz versuchen
+        }
+        return false;
+    }
     bool read_local_stream(int port, std::size_t max_bytes, int timeout_ms, std::string& out) const override {
         out.clear();
         if (port != 3232) return false;  // nur der Kernel-Log-Dienst (D10); wie in der Snapshot-Plattform

@@ -722,6 +722,35 @@ ExportResult export_snapshot(const Platform& p, const Facts& facts, const std::s
             ex.write("/data/shadowmount/owner.json", o.dump());
         }
     }
+    // Haul (collect_haul): seine Notizen unter /data/haul und die versteckten Kopien als leere Platzhalter; am eigentlichen Platz eines ersetzten Spiels bleibt
+    // es leer, der gekuerzte Spielordner entsteht nicht (fuer den Befund genuegt der Ordner daneben)
+    {
+        auto text_of = [&](const char* key) {
+            const auto* v = facts.get(key);
+            const std::string t = v && v->is_string() ? v->get<std::string>() : std::string();
+            return t.find("/..") == std::string::npos ? t : std::string();
+        };
+        const std::string dest = text_of("haul.replace.path"), aside = text_of("haul.replace.aside"), game = text_of("haul.languages.path"),
+                          shelf = text_of("haul.languages.shelf"), left = text_of("haul.leftover");
+        if (!dest.empty() && !aside.empty()) {
+            ex.write("/data/haul/replace", aside + std::string(1, '\0') + dest);
+            ex.write(aside + "/medic_export", "");
+        }
+        if (!game.empty() && !shelf.empty()) {
+            ex.write("/data/haul/languages", game);
+            ex.write(shelf + "/medic_export", "");
+        }
+        if (!left.empty()) {
+            ex.write(left + "/medic_export", "");
+            const std::string dir = left.substr(0, left.rfind('/') + 1);
+            if (left.compare(dir.size(), 6, ".haul-") == 0) {
+                ex.write("/data/haul/temp", left);
+            } else {  // beiseitegelegte Fassung, die neue liegt schon am Platz: ein Platzhalter steht fuer sie
+                ex.write("/data/haul/replace", left + std::string(1, '\0') + dir + "medic_export");
+                ex.write(dir + "medic_export", "");
+            }
+        }
+    }
     // Verwaiste Inhalte (collect_content_leftovers liest nur Namen): installierte Titel und bekannte Quellen als leere Platzhalter, dazu die Funde selbst
     if (const auto* ids = facts.get("content.installed_ids"); ids && ids->is_array())
         for (const auto& e : *ids)

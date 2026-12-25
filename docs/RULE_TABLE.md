@@ -3,7 +3,7 @@
 
 **Deutsch** · [English](en/RULE_TABLE.md)
 
-Erzeugt von `tools/gen_rule_table.py` aus `knowledge/rules.json` (db_version 2026.11.86, 176 Regeln). Nicht von Hand aendern.
+Erzeugt von `tools/gen_rule_table.py` aus `knowledge/rules.json` (db_version 2026.11.87, 179 Regeln). Nicht von Hand aendern.
 
 | Regel | Stufe | Firmware | Reparatur | Nachweis | Aussage |
 |---|---|---|---|---|---|
@@ -74,6 +74,9 @@ Erzeugt von `tools/gen_rule_table.py` aus `knowledge/rules.json` (db_version 202
 | `gc.destructive_interrupted` | critical | alle | - | todo | Eine Komprimierung von Game Compressor im zerstörenden Modus wurde abgebrochen (Datei .gc-compress.tmp.stream-journal). |
 | `gc.hidden_original` | warning | alle | - | todo | Game Compressor hat ein Original versteckt (Name mit .gc-hide-, .__gc_remount_, .gc-uncompress- oder Endung .original), meist weil ein Au... |
 | `gc.smp17_remount_failed` | warning | alle | - | todo | Game Compressor meldet, dass ShadowMount+ ein Spiel nach Prüfen oder Umwandeln nicht wieder eingehängt hat. |
+| `haul.copy_leftover` | info | alle | - | todo | Von einem abgebrochenen Vorgang in Haul (Kopieren, Verschieben, Hochladen oder Sprachen entfernen) ist eine versteckte Kopie übrig, die n... |
+| `haul.languages_interrupted` | warning | alle | - | todo | Haul wurde unterbrochen, während es Sprachen aus einem Spiel entfernt oder zurückgelegt hat. |
+| `haul.replace_interrupted` | warning | alle | - | todo | Haul wurde unterbrochen, während es etwas ersetzt hat (Hochladen oder Wiederherstellen mit „Ersetzen“). |
 | `hen.aniketos_config_rejected` | info | alle | - | todo | AniketosHEN hat die Einstellungsdatei von OnionHEN (/data/OnionHEN/config.ini) beim Umzug abgelehnt, weil sie beschädigt oder zu groß ist. |
 | `hen.aniketos_migration_failed` | warning | alle | - | todo | AniketosHEN konnte die Daten von OnionHEN nicht übernehmen (Einstellungen, Payloads, Plugins, Cheats). |
 | `hen.etahen_crashed` | warning | alle | - | doc | etaHEN meldet einen Absturz seines Hauptdienstes ('main etaHEN has crashed'); Toolbox und Plugins fehlen danach. |

@@ -41,6 +41,7 @@ void collect_kraken_api(const Platform& p, Facts& f);  // kraken.api.*: lokale A
 void collect_converters(const Platform& p, Facts& f);   // tools.gc_*, games.lz4_*, games.e2a_*, tools.e2a_launch_blocked, tools.alembic_resume (Runde 2)
 void collect_appdb_tools(const Platform& p, Facts& f);  // tools.tabshifter_*, tools.homehider_*, tools.youtube_block_* (nur Dateispuren, D17)
 void collect_tool_traces(const Platform& p, Facts& f);  // devtools.*, apr.updater_present, kstuff.a53_ppr_failed, games.autokstuff_invalid, games.playgo_*
+void collect_haul(const Platform& p, Facts& f);         // haul.running, haul.replace_desc, haul.languages_desc, haul.leftover: abgebrochene Vorgaenge von Haul; laeuft zuletzt
 void collect_kraken(const Platform& p, Facts& f);         // kraken.log_present, kraken.sparse_extent[]: Meldungen aus /data/krakenmount/kraken.log
 void collect_leftovers(const Platform& p, Facts& f);       // leftovers.files[].{path,name,size,is_dir,root}: Reste abgebrochener Kopier-/Packvorgaenge in den Scanpfaden
 

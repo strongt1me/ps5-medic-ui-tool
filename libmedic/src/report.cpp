@@ -435,7 +435,7 @@ std::string size_text(double bytes) {
 
 std::vector<std::string> known_payloads(const Facts& f) {
     static const std::set<std::string> kKnown = {"elfldr", "etahen", "kstuff", "shadowmountplus", "backpork", "pldmgr",
-                                                 "ftpsrv", "klogsrv", "shsrv", "nanodns", "websrv", "ps5tm", "fs_cleaner"};
+                                                 "ftpsrv", "klogsrv", "shsrv", "nanodns", "websrv", "ps5tm", "fs_cleaner", "haul"};
     std::vector<std::string> out;
     if (const json* v = f.get("proc.running"); v && v->is_array())
         for (const auto& e : *v)

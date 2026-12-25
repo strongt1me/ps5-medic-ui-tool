@@ -58,7 +58,7 @@ Gesetzt sind die konservativen Empfehlungen aus dem Bericht; sie ändern am heut
 | D7 | Kalibrierung der Schwellen | Messreihe an der Test-Konsole vor jeder Regel über `info`; `sys.unclean_boot` (3 in 14 Tagen) ist vorläufig |
 | D8 | Schreibtest | **Marc: eine Datei im eigenen Ordner überschreiben, nie löschen**; 256 MiB, 1 GiB je Lauf, ein Lauf pro Tag sind Vorschläge |
 | D9 | Gründlich-Stufe | erst nach Batch 7, mit ausdrücklicher Bestätigung |
-| D10 | `/dev/klog` selbst lesen | **freigegeben von Marc (11. Nov.)**, gebaut über `klogsrv` (Port 3232), verbrauchend, gefiltert, ohne Payload-Ausgaben; D10b (Sammeln je Konsolenstart in `klog_boot.txt`) gebaut |
+| D10 | `/dev/klog` selbst lesen | **freigegeben von Marc (11. Nov.)**, gebaut über `klogsrv` (Port 3232), verbrauchend, gefiltert, ohne Payload-Ausgaben; D10b (Sammeln je Konsolenstart in `klog_boot.txt`) gebaut; seit 25. Dez. 2026 zuerst `kern.msgbuf` (verbraucht nichts, braucht keinen `klogsrv`), `klogsrv` nur noch als Ersatz, siehe `docs/RULES.md` |
 | D11 | Fremdwerkzeug-Daten (Cooling Center, Save-Tools) | eigene Historie zuerst, Import optional |
 | D12 | Fall-Export | nur lokal (USB/QR), maskiert (Konto-ID, Seriennummer, MAC, IP, Titelnamen, SMB-Passwörter), nie Netz |
 | D13 | Gesamt-Health-Score | **nein**; Ampeln je Domäne mit „Datenlage unzureichend“ |
