@@ -7,7 +7,7 @@
 **Check-up, Klartext-Diagnose und sichere Reparatur für gejailbreakte PS5-Konsolen, als Vollbild-App für den Fernseher mit DualSense.**
 
 ![Version](https://img.shields.io/badge/Version-0.7.1-1f6feb)
-![Firmware](https://img.shields.io/badge/FW-1.00%20bis%2014.22-2ea44f)
+![Firmware](https://img.shields.io/badge/FW-1.00%20bis%2014.42-2ea44f)
 ![Lizenz](https://img.shields.io/badge/Lizenz-GPL--3.0--or--later-blue)
 ![Plattform](https://img.shields.io/badge/Plattform-PS5%20Payload-003791)
 ![Sprachen](https://img.shields.io/badge/Sprachen-DE%20%C2%B7%20EN%20%C2%B7%20FR%20%C2%B7%20IT%20%C2%B7%20ES-lightgrey)
@@ -22,7 +22,7 @@
 
 **PS5 Medic** prüft auf einer gejailbreakten PS5 den **Live-Zustand** des Homebrew-Setups (Firmware, Jailbreak-Kette, kstuff, ShadowMount+, Payloads, Spiele, Dateien, Konfiguration), erklärt bekannte Fehlerursachen **in Klartext** und repariert, wo das sicher möglich ist, **mit Backup und Rückgängig-Funktion**. Ein Knopfdruck: *Check-up starten*.
 
-> **Firmware:** Die App unterstützt die Firmwares **1.00 bis 14.22** (soweit der Jailbreak dort läuft). Getestet wurde sie bisher auf zwei Konsolen mit Firmware 12.00: einer PS5 Pro mit ShadowMount+ 1.7beta12 und einer PS5 mit Kraken Mount. Andere Firmwares und Setups sind nicht getestet; die Regeln sind deshalb versionsgebunden formuliert und einzeln als *bestätigt* oder *noch nicht bestätigt* gekennzeichnet.
+> **Firmware:** Die App unterstützt die Firmwares **1.00 bis 14.42** (soweit der Jailbreak dort läuft). Getestet wurde sie bisher auf zwei Konsolen mit Firmware 12.00: einer PS5 Pro mit ShadowMount+ 1.7beta12 und einer PS5 mit Kraken Mount. Andere Firmwares und Setups sind nicht getestet; die Regeln sind deshalb versionsgebunden formuliert und einzeln als *bestätigt* oder *noch nicht bestätigt* gekennzeichnet.
 
 ## Was es kann
 
