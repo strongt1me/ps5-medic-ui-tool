@@ -860,4 +860,4 @@ Der Hinweis konnte an einer Konsole also nie erscheinen. Es kam nur `smp.registe
 - Filter, Kürzung und Datenschutz sind unverändert. Es zählen jetzt die **neuesten** 120 Zeilen (vorher die ersten 120) und die neuesten 200 mit den gesammelten: Die Momentaufnahme beginnt jedes Mal beim Ältesten, sonst fehlte das Neue.
 - Die erste und eine unfertige letzte Zeile fallen weg, weil der Ringpuffer mitten in einer Zeile beginnen kann.
 - Der Puffer reicht laut Haul nur rund drei Minuten zurück (128 KiB). Was davor war, kennt Medic nur aus früheren Check-ups desselben Starts (`klog_boot.txt`).
-- Fixture-Datei `msgbuf.txt`, Tests in `tests/test_selftest.cpp`. An einer Konsole ist dieser Weg noch nicht geprüft.
+- Fixture-Datei `msgbuf.txt`, Tests in `tests/test_selftest.cpp`. An einer PS5 Pro mit FW 12.00 bestätigt (25. Dez. 2026): `klog.source` = `msgbuf`, 1482 Zeilen gelesen, 9 neue in `klog_boot.txt`, die 53 früheren unverändert erhalten.

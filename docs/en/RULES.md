@@ -860,4 +860,4 @@ So the note could never appear on a console. Only `smp.register_failed` did, adv
 - Filter, truncation and privacy are unchanged. The **newest** 120 lines now count (previously the first 120), and the newest 200 together with the collected ones: the snapshot starts with the oldest line every time, otherwise the new ones would be missing.
 - The first line and an unfinished last line are dropped, because the ring buffer can start in the middle of a line.
 - According to Haul the buffer only goes back about three minutes (128 KiB). Medic knows what came before only from earlier check-ups of the same boot (`klog_boot.txt`).
-- Fixture file `msgbuf.txt`, tests in `tests/test_selftest.cpp`. This way has not been checked on a console yet.
+- Fixture file `msgbuf.txt`, tests in `tests/test_selftest.cpp`. Confirmed on a PS5 Pro with FW 12.00 (25 Dec 2026): `klog.source` = `msgbuf`, 1482 lines read, 9 new ones in `klog_boot.txt`, the 53 earlier ones kept unchanged.
