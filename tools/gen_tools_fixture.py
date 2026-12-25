@@ -36,7 +36,7 @@ import shutil
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FIX = os.path.join(ROOT, "tests", "fixtures")
 
-NOW = 1797897600  # 2026-12-22 00:00 UTC (einen Tag vor dem Erscheinen von 0.7.0 am 2026-12-23; die Uhr gilt erst ab einen Tag vor dem Erscheinen als plausibel)
+NOW = 1798070400  # 2026-12-24 00:00 UTC (einen Tag vor dem Erscheinen von 0.7.1 am 2026-12-25; die Uhr gilt erst ab einen Tag vor dem Erscheinen als plausibel)
 PARAM = '{"titleId": "%s", "requiredSystemSoftwareVersion": "0x0900000000000000", "sdkVersion": "0x0900000000000000"}'
 STORAGE = '"storage": [{"mount": "/data", "total": 900000000000, "free": 500000000000}]'
 

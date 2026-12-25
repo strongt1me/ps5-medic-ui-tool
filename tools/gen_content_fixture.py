@@ -19,7 +19,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FIX = os.path.join(ROOT, "tests", "fixtures")
 
 PARAM = '{"titleId": "%s", "requiredSystemSoftwareVersion": "0x0900000000000000", "sdkVersion": "0x0900000000000000"}'
-RELEASE_PLUS_5_DAYS = 1797897600  # 2026-12-22 00:00 UTC (Name historisch; muss mindestens einen Tag vor dem Erscheinen dieser Version liegen, 0.7.0: 2026-12-23)
+RELEASE_PLUS_5_DAYS = 1798070400  # 2026-12-24 00:00 UTC (Name historisch; muss mindestens einen Tag vor dem Erscheinen dieser Version liegen, 0.7.1: 2026-12-25)
 
 
 def put(path, data=b""):
